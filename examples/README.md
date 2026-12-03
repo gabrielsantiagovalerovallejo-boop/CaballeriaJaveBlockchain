@@ -94,6 +94,19 @@ checkpoint so large result sets are not silently truncated at the RPC page limit
 node examples/index-events.mjs --out events.jsonl --network testnet
 ```
 
+All reporting and audit CLIs (`build-report.mjs`, `verify-bundle.mjs`, `audit-governance.mjs` and
+`audit-report.mjs`) accept both JSON files and `.jsonl` streams written by `index-events.mjs`.
+
+### Generate an executive compliance audit report
+
+Combine budget utilization by currency, section 6 invariants and governance checks into one JSON
+or Markdown audit summary:
+
+```bash
+node examples/audit-report.mjs examples/fixtures/sample-events.json --format markdown
+npm --prefix examples run demo:audit
+```
+
 ### Run the tests
 
 ```bash

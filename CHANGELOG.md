@@ -50,6 +50,12 @@ All notable changes to this project are documented here. The format follows
 - Proof of Spend event-schema parity checker (`scripts/check_events_spec.py`, `make check-events`)
   and `DataKey` storage stability checker (`scripts/check_storage_keys.py`, `make check-storage`)
   wired into CI with unit tests.
+- Unified JSON/JSONL event loader (`examples/lib/event-io.mjs`) wired across reporting and audit
+  CLIs, plus executive compliance audit generator (`examples/lib/compliance.mjs`,
+  `examples/audit-report.mjs`).
+- 3-way chart-of-accounts registry parity checker (`scripts/check_charts_spec.py`,
+  `make check-charts`) and `kyc-registry` interface/event parity checker
+  (`scripts/check_kyc_spec.py`, `make check-kyc`) wired into CI with unit tests.
 
 ### Fixed
 

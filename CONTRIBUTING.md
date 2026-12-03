@@ -22,6 +22,8 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
    make check-errors     # verify budget-treasury error code parity across Rust/TS/README
    make check-events     # verify Proof of Spend event names/fields across Rust/Schema/JS
    make check-storage    # verify contract DataKey variants match docs/storage-and-ttl.md
+   make check-charts     # verify chart-of-accounts registry across spec/Schema/JS
+   make check-kyc        # verify kyc-registry functions and events match docs
    ```
 
 ## Workflow
