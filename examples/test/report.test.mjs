@@ -213,6 +213,13 @@ describe('buildProofOfSpendReport', () => {
     assert.equal(report.duplicateReceipts[0].duplicate_proposal_id, 21);
   });
 
+  it('rejects unknown event types instead of omitting them from the report', () => {
+    assert.throws(
+      () => buildProofOfSpendReport([{ type: 'expense_recordd', amount: '10' }]),
+      /Invalid Proof of Spend event at index 0: unsupported event type "expense_recordd"\./,
+    );
+  });
+
   it('rejects non-object event entries with their index', () => {
     assert.throws(
       () => buildProofOfSpendReport([{ type: 'project_funded', project: 'p', source: 's', amount: '1' }, null]),

@@ -1,3 +1,5 @@
+import { PROOF_OF_SPEND_EVENTS } from './proof-of-spend.mjs';
+
 const SCALE = 10_000_000n;
 
 /**
@@ -263,6 +265,9 @@ export function buildProofOfSpendReport(events) {
       }
 
       default:
+        if (!PROOF_OF_SPEND_EVENTS.includes(evt.type)) {
+          throw new Error(`Invalid Proof of Spend event at index ${i}: unsupported event type "${String(evt.type)}".`);
+        }
         break;
     }
   }

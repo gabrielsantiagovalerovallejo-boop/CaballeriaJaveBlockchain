@@ -32,6 +32,17 @@ describe('verifyProofOfSpendInvariants', () => {
     }]);
   });
 
+  it('rejects unknown event types instead of silently ignoring them', () => {
+    const res = verifyProofOfSpendInvariants([{ type: 'expense_recordd', amount: '10' }]);
+    assert.equal(res.ok, false);
+    assert.deepEqual(res.violations, [{
+      index: 0,
+      invariant: 0,
+      code: 'unknown_event',
+      message: 'Unsupported Proof of Spend event type "expense_recordd".',
+    }]);
+  });
+
   it('rejects budget changes that omit either signer', () => {
     const res = verifyProofOfSpendInvariants([
       {

@@ -1,3 +1,5 @@
+import { PROOF_OF_SPEND_EVENTS } from './proof-of-spend.mjs';
+
 const HEX_SHA256_RE = /^[0-9a-f]{64}$/;
 const ZERO_HASH = '0'.repeat(64);
 
@@ -172,6 +174,9 @@ export function verifyProofOfSpendInvariants(events) {
       }
 
       default:
+        if (!PROOF_OF_SPEND_EVENTS.includes(evt.type)) {
+          fail(i, 0, 'unknown_event', `Unsupported Proof of Spend event type "${String(evt.type)}".`);
+        }
         break;
     }
   }
