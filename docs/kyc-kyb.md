@@ -36,6 +36,8 @@ python examples/sep12_status.py organization --server https://anchor.example.tes
 
 Replace the placeholder URL and IDs before running the commands against a provider. An accepted
 organisation produces `{"role": "organization", "status": "ACCEPTED", "verified": true}`.
+If the provider identifies the customer from the SEP-10 token, use `--by-token` instead of
+`--customer-id`. A missing configuration or a provider error returns exit status 1.
 The example does not upload identity documents, echo provider details or write to Stellar.
 The result reflects the anchor's verification at the time of the request.
 
@@ -45,5 +47,6 @@ by customer ID. Connecting the two requires an authorised verifier to link the c
 the correct Stellar address and attest the result through the registry.
 
 See the [testnet walkthrough](kyc-testnet.md) for the contract side of that demonstration.
+Use `make test-kyc` to run both the Rust registry and Python example tests.
 
 [SEP-12]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md
