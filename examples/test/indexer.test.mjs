@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -41,6 +41,23 @@ function xdrMap(entries) {
 }
 
 describe('Proof of Spend reference indexer', () => {
+  it('rejects malformed checkpoints instead of silently resetting the resume cursor', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-checkpoint-'));
+    try {
+      const checkpointPath = join(dir, 'cursor.json');
+      for (const value of [
+        [],
+        { lastLedger: '100', seenIds: [], updatedAt: null },
+        { lastLedger: 100, seenIds: ['ok', 7], updatedAt: null },
+        { lastLedger: 100, seenIds: [], updatedAt: 123 },
+      ]) {
+        writeFileSync(checkpointPath, JSON.stringify(value));
+        assert.throws(() => loadCheckpoint(checkpointPath), /Invalid checkpoint JSON/);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it('indexes decoded events to JSONL, saves checkpoint, and deduplicates on resume', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-'));
     try {

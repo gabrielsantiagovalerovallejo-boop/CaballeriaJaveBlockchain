@@ -14,13 +14,22 @@ export function loadCheckpoint(checkpointPath) {
     return { lastLedger: null, seenIds: [], updatedAt: null };
   }
   const raw = JSON.parse(readFileSync(checkpointPath, 'utf8'));
-  if (!raw || typeof raw !== 'object') {
-    throw new Error(`Invalid checkpoint JSON at "${checkpointPath}".`);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error(`Invalid checkpoint JSON at "${checkpointPath}": expected an object.`);
+  }
+  if (raw.lastLedger !== null && (!Number.isSafeInteger(raw.lastLedger) || raw.lastLedger <= 0)) {
+    throw new Error(`Invalid checkpoint JSON at "${checkpointPath}": lastLedger must be null or a positive safe integer.`);
+  }
+  if (!Array.isArray(raw.seenIds) || raw.seenIds.some((id) => typeof id !== 'string' || id.trim() === '')) {
+    throw new Error(`Invalid checkpoint JSON at "${checkpointPath}": seenIds must be an array of non-empty strings.`);
+  }
+  if (raw.updatedAt !== null && typeof raw.updatedAt !== 'string') {
+    throw new Error(`Invalid checkpoint JSON at "${checkpointPath}": updatedAt must be a string or null.`);
   }
   return {
-    lastLedger: Number.isInteger(raw.lastLedger) ? raw.lastLedger : null,
-    seenIds: Array.isArray(raw.seenIds) ? raw.seenIds.map(String) : [],
-    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
+    lastLedger: raw.lastLedger,
+    seenIds: raw.seenIds,
+    updatedAt: raw.updatedAt,
   };
 }
 
