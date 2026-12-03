@@ -4,10 +4,11 @@ import {
   fetchProofOfSpendEvents,
   loadDeployment,
 } from './lib/proof-of-spend.mjs';
+import { decodeSorobanEvent } from './lib/xdr.mjs';
 
 function usage() {
   console.error(
-    'Usage: node list-events.mjs [--event <name>] [--start-ledger <n>] [--limit <n>] [--network testnet|mainnet]',
+    'Usage: node list-events.mjs [--event <name>] [--start-ledger <n>] [--limit <n>] [--network testnet|mainnet] [--decode]',
   );
   console.error(`Events: ${PROOF_OF_SPEND_EVENTS.join(', ')}`);
 }
@@ -34,6 +35,7 @@ let eventName = 'expense_recorded';
 let startLedger;
 let limit = 25;
 let network = process.env.STELLAR_NETWORK || 'testnet';
+let decode = false;
 
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i];
@@ -45,6 +47,8 @@ for (let i = 0; i < args.length; i += 1) {
     limit = parsePositiveInteger(args[++i] ?? '', '--limit');
   } else if (arg === '--network') {
     network = args[++i] ?? '';
+  } else if (arg === '--decode') {
+    decode = true;
   } else {
     console.error(`Unknown argument: ${arg}`);
     usage();
@@ -68,16 +72,19 @@ const { events, startLedger: usedStart, latestLedger } = await fetchProofOfSpend
   limit,
 });
 
+const outputEvents = decode ? events.map((evt) => decodeSorobanEvent(evt)) : events;
+
 console.log(
   JSON.stringify(
     {
       network: deployment.network,
       contract_id: deployment.contractId,
       event: eventName,
+      decoded: decode,
       start_ledger: usedStart,
       latest_ledger: latestLedger,
-      count: events.length,
-      events,
+      count: outputEvents.length,
+      events: outputEvents,
     },
     null,
     2,
