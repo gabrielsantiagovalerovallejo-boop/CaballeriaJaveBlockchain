@@ -1045,8 +1045,6 @@ fn governance_events_follow_the_standard() {
 
 #[test]
 fn proposal_id_exhaustion_does_not_wrap_or_create_a_proposal() {
-    use soroban_sdk::testutils::storage::Instance as _;
-
     let c = setup();
     c.env.as_contract(&c.client.address, || {
         c.env
@@ -1113,8 +1111,6 @@ fn checked_spend_arithmetic_rejects_overflow_without_wrapping_the_budget() {
 
 #[test]
 fn funding_overflow_does_not_transfer_tokens_or_change_recorded_funds() {
-    use soroban_sdk::testutils::storage::Persistent as _;
-
     let c = setup();
     let key = crate::types::FundKey {
         project: project(&c.env),

@@ -378,7 +378,7 @@ fn reading_verification_refreshes_persistent_record_ttl() {
 
 #[test]
 fn missing_verification_read_refreshes_instance_without_creating_record() {
-    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    use soroban_sdk::testutils::storage::Instance as _;
 
     let env = Env::default();
     let (_, _, client) = setup(&env);
