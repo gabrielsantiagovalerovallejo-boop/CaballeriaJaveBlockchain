@@ -1,0 +1,46 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts import check_kyc_spec
+
+
+class CheckKycSpecTests(unittest.TestCase):
+    def test_repository_kyc_spec_matches(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        self.assertEqual(check_kyc_spec.check_kyc_parity(repo_root), [])
+
+    def test_detects_undocumented_kyc_function_and_missing_event_field(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "contracts" / "kyc-registry" / "src").mkdir(parents=True, exist_ok=True)
+            (root / "docs").mkdir(parents=True, exist_ok=True)
+
+            (root / "contracts" / "kyc-registry" / "src" / "lib.rs").write_text(
+                "#[contractimpl]\nimpl KycRegistryContract {\n"
+                "    pub fn __constructor(env: Env) {}\n"
+                "    pub fn rotate_verifier(env: Env) {}\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (root / "contracts" / "kyc-registry" / "src" / "events.rs").write_text(
+                "pub struct VerificationUpdated {\n    pub subject: Address,\n    pub expires_at_ledger: u32,\n}\n",
+                encoding="utf-8",
+            )
+            (root / "contracts" / "kyc-registry" / "README.md").write_text(
+                "| `__constructor(verifier)` | Sets verifier |\n",
+                encoding="utf-8",
+            )
+            (root / "docs" / "events.md").write_text(
+                "## `kyc-registry`\n| `VerificationUpdated` | `(\"verification_updated\", subject)` | `status` |\n",
+                encoding="utf-8",
+            )
+
+            errors = check_kyc_spec.check_kyc_parity(root)
+            joined = "\n".join(errors)
+            self.assertIn("undocumented=['rotate_verifier']", joined)
+            self.assertIn("expires_at_ledger", joined)
+
+
+if __name__ == "__main__":
+    unittest.main()
