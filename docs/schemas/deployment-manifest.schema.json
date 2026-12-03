@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://truway.xyz/schemas/deployment-manifest.schema.json",
+  "title": "Stellar Deployment Manifest",
+  "description": "Schema for deployments/testnet.json and deployments/mainnet.json.",
+  "type": "object",
+  "required": ["network", "network_passphrase", "contracts"],
+  "properties": {
+    "network": { "enum": ["testnet", "mainnet"] },
+    "network_passphrase": { "type": "string", "minLength": 1 },
+    "rpc_url": { "type": ["string", "null"], "format": "uri" },
+    "admin": { "type": ["string", "null"] },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/contractEntry" }
+    },
+    "retired": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/retiredEntry" }
+    }
+  },
+  "$defs": {
+    "stellarContractId": {
+      "type": ["string", "null"],
+      "pattern": "^C[A-Z2-7]{55}$"
+    },
+    "stellarAccountId": {
+      "type": ["string", "null"],
+      "pattern": "^G[A-Z2-7]{55}$"
+    },
+    "sha256Hex": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "isoDate": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "contractEntry": {
+      "type": "object",
+      "required": ["contract_id", "wasm_hash", "source_commit", "deployed_at"],
+      "properties": {
+        "contract_id": { "$ref": "#/$defs/stellarContractId" },
+        "wasm_hash": { "$ref": "#/$defs/sha256Hex" },
+        "source_commit": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] },
+        "deployed_at": { "$ref": "#/$defs/isoDate" },
+        "deployer": { "$ref": "#/$defs/stellarAccountId" },
+        "deployed_by": { "type": ["string", "null"] },
+        "admins": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[GC][A-Z2-7]{55}$" }
+        },
+        "token": { "$ref": "#/$defs/stellarContractId" },
+        "token_symbol": { "type": ["string", "null"] },
+        "event_schema": { "type": ["string", "null"] },
+        "build_verified": { "type": "boolean" },
+        "release": { "type": ["string", "null"] },
+        "purpose": { "type": "string" },
+        "evidence": { "type": "object" }
+      }
+    },
+    "retiredEntry": {
+      "type": "object",
+      "required": ["contract_id", "wasm_hash", "deployed_at"],
+      "properties": {
+        "contract_id": { "$ref": "#/$defs/stellarContractId" },
+        "wasm_hash": { "$ref": "#/$defs/sha256Hex" },
+        "source_commit": { "type": ["string", "null"] },
+        "deployed_at": { "$ref": "#/$defs/isoDate" },
+        "deployer": { "$ref": "#/$defs/stellarAccountId" },
+        "token": { "type": ["string", "null"] },
+        "event_schema": { "type": ["string", "null"] },
+        "purpose": { "type": "string" },
+        "evidence": { "type": "object" },
+        "superseded_by": { "$ref": "#/$defs/stellarContractId" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}
