@@ -16,6 +16,16 @@ section.
 Readers must ignore events from contracts whose meta does not declare
 `event_schema = proof-of-spend/1`.
 
+## `kyc-registry`
+
+Defined in [`contracts/kyc-registry/src/events.rs`](../contracts/kyc-registry/src/events.rs) and
+emitted on every `set_status` call. Customer IDs, credentials and identity documents stay off
+the ledger.
+
+| Event | Topics | Data |
+|---|---|---|
+| `VerificationUpdated` | `("verification_updated", subject, kind)` | `status`, `expires_at_ledger` |
+
 ## Legacy contracts
 
 Superseded by [ADR 0003](adr/0003-members-sign-proof-of-spend.md). Listed for readers of
