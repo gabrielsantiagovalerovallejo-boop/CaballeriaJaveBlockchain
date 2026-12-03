@@ -486,6 +486,38 @@ fn payment_cannot_exceed_the_funds_of_its_source() {
 }
 
 #[test]
+fn expense_and_payment_cannot_claim_the_same_receipt() {
+    let c = setup();
+    usdc_line(&c);
+    let receipt = id(&c.env, 72);
+
+    let expense_id = c.client.propose(
+        &c.coordinator,
+        &expense(&c, funder_a(&c.env), 1, receipt.clone()),
+    );
+    let payment_id = c.client.propose(
+        &c.coordinator,
+        &pay(&c, funder_a(&c.env), 1, receipt.clone()),
+    );
+
+    c.client.approve(&c.approver, &expense_id);
+    assert_eq!(
+        c.client.try_approve(&c.approver, &payment_id),
+        Err(Ok(Error::ReceiptAlreadyUsed))
+    );
+
+    assert_eq!(c.client.receipt_use(&receipt), Some(expense_id));
+    assert_eq!(c.token.balance(&c.supplier), 0);
+    assert_eq!(
+        c.client
+            .line(&project(&c.env), &food(&c.env), &funder_a(&c.env))
+            .unwrap()
+            .paid,
+        1
+    );
+}
+
+#[test]
 fn concurrent_payments_cannot_spend_the_same_funds_twice() {
     let c = setup();
     // The budget exceeds the available funds, isolating the source-funds check.
