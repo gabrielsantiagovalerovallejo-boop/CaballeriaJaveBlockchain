@@ -64,6 +64,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Make sealed-bundle verification fail closed on missing or unreadable files, reject symbolic links and special files in receipt trees, and require unique receipt paths to stay within the declared receipts directory.
+
 - Constrain sealed-bundle file and receipt-directory paths to the bundle root, including symlink-resolved targets; validate manifest structure and file metadata before hashing so malformed or traversal paths fail closed.
 
 - Continue Soroban event pagination whenever the RPC supplies a next cursor, even if the current page contains fewer events than the requested limit; this prevents short pages from truncating an indexer run.

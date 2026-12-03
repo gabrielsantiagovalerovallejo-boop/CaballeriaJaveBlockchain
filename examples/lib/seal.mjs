@@ -42,10 +42,15 @@ function walkFiles(dir) {
   const walk = (cur) => {
     for (const entry of readdirSync(cur, { withFileTypes: true })) {
       const full = join(cur, entry.name);
+      if (entry.isSymbolicLink()) {
+        throw new Error('Symbolic links are not allowed in a sealed receipts directory: ' + full);
+      }
       if (entry.isDirectory()) {
         walk(full);
       } else if (entry.isFile()) {
         files.push(full);
+      } else {
+        throw new Error('Unsupported file type in sealed receipts directory: ' + full);
       }
     }
   };
@@ -153,40 +158,62 @@ export function verifyBundleManifest(manifestPath) {
   }
 
   const checkFileEntry = (entry, label) => {
-    let abs;
     try {
-      abs = resolveContainedPath(baseDir, entry.path, label);
+      const abs = resolveContainedPath(baseDir, entry.path, label);
+      const stats = statSync(abs);
+      if (!stats.isFile()) {
+        errors.push('Invalid ' + label + ' file type: ' + entry.path);
+        return;
+      }
+      if (stats.size !== entry.bytes) errors.push('Unexpected ' + label + ' file size: ' + entry.path);
+      if (hashFile(abs) !== entry.sha256) errors.push('Modified ' + label + ' file: ' + entry.path);
     } catch (err) {
       errors.push(err.message);
-      return;
     }
-    const stats = statSync(abs);
-    if (!stats.isFile()) {
-      errors.push('Invalid ' + label + ' file type: ' + entry.path);
-      return;
-    }
-    if (stats.size !== entry.bytes) errors.push('Unexpected ' + label + ' file size: ' + entry.path);
-    if (hashFile(abs) !== entry.sha256) errors.push('Modified ' + label + ' file: ' + entry.path);
   };
 
-  checkFileEntry(manifest.events, 'events');
-  for (const receipt of manifest.receipts) checkFileEntry(receipt, 'receipt');
-
+  let absReceipts;
   try {
-    const absReceipts = resolveContainedPath(baseDir, manifest.receiptsDir, 'receipts directory');
+    absReceipts = resolveContainedPath(baseDir, manifest.receiptsDir, 'receipts directory');
     if (!statSync(absReceipts).isDirectory()) {
       errors.push('Manifest receiptsDir does not identify a directory.');
-    } else {
-      const expectedPaths = new Set(manifest.receipts.map((entry) => entry.path));
+      absReceipts = null;
+    }
+  } catch (err) {
+    errors.push(err.message);
+    absReceipts = null;
+  }
+
+  const expectedPaths = new Set();
+  for (const receipt of manifest.receipts) {
+    if (expectedPaths.has(receipt.path)) {
+      errors.push('Duplicate receipt path in manifest: ' + receipt.path);
+    }
+    expectedPaths.add(receipt.path);
+    if (absReceipts) {
+      const absReceipt = resolve(baseDir, receipt.path);
+      if (!isWithinDirectory(absReceipts, absReceipt)) {
+        errors.push('Receipt path is outside the declared receipts directory: ' + receipt.path);
+      }
+    }
+    checkFileEntry(receipt, 'receipt');
+  }
+  if (expectedPaths.has(manifest.events.path)) {
+    errors.push('Events file path must not also appear as a receipt.');
+  }
+  checkFileEntry(manifest.events, 'events');
+
+  if (absReceipts) {
+    try {
       for (const absFile of walkFiles(absReceipts)) {
         const rel = relative(baseDir, absFile).replace(/\\/g, '/');
         if (!expectedPaths.has(rel)) {
           errors.push('Unexpected unsealed file in receipts directory: ' + rel);
         }
       }
+    } catch (err) {
+      errors.push(err.message);
     }
-  } catch (err) {
-    errors.push(err.message);
   }
 
   return {
