@@ -109,8 +109,11 @@ export function buildGetEventsRequest({
   eventName = 'expense_recorded',
   limit = 50,
 }) {
-  if (!contractId) {
+  if (typeof contractId !== 'string' || contractId.trim().length === 0) {
     throw new Error('Missing contractId for getEvents request.');
+  }
+  if (!PROOF_OF_SPEND_EVENTS.includes(eventName)) {
+    throw new Error(`Unsupported Proof of Spend event "${eventName}".`);
   }
   if (!Number.isInteger(startLedger) || startLedger <= 0) {
     throw new Error('startLedger must be a positive integer.');
