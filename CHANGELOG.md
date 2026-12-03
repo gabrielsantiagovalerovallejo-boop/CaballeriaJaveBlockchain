@@ -45,6 +45,7 @@ All notable changes to this project are documented here. The format follows
 - Add a treasury regression test ensuring concurrently proposed expenses cannot reuse a supporting receipt.
 - Add a treasury regression test ensuring an expense and a payment cannot claim the same receipt.
 - Add a `fund-tracker` regression test ensuring each reallocation emits a new historical event and refreshes the stored ledger timestamp.
+- Add a `kyc-registry` regression test ensuring reading a verification refreshes the persistent record TTL near its archival threshold.
 - Reject malformed CLI integers and malformed event payload shapes; run the Node.js example suite in CI.
 
 - `scripts/deploy.sh`: pass metadata to Python through environment variables with a quoted heredoc,
