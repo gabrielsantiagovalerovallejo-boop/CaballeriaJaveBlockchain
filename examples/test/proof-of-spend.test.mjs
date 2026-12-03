@@ -261,6 +261,61 @@ describe('getEvents RPC helpers', () => {
     );
   });
 
+  it('rejects getEvents responses with a non-array events field', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({ jsonrpc: '2.0', id: 1, result: { events: {} } }),
+    });
+
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        startLedger: 1,
+        fetchImpl: mockFetch,
+      }),
+      /must contain an events array/,
+    );
+  });
+
+  it('rejects invalid latestLedger values in getEvents responses', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        result: { latestLedger: 'not-a-ledger', events: [] },
+      }),
+    });
+
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        startLedger: 1,
+        fetchImpl: mockFetch,
+      }),
+      /invalid latestLedger/,
+    );
+  });
+
+  it('rejects non-object JSON-RPC payloads', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => null,
+    });
+
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        startLedger: 1,
+        fetchImpl: mockFetch,
+      }),
+      /must be a JSON object/,
+    );
+  });
+
   it('surfaces JSON-RPC errors clearly', async () => {
     const mockFetch = async () => ({
       ok: true,
