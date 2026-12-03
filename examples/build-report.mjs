@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { loadEventsFile } from './lib/event-io.mjs';
 import {
   buildProofOfSpendReport,
   formatJournalCsv,
@@ -7,7 +7,7 @@ import {
 } from './lib/report.mjs';
 
 function usage() {
-  console.error('Usage: node build-report.mjs <events.json> [--format json|markdown|csv]');
+  console.error('Usage: node build-report.mjs <events.json|events.jsonl> [--format json|markdown|csv]');
 }
 
 const args = process.argv.slice(2);
@@ -47,15 +47,14 @@ if (format !== 'json' && format !== 'markdown' && format !== 'csv') {
   process.exit(1);
 }
 
-let raw;
+let events;
 try {
-  raw = JSON.parse(readFileSync(filePath, 'utf8'));
+  events = loadEventsFile(filePath);
 } catch (err) {
   console.error(`Failed to read events from "${filePath}": ${err.message}`);
   process.exit(1);
 }
 
-const events = Array.isArray(raw) ? raw : raw?.events;
 let report;
 try {
   report = buildProofOfSpendReport(events);

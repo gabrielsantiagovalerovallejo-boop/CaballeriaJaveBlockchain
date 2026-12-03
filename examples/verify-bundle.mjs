@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { verifyAuditBundle } from './lib/bundle.mjs';
+import { loadEventsFile } from './lib/event-io.mjs';
 
 function usage() {
-  console.error('Usage: node verify-bundle.mjs <events.json> --receipts-dir <directory>');
+  console.error('Usage: node verify-bundle.mjs <events.json|events.jsonl> --receipts-dir <directory>');
 }
 
 const args = process.argv.slice(2);
@@ -41,11 +42,7 @@ if (!eventsPath || !receiptsDir) {
 
 let events;
 try {
-  const raw = JSON.parse(readFileSync(eventsPath, 'utf8'));
-  events = Array.isArray(raw) ? raw : raw?.events;
-  if (!Array.isArray(events)) {
-    throw new Error('Events file must be a JSON array or contain an "events" array.');
-  }
+  events = loadEventsFile(eventsPath);
   if (!statSync(receiptsDir).isDirectory()) {
     throw new Error(`Receipts path "${receiptsDir}" is not a directory.`);
   }

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { loadEventsFile } from './lib/event-io.mjs';
 import { auditGovernanceEvents } from './lib/governance-audit.mjs';
 
 function usage() {
-  console.error('Usage: node audit-governance.mjs <events.json> [--admin <G...> ...]');
+  console.error('Usage: node audit-governance.mjs <events.json|events.jsonl> [--admin <G...> ...]');
 }
 
 const args = process.argv.slice(2);
@@ -40,11 +40,7 @@ if (!eventsPath) {
 
 let events;
 try {
-  const raw = JSON.parse(readFileSync(eventsPath, 'utf8'));
-  events = Array.isArray(raw) ? raw : raw?.events;
-  if (!Array.isArray(events)) {
-    throw new Error('Events file must be a JSON array or contain an "events" array.');
-  }
+  events = loadEventsFile(eventsPath);
 } catch (err) {
   console.error(`Failed to read events: ${err.message}`);
   process.exit(1);
