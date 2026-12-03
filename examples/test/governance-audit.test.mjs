@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { auditGovernanceEvents } from '../lib/governance-audit.mjs';
+
+describe('auditGovernanceEvents', () => {
+  it('tracks member roles, quorum, proposals and post-upgrade event count cleanly', () => {
+    const res = auditGovernanceEvents(
+      [
+        { type: 'proposal_created', id: 1, proposer: 'GA1', kind: 'add_mbr' },
+        { type: 'member_added', member: 'GOP1', role: 'Operator' },
+        { type: 'proposal_executed', id: 1, kind: 'add_mbr', proposer: 'GA1', approver: 'GA2' },
+        { type: 'proposal_created', id: 2, proposer: 'GOP1', kind: 'expense' },
+        { type: 'proposal_rejected', id: 2, rejected_by: 'GA2' },
+        {
+          type: 'contract_upgraded',
+          proposal_id: 3,
+          wasm_hash: 'ab'.repeat(32),
+          proposer: 'GA1',
+          approver: 'GA2',
+          ledger: 5000,
+        },
+        { type: 'proposal_created', id: 4, proposer: 'GOP1', kind: 'expense' },
+      ],
+      { initialAdmins: ['GA1', 'GA2'] },
+    );
+
+    assert.equal(res.ok, true);
+    assert.equal(res.quorumHeld, true);
+    assert.deepEqual(res.roleCounts, { admins: 2, approvers: 0, operators: 1, total: 3 });
+    assert.equal(res.proposals.length, 3);
+    assert.equal(res.proposals[0].status, 'Executed');
+    assert.equal(res.proposals[1].status, 'Rejected');
+    assert.equal(res.proposals[2].status, 'Pending');
+    assert.equal(res.upgrades.length, 1);
+    assert.equal(res.postUpgradeEventCount, 1);
+  });
+
+  it('flags quorum loss, self-approval, orphan execution and double decisions', () => {
+    const res = auditGovernanceEvents(
+      [
+        { type: 'member_removed', member: 'GA2' },
+        { type: 'proposal_executed', id: 99, kind: 'budget', proposer: 'GA1', approver: 'GA1' },
+        { type: 'proposal_rejected', id: 99, rejected_by: 'GA1' },
+      ],
+      { initialAdmins: ['GA1', 'GA2'] },
+    );
+
+    assert.equal(res.ok, false);
+    assert.equal(res.quorumHeld, false);
+    const codes = new Set(res.findings.map((f) => f.code));
+    assert.ok(codes.has('quorum_lost'));
+    assert.ok(codes.has('orphan_execution'));
+    assert.ok(codes.has('self_approval'));
+    assert.ok(codes.has('double_decision'));
+  });
+});
