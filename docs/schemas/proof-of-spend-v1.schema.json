@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://truway.xyz/schemas/proof-of-spend-v1.schema.json",
+  "title": "Proof of Spend v1 Event Bundle",
+  "description": "JSON representation of Proof of Spend (proof-of-spend/1) execution and governance events defined in docs/proof-of-spend.md.",
+  "type": "object",
+  "required": ["events"],
+  "properties": {
+    "description": { "type": "string" },
+    "events": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/budgetSet" },
+          { "$ref": "#/$defs/projectFunded" },
+          { "$ref": "#/$defs/expenseRecorded" },
+          { "$ref": "#/$defs/paymentExecuted" },
+          { "$ref": "#/$defs/proposalCreated" },
+          { "$ref": "#/$defs/proposalExecuted" },
+          { "$ref": "#/$defs/proposalRejected" },
+          { "$ref": "#/$defs/memberAdded" },
+          { "$ref": "#/$defs/memberRemoved" },
+          { "$ref": "#/$defs/contractUpgraded" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "fixed7Amount": {
+      "description": "Positive 7-decimal fixed-point amount encoded as a base-10 integer string or integer.",
+      "oneOf": [
+        { "type": "string", "pattern": "^[1-9][0-9]*$" },
+        { "type": "integer", "minimum": 1 }
+      ]
+    },
+    "nonNegativeFixed7": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9]+$" },
+        { "type": "integer", "minimum": 0 }
+      ]
+    },
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "chartCode": {
+      "type": "string",
+      "enum": ["CO_PUC", "CO_CGN", "PE_PCGE", "MX_SAT", "BR_SPED", "SV_NIIF", "IFRS"]
+    },
+    "budgetSet": {
+      "type": "object",
+      "required": ["type", "project", "line", "source", "chart", "account", "currency", "budget"],
+      "properties": {
+        "type": { "const": "budget_set" },
+        "proposal_id": { "type": "integer", "minimum": 1 },
+        "project": { "type": "string", "minLength": 1 },
+        "line": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "chart": { "$ref": "#/$defs/chartCode" },
+        "account": { "type": "string", "minLength": 1 },
+        "currency": { "type": "string", "minLength": 1 },
+        "budget": { "$ref": "#/$defs/fixed7Amount" },
+        "proposer": { "type": "string", "minLength": 1 },
+        "approver": { "type": "string", "minLength": 1 }
+      }
+    },
+    "projectFunded": {
+      "type": "object",
+      "required": ["type", "project", "source", "from", "amount"],
+      "properties": {
+        "type": { "const": "project_funded" },
+        "project": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "from": { "type": "string", "minLength": 1 },
+        "amount": { "$ref": "#/$defs/fixed7Amount" },
+        "funds": { "$ref": "#/$defs/nonNegativeFixed7" }
+      }
+    },
+    "expenseRecorded": {
+      "type": "object",
+      "required": [
+        "type",
+        "project",
+        "line",
+        "source",
+        "amount",
+        "chart",
+        "account",
+        "receipt_hash",
+        "proposer",
+        "approver"
+      ],
+      "properties": {
+        "type": { "const": "expense_recorded" },
+        "proposal_id": { "type": "integer", "minimum": 1 },
+        "project": { "type": "string", "minLength": 1 },
+        "line": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "amount": { "$ref": "#/$defs/fixed7Amount" },
+        "currency": { "type": "string", "minLength": 1 },
+        "chart": { "$ref": "#/$defs/chartCode" },
+        "account": { "type": "string", "minLength": 1 },
+        "receipt_hash": { "$ref": "#/$defs/sha256Hex" },
+        "payment_ref": { "$ref": "#/$defs/sha256Hex" },
+        "payee_ref": { "$ref": "#/$defs/sha256Hex" },
+        "proposer": { "type": "string", "minLength": 1 },
+        "approver": { "type": "string", "minLength": 1 },
+        "line_paid": { "$ref": "#/$defs/nonNegativeFixed7" },
+        "line_budget": { "$ref": "#/$defs/fixed7Amount" }
+      }
+    },
+    "paymentExecuted": {
+      "type": "object",
+      "required": [
+        "type",
+        "project",
+        "line",
+        "source",
+        "to",
+        "amount",
+        "chart",
+        "account",
+        "receipt_hash",
+        "proposer",
+        "approver"
+      ],
+      "properties": {
+        "type": { "const": "payment_executed" },
+        "proposal_id": { "type": "integer", "minimum": 1 },
+        "project": { "type": "string", "minLength": 1 },
+        "line": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "amount": { "$ref": "#/$defs/fixed7Amount" },
+        "currency": { "type": "string", "minLength": 1 },
+        "chart": { "$ref": "#/$defs/chartCode" },
+        "account": { "type": "string", "minLength": 1 },
+        "receipt_hash": { "$ref": "#/$defs/sha256Hex" },
+        "reference": { "$ref": "#/$defs/sha256Hex" },
+        "proposer": { "type": "string", "minLength": 1 },
+        "approver": { "type": "string", "minLength": 1 },
+        "line_paid": { "$ref": "#/$defs/nonNegativeFixed7" },
+        "line_budget": { "$ref": "#/$defs/fixed7Amount" },
+        "source_funds": { "$ref": "#/$defs/nonNegativeFixed7" }
+      }
+    },
+    "proposalCreated": {
+      "type": "object",
+      "required": ["type", "id", "proposer", "kind"],
+      "properties": {
+        "type": { "const": "proposal_created" },
+        "id": { "type": "integer", "minimum": 1 },
+        "proposer": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["budget", "expense", "pay", "add_mbr", "rm_mbr", "upgrade"] }
+      }
+    },
+    "proposalExecuted": {
+      "type": "object",
+      "required": ["type", "id", "kind", "proposer", "approver"],
+      "properties": {
+        "type": { "const": "proposal_executed" },
+        "id": { "type": "integer", "minimum": 1 },
+        "kind": { "enum": ["budget", "expense", "pay", "add_mbr", "rm_mbr", "upgrade"] },
+        "proposer": { "type": "string", "minLength": 1 },
+        "approver": { "type": "string", "minLength": 1 }
+      }
+    },
+    "proposalRejected": {
+      "type": "object",
+      "required": ["type", "id", "rejected_by"],
+      "properties": {
+        "type": { "const": "proposal_rejected" },
+        "id": { "type": "integer", "minimum": 1 },
+        "rejected_by": { "type": "string", "minLength": 1 }
+      }
+    },
+    "memberAdded": {
+      "type": "object",
+      "required": ["type", "member", "role"],
+      "properties": {
+        "type": { "const": "member_added" },
+        "member": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["Admin", "Approver", "Operator"] }
+      }
+    },
+    "memberRemoved": {
+      "type": "object",
+      "required": ["type", "member"],
+      "properties": {
+        "type": { "const": "member_removed" },
+        "member": { "type": "string", "minLength": 1 }
+      }
+    },
+    "contractUpgraded": {
+      "type": "object",
+      "required": ["type", "proposal_id", "wasm_hash", "proposer", "approver"],
+      "properties": {
+        "type": { "const": "contract_upgraded" },
+        "proposal_id": { "type": "integer", "minimum": 1 },
+        "wasm_hash": { "$ref": "#/$defs/sha256Hex" },
+        "proposer": { "type": "string", "minLength": 1 },
+        "approver": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
