@@ -5,13 +5,12 @@ use soroban_sdk::testutils::{Address as _, Ledger as _};
 use soroban_sdk::Env;
 
 fn setup(env: &Env) -> (Address, Address, KycRegistryContractClient<'_>) {
-    let contract_id = env.register(KycRegistryContract, ());
-    let client = KycRegistryContractClient::new(env, &contract_id);
     let verifier = Address::generate(env);
     let imposter = Address::generate(env);
 
     env.mock_all_auths();
-    client.initialize(&verifier);
+    let contract_id = env.register(KycRegistryContract, (verifier.clone(),));
+    let client = KycRegistryContractClient::new(env, &contract_id);
 
     (verifier, imposter, client)
 }

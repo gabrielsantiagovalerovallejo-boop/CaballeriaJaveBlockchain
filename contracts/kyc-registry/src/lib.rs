@@ -12,7 +12,6 @@ pub use events::VerificationUpdated;
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum Error {
-    AlreadyInitialized = 1,
     NotInitialized = 2,
     InvalidExpiry = 3,
     UnauthorizedVerifier = 4,
@@ -49,15 +48,11 @@ pub struct KycRegistryContract;
 
 #[contractimpl]
 impl KycRegistryContract {
-    /// Initializes the registry with the single address allowed to set verification statuses.
-    pub fn initialize(env: Env, verifier: Address) -> Result<(), Error> {
-        if env.storage().instance().has(&DataKey::Verifier) {
-            return Err(Error::AlreadyInitialized);
-        }
+    /// Configures the primary verifier in the deployment transaction.
+    pub fn __constructor(env: Env, verifier: Address) {
         verifier.require_auth();
         env.storage().instance().set(&DataKey::Verifier, &verifier);
         ttl::extend_instance(&env);
-        Ok(())
     }
 
     /// Authorizes another address to update verification records.
