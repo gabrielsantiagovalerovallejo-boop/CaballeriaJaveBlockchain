@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { verifyProofOfSpendInvariants } from '../lib/invariants.mjs';
+import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
+
+const HASH_A = 'aa'.repeat(32);
+const HASH_B = 'bb'.repeat(32);
+
+describe('verifyProofOfSpendInvariants', () => {
+  it('passes on the bundled sample-events.json fixture', () => {
+    const fixture = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'examples/fixtures/sample-events.json'), 'utf8'),
+    );
+    const res = verifyProofOfSpendInvariants(fixture.events);
+    assert.equal(res.ok, true);
+    assert.equal(res.checkedEvents, fixture.events.length);
+    assert.deepEqual(res.violations, []);
+  });
+
+  it('catches self-approval, zero receipts, duplicate receipts and chart mismatches', () => {
+    const res = verifyProofOfSpendInvariants([
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        currency: 'COP',
+        budget: '50000000',
+        proposer: 'G1',
+        approver: 'G2',
+      },
+      {
+        type: 'expense_recorded',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'IFRS',
+        amount: '20000000',
+        receipt_hash: '00'.repeat(32),
+        proposer: 'G1',
+        approver: 'G1',
+      },
+      {
+        type: 'expense_recorded',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        amount: '10000000',
+        receipt_hash: HASH_A,
+        proposer: 'G1',
+        approver: 'G2',
+      },
+      {
+        type: 'expense_recorded',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        amount: '30000000',
+        receipt_hash: HASH_A,
+        proposer: 'G1',
+        approver: 'G2',
+      },
+    ]);
+
+    assert.equal(res.ok, false);
+    const codes = new Set(res.violations.map((v) => v.code));
+    assert.ok(codes.has('self_approval'));
+    assert.ok(codes.has('receipt_required'));
+    assert.ok(codes.has('chart_mismatch'));
+    assert.ok(codes.has('receipt_already_used'));
+    assert.ok(codes.has('budget_exceeded'));
+  });
+
+  it('catches budget_below_paid, currency change after spend, and insufficient funds', () => {
+    const res = verifyProofOfSpendInvariants([
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        currency: 'USDC',
+        budget: '100000000',
+      },
+      {
+        type: 'project_funded',
+        project: 'p1',
+        source: 's1',
+        amount: '40000000',
+      },
+      {
+        type: 'payment_executed',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        amount: '60000000',
+        receipt_hash: HASH_B,
+        proposer: 'G1',
+        approver: 'G2',
+      },
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        currency: 'COP',
+        budget: '50000000',
+      },
+    ]);
+
+    assert.equal(res.ok, false);
+    const codes = new Set(res.violations.map((v) => v.code));
+    assert.ok(codes.has('insufficient_funds'));
+    assert.ok(codes.has('budget_below_paid'));
+    assert.ok(codes.has('currency_changed_after_spend'));
+  });
+});
