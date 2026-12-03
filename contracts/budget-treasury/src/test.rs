@@ -1068,3 +1068,37 @@ fn checked_spend_arithmetic_rejects_overflow_without_wrapping_the_budget() {
         .unwrap();
     assert_eq!(unchanged.paid, i128::MAX);
 }
+
+#[test]
+fn funding_overflow_does_not_transfer_tokens_or_change_recorded_funds() {
+    use soroban_sdk::testutils::storage::Persistent as _;
+
+    let c = setup();
+    let key = crate::types::FundKey {
+        project: project(&c.env),
+        source: funder_a(&c.env),
+    };
+    c.env.as_contract(&c.client.address, || {
+        c.env.storage().persistent().set(
+            &crate::storage::DataKey::Funds(key.clone()),
+            &i128::MAX,
+        );
+    });
+
+    let funder_balance = c.token.balance(&c.funder);
+    let treasury_balance = c.token.balance(&c.client.address);
+
+    assert_eq!(
+        c.client.try_fund(
+            &c.funder,
+            &project(&c.env),
+            &funder_a(&c.env),
+            &1,
+        ),
+        Err(Ok(Error::InvalidAmount))
+    );
+
+    assert_eq!(c.token.balance(&c.funder), funder_balance);
+    assert_eq!(c.token.balance(&c.client.address), treasury_balance);
+    assert_eq!(c.client.funds(&project(&c.env), &funder_a(&c.env)), i128::MAX);
+}
