@@ -22,7 +22,8 @@ budget-treasury  (one instance per organisation)        ── Proof of Spend ev
 | Component | What it does |
 |---|---|
 | [`budget-treasury`](../contracts/budget-treasury) | Reference implementation of [Proof of Spend](proof-of-spend.md). Holds an organisation's members and roles, budget lines per project, line and funding source, funds per project and source, proposals, and the supporting documents already used. Every change is proposed by one member and approved by another |
-| [`truway-common`](../packages/common) | The storage TTL policy shared by every contract |
+| [`kyc-registry`](../contracts/kyc-registry) | On-chain KYC/KYB verification registry ([ADR 0004](adr/0004-kyc-kyb-verification-registry.md)). Stores only verification status and expiry ledger per `(address, kind)`, keeping SEP-12 customer IDs, credentials and PII off the ledger |
+| [`truway-common`](../packages/common) | Shared storage TTL policy and `KycRegistryInterface` trait used across contracts |
 | Truway platform | Builds each transaction for the member who must sign it, stores supporting documents and computes their SHA-256 hash, maps hashed identifiers back to projects, payees and funders, and indexes events. It holds no role in any treasury |
 | Readers | Read events and contract state from the network, or from an indexer, without an account |
 | Legacy contracts | `fund-tracker`, `expense-anchor` and `sbt-badge` follow the server-attested model of [ADR 0002](adr/0002-server-attested-records.md), now superseded. They get no new deployments and will be removed once the platform no longer calls them |
