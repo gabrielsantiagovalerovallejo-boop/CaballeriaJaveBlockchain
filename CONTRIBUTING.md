@@ -18,6 +18,8 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
    make check-manifests  # validate deployments/*.json StrKey addresses and hashes
    make check-docs       # verify relative Markdown links across the repository
    make check-toolchain  # verify pinned Rust and Stellar CLI versions match CI
+   make check-schemas    # verify JSON Schemas and sample Proof of Spend fixtures
+   make check-errors     # verify budget-treasury error code parity across Rust/TS/README
    ```
 
 ## Workflow

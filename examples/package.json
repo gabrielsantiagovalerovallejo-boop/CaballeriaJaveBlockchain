@@ -13,6 +13,7 @@
     "list:events": "node list-events.mjs",
     "build:report": "node build-report.mjs",
     "verify:bundle": "node verify-bundle.mjs",
+    "check:network": "node check-network.mjs",
     "demo:report": "node build-report.mjs fixtures/sample-events.json --format markdown"
   }
 }

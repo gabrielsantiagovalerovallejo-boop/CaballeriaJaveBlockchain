@@ -39,6 +39,11 @@ All notable changes to this project are documented here. The format follows
   (`examples/verify-bundle.mjs`) with unit and end-to-end tests.
 - Toolchain/CLI version sync checker (`scripts/check_toolchain_sync.py`, `make check-toolchain`)
   wired into CI, plus Draft 2020-12 JSON Schemas under `docs/schemas/`.
+- Zero-dependency Soroban XDR `ScVal` decoder (`examples/lib/xdr.mjs`, `--decode` in
+  `list-events.mjs`) and Soroban RPC network health checker (`examples/check-network.mjs`).
+- JSON Schema conformance checker (`scripts/check_schemas.py`, `make check-schemas`) and
+  Rust/TypeScript/README error-code parity checker (`scripts/check_error_codes.py`,
+  `make check-errors`) with unit tests and CI integration.
 
 ### Fixed
 

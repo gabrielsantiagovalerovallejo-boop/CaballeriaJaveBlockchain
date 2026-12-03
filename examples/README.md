@@ -40,8 +40,18 @@ previous 17,280 ledgers (about one day); pass `--start-ledger` to choose an expl
 The read-only helper validates the lookback window and rejects incomplete RPC responses:
 
 ```bash
-node examples/list-events.mjs --event expense_recorded --limit 10
+node examples/list-events.mjs --event expense_recorded --limit 10 --decode
 node examples/list-events.mjs --event payment_executed --start-ledger <LEDGER>
+```
+
+Pass `--decode` to decode raw base64 Soroban XDR topics and payloads directly into readable Proof
+of Spend JSON objects (zero external dependencies).
+
+### Check Soroban RPC health and ledger retention window
+
+```bash
+node examples/check-network.mjs --network testnet
+npm --prefix examples run check:network
 ```
 
 ### Rebuild a budget execution and general ledger report
