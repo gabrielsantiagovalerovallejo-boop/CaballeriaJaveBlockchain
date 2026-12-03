@@ -64,6 +64,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Constrain sealed-bundle file and receipt-directory paths to the bundle root, including symlink-resolved targets; validate manifest structure and file metadata before hashing so malformed or traversal paths fail closed.
+
 - Continue Soroban event pagination whenever the RPC supplies a next cursor, even if the current page contains fewer events than the requested limit; this prevents short pages from truncating an indexer run.
 
 - Reconcile indexer deduplication state with existing JSONL records on resume, preventing duplicate events if a process stops after appending output but before persisting its checkpoint; discard only an unterminated final fragment from an interrupted append.

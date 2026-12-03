@@ -11,6 +11,46 @@ import { BUNDLE_MANIFEST_SCHEMA, createBundleManifest, verifyBundleManifest } fr
 const sealScript = resolve(REPO_ROOT, 'examples/seal-bundle.mjs');
 
 describe('audit bundle sealer', () => {
+  it('rejects manifest paths that escape the bundle directory', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-seal-path-'));
+    const parent = join(dir, '..');
+    const outsidePath = join(parent, 'outside-seal-test-' + process.pid + '.txt');
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      const eventsPath = join(dir, 'events.jsonl');
+      const manifestPath = join(dir, 'bundle-manifest.json');
+      writeFileSync(eventsPath, '{"type":"budget_set"}\\n');
+      writeFileSync(join(receiptsDir, 'invoice.txt'), 'invoice');
+      writeFileSync(outsidePath, 'outside');
+      const manifest = createBundleManifest({ baseDir: dir, eventsPath, receiptsDir });
+      manifest.events.path = '../' + outsidePath.split(/[\\\\/]/).pop();
+      writeFileSync(manifestPath, JSON.stringify(manifest));
+
+      const result = verifyBundleManifest(manifestPath);
+      assert.equal(result.ok, false);
+      assert.ok(result.errors.some((error) => error.includes('safe relative path')));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(outsidePath, { force: true });
+    }
+  });
+
+  it('returns a controlled failure for malformed manifest structures', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-seal-malformed-'));
+    try {
+      const manifestPath = join(dir, 'bundle-manifest.json');
+      for (const value of [null, [], { schema: BUNDLE_MANIFEST_SCHEMA, events: {}, receipts: {} }]) {
+        writeFileSync(manifestPath, JSON.stringify(value));
+        const result = verifyBundleManifest(manifestPath);
+        assert.equal(result.ok, false);
+        assert.ok(result.errors.length > 0);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('seals an audit bundle deterministically and detects file tampering or extra files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-seal-'));
     try {
