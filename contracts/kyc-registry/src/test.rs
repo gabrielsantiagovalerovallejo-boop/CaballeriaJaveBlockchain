@@ -125,18 +125,41 @@ fn test_revocation_clears_an_approval() {
 }
 
 #[test]
-#[should_panic]
 fn test_wrong_signer_cannot_set_status() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
     let (_, imposter, client) = setup(&env);
     let donor = Address::generate(&env);
 
+    assert_eq!(
+        client.try_set_status(
+            &imposter,
+            &donor,
+            &SubjectKind::Kyc,
+            &VerificationStatus::Approved,
+            &500,
+        ),
+        Err(Ok(Error::UnauthorizedVerifier)),
+    );
+}
+
+#[test]
+fn test_granted_verifier_can_set_status() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let delegate = Address::generate(&env);
+    let donor = Address::generate(&env);
+
+    assert!(client.is_verifier(&primary));
+    assert!(!client.is_verifier(&delegate));
+    client.grant_verifier(&delegate);
+    assert!(client.is_verifier(&delegate));
     client.set_status(
-        &imposter,
+        &delegate,
         &donor,
         &SubjectKind::Kyc,
         &VerificationStatus::Approved,
         &500,
     );
+    assert!(client.is_verified(&donor, &SubjectKind::Kyc));
 }

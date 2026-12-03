@@ -15,6 +15,7 @@ pub enum Error {
     AlreadyInitialized = 1,
     NotInitialized = 2,
     InvalidExpiry = 3,
+    UnauthorizedVerifier = 4,
 }
 
 #[contracttype]
@@ -39,6 +40,7 @@ pub struct VerificationRecord {
 pub enum DataKey {
     Verifier,
     Record(Address, SubjectKind),
+    DelegatedVerifier(Address),
 }
 
 #[contract]
@@ -57,8 +59,29 @@ impl KycRegistryContract {
         Ok(())
     }
 
+    /// Authorizes another address to update verification records.
+    pub fn grant_verifier(env: Env, delegate: Address) -> Result<(), Error> {
+        primary_verifier(&env)?.require_auth();
+        let key = DataKey::DelegatedVerifier(delegate);
+        env.storage().persistent().set(&key, &true);
+        ttl::extend_persistent(&env, &key);
+        ttl::extend_instance(&env);
+        Ok(())
+    }
+
+    /// Returns whether an address is the primary verifier or an active delegate.
+    pub fn is_verifier(env: Env, address: Address) -> bool {
+        primary_verifier(&env).is_ok_and(|primary| {
+            primary == address
+                || env
+                    .storage()
+                    .persistent()
+                    .has(&DataKey::DelegatedVerifier(address))
+        })
+    }
+
     /// Sets KYC or KYB status and expiration ledger for a subject address.
-    /// Only the configured verifier can call this.
+    /// Only the primary verifier and its delegates can call this.
     pub fn set_status(
         env: Env,
         caller: Address,
@@ -67,14 +90,11 @@ impl KycRegistryContract {
         status: VerificationStatus,
         expires_at_ledger: u32,
     ) -> Result<(), Error> {
-        let verifier: Address = env
-            .storage()
-            .instance()
-            .get(&DataKey::Verifier)
-            .ok_or(Error::NotInitialized)?;
-
-        if caller != verifier {
-            panic!("only verifier can set verification status");
+        let primary = primary_verifier(&env)?;
+        let delegate_key = DataKey::DelegatedVerifier(caller.clone());
+        let is_delegate = caller != primary;
+        if is_delegate && !env.storage().persistent().has(&delegate_key) {
+            return Err(Error::UnauthorizedVerifier);
         }
         caller.require_auth();
 
@@ -96,6 +116,9 @@ impl KycRegistryContract {
         let key = DataKey::Record(subject.clone(), kind);
         env.storage().persistent().set(&key, &record);
         ttl::extend_persistent(&env, &key);
+        if is_delegate {
+            ttl::extend_persistent(&env, &delegate_key);
+        }
         ttl::extend_instance(&env);
 
         VerificationUpdated {
@@ -123,6 +146,13 @@ impl KycRegistryContract {
             },
         }
     }
+}
+
+fn primary_verifier(env: &Env) -> Result<Address, Error> {
+    env.storage()
+        .instance()
+        .get(&DataKey::Verifier)
+        .ok_or(Error::NotInitialized)
 }
 
 #[contractimpl]
