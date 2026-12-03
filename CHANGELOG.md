@@ -31,6 +31,7 @@ All notable changes to this project are documented here. The format follows
   17,280-ledger lookback in the examples guide.
 - Restrict event filters to the published Proof of Spend schema and validate contract identifiers.
 - Add a treasury regression test proving checked spend arithmetic rejects `i128` overflow without wrapping paid totals.
+- Add a treasury regression test preventing currency changes after a budget line has recorded spending.
 - Reject malformed CLI integers and malformed event payload shapes; run the Node.js example suite in CI.
 
 - `scripts/deploy.sh`: pass metadata to Python through environment variables with a quoted heredoc,
