@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
+import { filterProofOfSpendEvents, serializeEvents } from '../lib/query.mjs';
+
+const queryScript = resolve(REPO_ROOT, 'examples/query-events.mjs');
+const sampleFixture = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
+
+describe('filterProofOfSpendEvents', () => {
+  const sample = JSON.parse(readFileSync(sampleFixture, 'utf8')).events;
+
+  it('filters by event type, currency, source, signer and BigInt amount bounds', () => {
+    const spending = filterProofOfSpendEvents(sample, {
+      types: ['expense_recorded', 'payment_executed'],
+    });
+    assert.equal(spending.length, 2);
+
+    const usdcOnly = filterProofOfSpendEvents(sample, {
+      currency: 'USDC',
+      minAmount: 4_000_000_000n,
+    });
+    assert.equal(usdcOnly.length, 1);
+    assert.equal(usdcOnly[0].type, 'budget_set');
+
+    const bySigner = filterProofOfSpendEvents(sample, {
+      signer: 'GBHMELMAOGSIFEWVU7LMBZXEYWSRVHW63GHWD526IIRHTLKIYCEVSQER',
+    });
+    assert.equal(bySigner.length, 4);
+
+    assert.equal(serializeEvents(spending, 'jsonl').trim().split('\n').length, 2);
+  });
+
+  it('filters by ledger range cleanly', () => {
+    const events = [
+      { type: 'budget_set', ledger: 100, budget: '10' },
+      { type: 'expense_recorded', ledger: 150, amount: '5' },
+      { type: 'expense_recorded', ledger: 250, amount: '5' },
+    ];
+    const window = filterProofOfSpendEvents(events, { minLedger: 120, maxLedger: 200 });
+    assert.equal(window.length, 1);
+    assert.equal(window[0].ledger, 150);
+  });
+});
+
+describe('query-events CLI', () => {
+  it('supports JSON and JSONL output and rejects malformed numeric flags', () => {
+    const res = spawnSync(
+      process.execPath,
+      [queryScript, sampleFixture, '--type', 'expense_recorded,payment_executed', '--format', 'jsonl'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(res.status, 0);
+    const lines = res.stdout.trim().split('\n').map((l) => JSON.parse(l));
+    assert.equal(lines.length, 2);
+
+    const bad = spawnSync(process.execPath, [queryScript, sampleFixture, '--min-amount', 'abc'], {
+      encoding: 'utf8',
+    });
+    assert.equal(bad.status, 1);
+  });
+});
