@@ -149,6 +149,9 @@ async function rpcCall(rpcUrl, body, fetchImpl) {
   if (payload.error) {
     throw new Error(`Soroban RPC error (${payload.error.code}): ${payload.error.message}`);
   }
+  if (!payload.result || typeof payload.result !== 'object') {
+    throw new Error('Soroban RPC response is missing a result object.');
+  }
   return payload.result;
 }
 
