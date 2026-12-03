@@ -8,10 +8,11 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
 1. Install Rust through [rustup](https://rustup.rs). The pinned toolchain, `wasm32v1-none`
    target, `rustfmt` and `clippy` install on first use from `rust-toolchain.toml`.
 2. Install the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), version 27 (the one CI pins).
-3. Check that everything works:
+3. Install Python 3.12+ for the SEP-12 and registry example tests. These tests use only the standard library.
+4. Check that everything works:
 
    ```bash
-   make all   # fmt-check, lint, test, build
+   make all   # fmt-check, lint, Rust + Python tests, build
    ```
 
 ## Workflow
