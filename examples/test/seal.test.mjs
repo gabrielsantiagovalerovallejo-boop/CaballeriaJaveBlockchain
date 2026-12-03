@@ -73,16 +73,34 @@ describe('audit bundle sealer', () => {
     }
   });
 
-  it('rejects symbolic links in receipt directories while sealing', () => {
+  it('rejects symbolic links in receipt directories while sealing', (t) => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-seal-symlink-'));
     const outsidePath = join(dir, '..', 'outside-seal-link-' + process.pid + '.txt');
+    const outsideDir = join(dir, '..', 'outside-seal-dir-' + process.pid);
     try {
       const receiptsDir = join(dir, 'receipts');
       mkdirSync(receiptsDir, { recursive: true });
       const eventsPath = join(dir, 'events.jsonl');
-      writeFileSync(eventsPath, '{"type":"budget_set"}\\n');
+      writeFileSync(eventsPath, '{"type":"budget_set"}\n');
       writeFileSync(outsidePath, 'outside');
-      symlinkSync(outsidePath, join(receiptsDir, 'linked.txt'));
+      try {
+        symlinkSync(outsidePath, join(receiptsDir, 'linked.txt'));
+      } catch (err) {
+        if (err && err.code === 'EPERM' && process.platform === 'win32') {
+          try {
+            mkdirSync(outsideDir, { recursive: true });
+            symlinkSync(outsideDir, join(receiptsDir, 'linked-dir'), 'junction');
+          } catch (junctionErr) {
+            if (junctionErr && junctionErr.code === 'EPERM') {
+              t.skip('Symlink creation is not permitted in this Windows environment');
+              return;
+            }
+            throw junctionErr;
+          }
+        } else {
+          throw err;
+        }
+      }
       assert.throws(
         () => createBundleManifest({ baseDir: dir, eventsPath, receiptsDir }),
         /Symbolic links are not allowed/,
@@ -90,6 +108,7 @@ describe('audit bundle sealer', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(outsidePath, { force: true });
+      rmSync(outsideDir, { recursive: true, force: true });
     }
   });
 
