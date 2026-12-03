@@ -33,12 +33,24 @@ def main(argv=None):
         "subject", type=lambda value: validate_address(value, (STRKEY_ACCOUNT, STRKEY_CONTRACT)),
     )
     parser.add_argument("role", choices=SUBJECT_KIND)
+    parser.add_argument(
+        "--network",
+        choices=("testnet", "mainnet"),
+        default="testnet",
+        help="Stellar network to query (default: testnet).",
+    )
+    parser.add_argument(
+        "--details",
+        action="store_true",
+        help="Query get_verification (status and expiry ledger) instead of is_verified.",
+    )
     args = parser.parse_args(argv)
 
+    method = "get_verification" if args.details else "is_verified"
     command = [
-        "stellar", "contract", "invoke", "--id", args.registry, "--network", "testnet",
+        "stellar", "contract", "invoke", "--id", args.registry, "--network", args.network,
         "--source-account", SIMULATION_SOURCE, "--send=no", "--",
-        "is_verified", "--subject", args.subject, "--kind", SUBJECT_KIND[args.role],
+        method, "--subject", args.subject, "--kind", SUBJECT_KIND[args.role],
     ]
     try:
         return subprocess.run(command, check=False).returncode
