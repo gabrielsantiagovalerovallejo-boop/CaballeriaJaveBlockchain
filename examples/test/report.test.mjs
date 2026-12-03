@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { buildProofOfSpendReport, formatFixed7 } from '../lib/report.mjs';
+import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
+import {
+  CHART_REGISTRY,
+  buildProofOfSpendReport,
+  formatFixed7,
+  formatJournalCsv,
+  formatReportMarkdown,
+} from '../lib/report.mjs';
 
 describe('formatFixed7', () => {
   it('formats positive, zero and negative 7-decimal stroop amounts', () => {
@@ -167,5 +176,75 @@ describe('buildProofOfSpendReport', () => {
       discrepancies: [],
       unknownCharts: [],
     });
+  });
+
+  it('flags chart codes outside the published Proof of Spend registry', () => {
+    assert.ok('CO_PUC' in CHART_REGISTRY);
+    const report = buildProofOfSpendReport([
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CUSTOM_CHART',
+        account: '1000',
+        currency: 'COP',
+        budget: '10000000',
+      },
+    ]);
+    assert.deepEqual(report.unknownCharts, ['CUSTOM_CHART']);
+  });
+
+  it('validates the bundled offline sample fixture with zero discrepancies', () => {
+    const fixturePath = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
+    const raw = JSON.parse(readFileSync(fixturePath, 'utf8'));
+    const report = buildProofOfSpendReport(raw.events);
+
+    assert.equal(report.lines.length, 2);
+    assert.equal(report.sources.length, 1);
+    assert.equal(report.journal.length, 3);
+    assert.deepEqual(report.duplicateReceipts, []);
+    assert.deepEqual(report.discrepancies, []);
+    assert.deepEqual(report.unknownCharts, []);
+  });
+});
+
+describe('report exporters', () => {
+  it('formats Markdown tables with budget status and audit checks', () => {
+    const fixturePath = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
+    const raw = JSON.parse(readFileSync(fixturePath, 'utf8'));
+    const md = formatReportMarkdown(buildProofOfSpendReport(raw.events));
+
+    assert.match(md, /^# Proof of Spend Report/m);
+    assert.match(md, /soacha-community-kitchen \| agency-cooperation-a/);
+    assert.match(md, /- Duplicate receipts: 0/);
+    assert.match(md, /- Unregistered charts: none/);
+  });
+
+  it('escapes commas and quotes in RFC 4180 CSV journal exports', () => {
+    const csv = formatJournalCsv({
+      journal: [
+        {
+          event: 'expense_recorded',
+          proposal_id: 7,
+          project: 'proj, "quoted"',
+          source: 's1',
+          line: 'l1',
+          chart: 'CO_PUC',
+          debit: '5135',
+          credit: 'off_ledger_payment',
+          amount: '10000000',
+          amountFormatted: '1.0000000',
+          currency: 'COP',
+          receipt_hash: 'aa'.repeat(32),
+          proposer: 'G1',
+          approver: 'G2',
+        },
+      ],
+    });
+    const rows = csv.trimEnd().split('\n');
+    assert.equal(rows.length, 2);
+    assert.ok(rows[0].startsWith('event,proposal_id,project,'));
+    assert.ok(rows[1].includes('"proj, ""quoted"""'));
   });
 });
