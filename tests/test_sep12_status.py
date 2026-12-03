@@ -3,7 +3,7 @@ import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import MagicMock, patch
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 
 from examples import sep12_status
@@ -77,6 +77,19 @@ class Sep12StatusTests(unittest.TestCase):
             with self.assertRaises(sep12_status.StatusCheckError):
                 sep12_status.customer_status("http://anchor.example.test", "demo-id", "demo-donor", "demo-token")
         request.assert_not_called()
+
+    def test_timeout_is_distinct_from_connection_failure(self):
+        for error, message in (
+            (TimeoutError(), "took too long"),
+            (URLError(TimeoutError()), "took too long"),
+            (URLError("unreachable"), "Could not reach"),
+        ):
+            with (
+                self.subTest(error=error),
+                patch.object(sep12_status.OPENER, "open", side_effect=error),
+                self.assertRaisesRegex(sep12_status.StatusCheckError, message),
+            ):
+                sep12_status.customer_status(self.server, "demo-id", "demo-donor", "demo-token")
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ TYPE_VARIABLES = {"donor": "SEP12_DONOR_TYPE", "organization": "SEP12_ORGANIZATI
 MAX_RESPONSE_BYTES = 1024 * 1024
 
 
-def customer_status(server, customer_id, customer_type, token):
+def customer_status(server, customer_id, customer_type, token, *, opener=OPENER):
     """Return the SEP-12 status for a customer ID and provider-defined type."""
     provider = urlsplit(server)
     if (
@@ -45,14 +45,18 @@ def customer_status(server, customer_id, customer_type, token):
     )
 
     try:
-        with OPENER.open(request, timeout=10) as response:
+        with opener.open(request, timeout=10) as response:
             if response.status != HTTPStatus.OK:
                 raise StatusCheckError("Expected HTTP 200 from the SEP-12 provider.")
             body = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as error:
         error.close()
         raise StatusCheckError(f"SEP-12 provider returned HTTP {error.code}.") from None
-    except (URLError, TimeoutError, OSError):
+    except (TimeoutError, URLError) as error:
+        if isinstance(error, TimeoutError) or isinstance(error.reason, TimeoutError):
+            raise StatusCheckError("The SEP-12 provider took too long to respond.") from None
+        raise StatusCheckError("Could not reach the SEP-12 provider.") from None
+    except OSError:
         raise StatusCheckError("Could not reach the SEP-12 provider.") from None
 
     if len(body) > MAX_RESPONSE_BYTES:
@@ -66,6 +70,10 @@ def customer_status(server, customer_id, customer_type, token):
     if status not in CUSTOMER_STATUSES:
         raise StatusCheckError("SEP-12 provider returned an unknown verification status.")
     return status
+
+
+def format_result(role, status):
+    return {"role": role, "status": status, "verified": status == "ACCEPTED"}
 
 
 def main(argv=None):
@@ -85,7 +93,7 @@ def main(argv=None):
         print(message, file=sys.stderr)
         return 1
 
-    print(json.dumps({"role": args.role, "status": status, "verified": status == "ACCEPTED"}))
+    print(json.dumps(format_result(args.role, status)))
     return 0
 
 
