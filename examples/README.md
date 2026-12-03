@@ -56,6 +56,16 @@ node examples/build-report.mjs examples/fixtures/sample-events.json --format csv
 npm --prefix examples run demo:report
 ```
 
+### Audit an offline bundle of events and supporting documents
+
+Verify that every `expense_recorded` and `payment_executed` event matches a supporting file by
+SHA-256 and satisfies all [Proof of Spend](../docs/proof-of-spend.md) invariants (exits `0` when
+valid, `2` when audit findings are detected):
+
+```bash
+node examples/verify-bundle.mjs path/to/events.json --receipts-dir path/to/receipts/
+```
+
 ### Run the tests
 
 ```bash
