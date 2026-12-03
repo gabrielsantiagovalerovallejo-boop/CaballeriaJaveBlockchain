@@ -198,6 +198,23 @@ describe('getEvents RPC helpers', () => {
     );
   });
 
+  it('rejects successful HTTP responses without a JSON-RPC result', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({ jsonrpc: '2.0', id: 1 }),
+    });
+
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        startLedger: 1,
+        fetchImpl: mockFetch,
+      }),
+      /missing a result object/,
+    );
+  });
+
   it('surfaces JSON-RPC errors clearly', async () => {
     const mockFetch = async () => ({
       ok: true,
