@@ -4,6 +4,10 @@ use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, 
 use truway_common::kyc::{KycRegistryInterface, SubjectKind};
 use truway_common::ttl;
 
+mod events;
+
+pub use events::VerificationUpdated;
+
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
@@ -88,10 +92,18 @@ impl KycRegistryContract {
             expires_at_ledger: effective_expiry,
         };
 
-        let key = DataKey::Record(subject, kind);
+        let key = DataKey::Record(subject.clone(), kind);
         env.storage().persistent().set(&key, &record);
         ttl::extend_persistent(&env, &key);
         ttl::extend_instance(&env);
+
+        VerificationUpdated {
+            subject,
+            kind,
+            status,
+            expires_at_ledger: effective_expiry,
+        }
+        .publish(&env);
 
         Ok(())
     }
