@@ -7,11 +7,13 @@ body:
     attributes:
       label: Contract
       options:
-        - fund-tracker
-        - expense-anchor
-        - sbt-badge
+        - budget-treasury
+        - kyc-registry
         - truway-common
-        - Tooling, CI or docs
+        - fund-tracker (legacy)
+        - expense-anchor (legacy)
+        - sbt-badge (legacy)
+        - Examples, tooling, CI or docs
     validations:
       required: true
   - type: textarea
