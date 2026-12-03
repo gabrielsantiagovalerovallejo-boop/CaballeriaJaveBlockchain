@@ -11,6 +11,23 @@ import { BUNDLE_MANIFEST_SCHEMA, createBundleManifest, verifyBundleManifest } fr
 const sealScript = resolve(REPO_ROOT, 'examples/seal-bundle.mjs');
 
 describe('audit bundle sealer', () => {
+  it('refuses to seal source files outside the bundle directory', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-seal-create-path-'));
+    const outsidePath = join(dir, '..', 'outside-seal-source-' + process.pid + '.txt');
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      writeFileSync(outsidePath, 'outside');
+      assert.throws(
+        () => createBundleManifest({ baseDir: dir, eventsPath: outsidePath, receiptsDir }),
+        /safe relative path/,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(outsidePath, { force: true });
+    }
+  });
+
   it('rejects manifest paths that escape the bundle directory', () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-seal-path-'));
     const parent = join(dir, '..');
