@@ -13,6 +13,18 @@ function usage() {
 }
 
 const args = process.argv.slice(2);
+
+function parsePositiveInteger(value, option) {
+  if (!/^\\d+$/.test(value)) {
+    throw new Error(`${option} must be a positive integer.`);
+  }
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    throw new Error(`${option} must be a positive safe integer.`);
+  }
+  return parsed;
+}
+
 if (args.includes('-h') || args.includes('--help')) {
   usage();
   process.exit(0);
@@ -28,9 +40,9 @@ for (let i = 0; i < args.length; i += 1) {
   if (arg === '--event') {
     eventName = args[++i] ?? '';
   } else if (arg === '--start-ledger') {
-    startLedger = Number.parseInt(args[++i] ?? '', 10);
+    startLedger = parsePositiveInteger(args[++i] ?? '', '--start-ledger');
   } else if (arg === '--limit') {
-    limit = Number.parseInt(args[++i] ?? '', 10);
+    limit = parsePositiveInteger(args[++i] ?? '', '--limit');
   } else if (arg === '--network') {
     network = args[++i] ?? '';
   } else {
