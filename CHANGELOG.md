@@ -60,12 +60,19 @@ All notable changes to this project are documented here. The format follows
   audit bundle sealer/verifier (`examples/seal-bundle.mjs`), and double-entry general ledger trial
   balance builder (`examples/trial-balance.mjs`) with unit and CLI tests.
 - Shared TTL policy parity checker (`scripts/check_ttl_spec.py`, `make check-ttl`) and aggregate
-  `make check-all` target running all 11 repository verifiers.
+  `make check-all` target running all 12 repository verifiers.
 - Event stream query/filter CLI (`examples/query-events.mjs`), deterministic synthetic dataset
   generator and audit pipeline benchmark (`examples/bench-pipeline.mjs`), and privacy-preserving
   SHA-256 identifier redactor (`examples/redact-events.mjs`) with unit and CLI tests.
 - Cargo workspace consistency checker (`scripts/check_cargo_workspace.py`, `make check-workspace`)
   wired into CI with unit tests, plus the CLI tools reference guide (`docs/cli-tools.md`).
+- Proof of Spend event schema and Stellar StrKey CRC-16 validator (`examples/validate-events.mjs`),
+  isolated per-donor grant statement generator (`examples/donor-statement.mjs`), and receipt
+  evidence coverage matrix / orphan file detector (`examples/evidence-matrix.mjs`) with unit and
+  CLI tests.
+- Repository scripts and CI hygiene verifier (`scripts/check_scripts_hygiene.py`,
+  `make check-hygiene`) wired into CI with unit tests, plus the external auditor playbook
+  (`docs/donor-auditing.md`).
 
 ### Fixed
 

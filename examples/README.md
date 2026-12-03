@@ -155,13 +155,37 @@ node examples/bench-pipeline.mjs --projects 10 --lines 4 --expenses 15 --payment
 npm --prefix examples run bench:pipeline
 ```
 
+### Validate event schema and Stellar StrKey checksums
+
+```bash
+node examples/validate-events.mjs examples/fixtures/sample-events.json
+```
+
+### Generate an isolated Donor Statement
+
+Produce a per-funder grant execution statement in JSON, Markdown, or RFC 4180 CSV:
+
+```bash
+node examples/donor-statement.mjs examples/fixtures/sample-events.json \
+  --source corporate-donor-b --format markdown
+npm --prefix examples run demo:donor
+```
+
+### Build a receipt evidence coverage matrix and detect orphan files
+
+```bash
+node examples/evidence-matrix.mjs path/to/events.json \
+  --receipts-dir path/to/receipts/ --format markdown
+```
+
 ### Run the tests
 
 ```bash
 npm --prefix examples test
 ```
 
-For the full CLI reference and composable audit pipelines see [`../docs/cli-tools.md`](../docs/cli-tools.md).
+For the full CLI reference and composable audit pipelines see [`../docs/cli-tools.md`](../docs/cli-tools.md),
+and for a step-by-step grant auditor walkthrough see [`../docs/donor-auditing.md`](../docs/donor-auditing.md).
 For full contract reads via the generated TypeScript client see [`../bindings`](../bindings), and
 for manual CLI/RPC verification steps see
 [`../docs/verification-spec.md`](../docs/verification-spec.md).
