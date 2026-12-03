@@ -260,7 +260,7 @@ impl BudgetTreasury {
             return Err(Error::Unauthorized);
         }
         validate(&env, &action)?;
-        let id = storage::next_id(&env);
+        let id = storage::next_id(&env)?;
         let kind = kind_of(&action);
         let proposal = Proposal {
             id,

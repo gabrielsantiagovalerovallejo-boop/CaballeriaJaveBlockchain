@@ -1,7 +1,7 @@
 use soroban_sdk::{contracttype, Address, BytesN, Env, Map, Symbol};
 use truway_common::ttl;
 
-use crate::types::{BudgetLine, FundKey, LineKey, Proposal, Role};
+use crate::types::{BudgetLine, Error, FundKey, LineKey, Proposal, Role};
 
 /// Storage keys. Variant names are part of the on-ledger encoding: never
 /// rename or remove one used by a deployed instance without a migration.
@@ -41,10 +41,11 @@ pub(crate) fn set_members(env: &Env, members: &Map<Address, Role>) {
     env.storage().instance().set(&DataKey::Members, members);
 }
 
-pub(crate) fn next_id(env: &Env) -> u64 {
+pub(crate) fn next_id(env: &Env) -> Result<u64, Error> {
     let id: u64 = env.storage().instance().get(&DataKey::NextId).unwrap_or(1);
-    env.storage().instance().set(&DataKey::NextId, &(id + 1));
-    id
+    let next = id.checked_add(1).ok_or(Error::InvalidState)?;
+    env.storage().instance().set(&DataKey::NextId, &next);
+    Ok(id)
 }
 
 pub(crate) fn proposal(env: &Env, id: u64) -> Option<Proposal> {

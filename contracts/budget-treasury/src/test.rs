@@ -1002,6 +1002,36 @@ fn governance_events_follow_the_standard() {
 }
 
 #[test]
+fn proposal_id_exhaustion_does_not_wrap_or_create_a_proposal() {
+    use soroban_sdk::testutils::storage::Instance as _;
+
+    let c = setup();
+    c.env.as_contract(&c.client.address, || {
+        c.env
+            .storage()
+            .instance()
+            .set(&crate::storage::DataKey::NextId, &u64::MAX);
+    });
+
+    assert_eq!(
+        c.client
+            .try_propose(&c.coordinator, &Action::Upgrade(id(&c.env, 90))),
+        Err(Ok(Error::InvalidState))
+    );
+
+    c.env.as_contract(&c.client.address, || {
+        assert_eq!(
+            c.env
+                .storage()
+                .instance()
+                .get::<_, u64>(&crate::storage::DataKey::NextId),
+            Some(u64::MAX)
+        );
+    });
+    assert!(c.client.proposal(&u64::MAX).is_none());
+}
+
+#[test]
 fn checked_spend_arithmetic_rejects_overflow_without_wrapping_the_budget() {
     let c = setup();
     pass(
