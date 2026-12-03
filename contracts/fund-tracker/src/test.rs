@@ -71,6 +71,32 @@ fn test_reallocate_overwrites() {
 }
 
 #[test]
+fn test_reallocation_emits_a_new_historical_event() {
+    let (env, client, admin) = setup();
+    let project_id = symbol_short!("proj_evt");
+
+    env.ledger().set_timestamp(1_700_000_000);
+    client.allocate(&admin, &project_id, &100_0000000);
+    env.ledger().set_timestamp(1_700_000_100);
+    client.allocate(&admin, &project_id, &250_0000000);
+
+    let events = env.events().all();
+    assert_eq!(events.events().len(), 2);
+    assert_eq!(
+        last_topics(&env),
+        topics(vec![
+            &env,
+            Symbol::new(&env, "fund_allocated").into_val(&env),
+            project_id.into_val(&env)
+        ])
+    );
+
+    let allocation = client.get_allocation(&project_id).unwrap();
+    assert_eq!(allocation.amount_xlm, 250_0000000);
+    assert_eq!(allocation.allocated_at, 1_700_000_100);
+}
+
+#[test]
 fn test_different_projects_independent() {
     let (_env, client, admin) = setup();
     let p1 = symbol_short!("projA");
