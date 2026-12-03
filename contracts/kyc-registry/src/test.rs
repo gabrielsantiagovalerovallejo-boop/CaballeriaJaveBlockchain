@@ -446,3 +446,28 @@ fn checking_delegate_permission_refreshes_ttl() {
         assert!(env.storage().persistent().get_ttl(&key) >= ttl::BUMP_THRESHOLD);
     });
 }
+
+
+#[test]
+fn verification_reads_refresh_instance_ttl() {
+    use soroban_sdk::testutils::storage::Instance as _;
+
+    let env = Env::default();
+    let (verifier, _, client) = setup(&env);
+    let subject = Address::generate(&env);
+    client.set_status(
+        &verifier,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &u32::MAX,
+    );
+
+    env.ledger().set_sequence_number(
+        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
+    );
+    assert!(client.is_verified(&subject, &SubjectKind::Kyc));
+    env.as_contract(&client.address, || {
+        assert!(env.storage().instance().get_ttl() >= ttl::BUMP_THRESHOLD);
+    });
+}

@@ -86,6 +86,7 @@ impl KycRegistryContract {
     /// Returns whether an address is the primary verifier or an active delegate.
     pub fn is_verifier(env: Env, address: Address) -> bool {
         primary_verifier(&env).is_ok_and(|primary| {
+            ttl::extend_instance(&env);
             if primary == address {
                 return true;
             }
@@ -153,6 +154,7 @@ impl KycRegistryContract {
 
     /// Returns the stored verification record for a subject and kind (defaults to Unverified).
     pub fn get_verification(env: Env, subject: Address, kind: SubjectKind) -> VerificationRecord {
+        ttl::extend_instance(&env);
         let key = DataKey::Record(subject, kind);
         match env.storage().persistent().get(&key) {
             Some(record) => {
