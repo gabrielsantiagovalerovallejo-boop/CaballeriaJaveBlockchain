@@ -126,6 +126,51 @@ describe('Proof of Spend reference indexer', () => {
     }
   });
 
+  it('preserves a complete final JSONL record that lacks only its newline', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-no-newline-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const checkpointPath = join(dir, 'cursor.json');
+      const existing = { eventId: 'event-100', ledger: 100, type: 'proposal_created' };
+      writeFileSync(outputPath, JSON.stringify(existing));
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: 100,
+        seenIds: [],
+        updatedAt: null,
+      }));
+      const rpcEvent = {
+        id: 'event-100',
+        ledger: 100,
+        txHash: 'tx-100',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        topic: [encodeScValSymbol('proposal_created'), xdrU64(1).toString('base64')],
+        value: xdrMap([['kind', xdrSymbol('budget')]]).toString('base64'),
+      };
+      const fetchImpl = async () => ({
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 1,
+          result: { latestLedger: 101, events: [rpcEvent] },
+        }),
+      });
+
+      const result = await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: rpcEvent.contractId,
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        fetchImpl,
+      });
+
+      assert.equal(result.indexedCount, 0);
+      assert.equal(readFileSync(outputPath, 'utf8'), JSON.stringify(existing) + '\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('indexes decoded events to JSONL, saves checkpoint, and deduplicates on resume', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-'));
     try {

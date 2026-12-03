@@ -64,6 +64,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Preserve a complete final JSONL record when only its terminating newline was interrupted; discard only syntactically incomplete trailing fragments during indexer recovery.
+
 - Add regression coverage for missing sealed files and symbolic links in receipt directories.
 
 - Make sealed-bundle verification fail closed on missing or unreadable files, reject symbolic links and special files in receipt trees, and require unique receipt paths to stay within the declared receipts directory.

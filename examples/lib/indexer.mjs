@@ -54,27 +54,40 @@ function loadOutputSeenIds(outputPath) {
   const content = readFileSync(outputPath, 'utf8');
   const lastNewline = content.lastIndexOf('\n');
   const completeContent = lastNewline === -1 ? '' : content.slice(0, lastNewline + 1);
+  const trailing = content.slice(lastNewline + 1);
   const seenIds = new Set();
 
-  for (const [index, line] of completeContent.split('\n').entries()) {
-    if (line === '') continue;
+  const addRecord = (line, lineNumber) => {
     let record;
     try {
       record = JSON.parse(line);
     } catch {
-      throw new Error(`Invalid JSONL record at ${outputPath}:${index + 1}.`);
+      throw new Error(\`Invalid JSONL record at \${outputPath}:\${lineNumber}.\`);
     }
     if (!record || typeof record !== 'object' || Array.isArray(record) ||
         typeof record.eventId !== 'string' || record.eventId.trim() === '') {
-      throw new Error(`Invalid JSONL record at ${outputPath}:${index + 1}: expected an object with a non-empty eventId.`);
+      throw new Error(\`Invalid JSONL record at \${outputPath}:\${lineNumber}: expected an object with a non-empty eventId.\`);
     }
     seenIds.add(record.eventId);
+  };
+
+  for (const [index, line] of completeContent.split('\n').entries()) {
+    if (line !== '') addRecord(line, index + 1);
   }
 
-  // appendJsonl always terminates records with a newline. A trailing fragment
-  // is therefore an interrupted write and can be discarded safely.
-  if (lastNewline !== content.length - 1) {
-    writeFileSync(outputPath, completeContent, 'utf8');
+  if (trailing !== '') {
+    let parsed;
+    try {
+      parsed = JSON.parse(trailing);
+    } catch {
+      // An incomplete final JSON fragment is safe to discard; complete records
+      // above remain untouched.
+      writeFileSync(outputPath, completeContent, 'utf8');
+      return seenIds;
+    }
+    addRecord(trailing, completeContent.split('\n').length);
+    // The record is complete; only its terminating newline was interrupted.
+    writeFileSync(outputPath, content + '\n', 'utf8');
   }
   return seenIds;
 }
