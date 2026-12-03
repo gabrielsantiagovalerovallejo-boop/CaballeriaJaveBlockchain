@@ -141,6 +141,17 @@ describe('getEvents RPC helpers', () => {
     assert.deepEqual(req.params.pagination, { limit: 10 });
   });
 
+  it('builds cursor pagination requests without startLedger', () => {
+    const req = buildGetEventsRequest({
+      contractId: 'CTEST123',
+      cursor: 'opaque-next-page-token',
+      eventName: 'expense_recorded',
+      limit: 10,
+    });
+    assert.equal('startLedger' in req.params, false);
+    assert.deepEqual(req.params.pagination, { cursor: 'opaque-next-page-token', limit: 10 });
+  });
+
   it('rejects event names outside the published Proof of Spend schema', () => {
     for (const eventName of ['unknown_event', '', 'ExpenseRecorded']) {
       assert.throws(

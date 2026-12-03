@@ -56,6 +56,15 @@ describe('Proof of Spend reference indexer', () => {
         topic: [encodeScValSymbol('proposal_created'), xdrU64(1).toString('base64')],
         value: xdrMap([['kind', xdrSymbol('budget')]]).toString('base64'),
       };
+      const sampleEvt3 = {
+        id: '0000106-0001',
+        ledger: 106,
+        txHash: 'tx-3',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        topic: [encodeScValSymbol('proposal_created'), xdrU64(3).toString('base64')],
+        value: xdrMap([['kind', xdrSymbol('pay')]]).toString('base64'),
+      };
+
       const sampleEvt2 = {
         id: '0000105-0001',
         ledger: 105,
@@ -74,7 +83,10 @@ describe('Proof of Spend reference indexer', () => {
             json: async () => ({ jsonrpc: '2.0', id: 1, result: { sequence: 100 } }),
           };
         }
-        observedStarts.push(body.params.startLedger);
+        observedStarts.push(body.params.startLedger ?? body.params.pagination.cursor);
+        if (body.params.pagination.cursor === 'page-2') {
+          return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 106, events: [sampleEvt3] } }) };
+        }
         const events = runNumber === 1 ? [sampleEvt1] : [sampleEvt1, sampleEvt2];
         const latestLedger = runNumber === 1 ? 100 : 105;
         return {
@@ -82,7 +94,7 @@ describe('Proof of Spend reference indexer', () => {
           json: async () => ({
             jsonrpc: '2.0',
             id: 1,
-            result: { latestLedger, events },
+            result: { latestLedger, events, ...(runNumber === 2 ? { cursor: 'page-2' } : {}) },
           }),
         };
       };
@@ -112,18 +124,20 @@ describe('Proof of Spend reference indexer', () => {
         fetchImpl: mockFetch,
       });
 
-      assert.deepEqual(observedStarts, [90, 101]);
-      assert.equal(second.indexedCount, 1);
-      assert.equal(second.lastLedger, 105);
+      assert.deepEqual(observedStarts, [90, 101, 'page-2']);
+      assert.equal(second.indexedCount, 2);
+      assert.equal(second.lastLedger, 106);
 
       const lines = readFileSync(outputPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-      assert.equal(lines.length, 2);
+      assert.equal(lines.length, 3);
       assert.equal(lines[0].eventId, '0000100-0001');
       assert.equal(lines[0].id, 1);
       assert.equal(lines[0].kind, 'budget');
       assert.equal(lines[1].eventId, '0000105-0001');
       assert.equal(lines[1].id, 2);
       assert.equal(lines[1].kind, 'expense');
+      assert.equal(lines[2].eventId, '0000106-0001');
+      assert.equal(lines[2].kind, 'pay');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

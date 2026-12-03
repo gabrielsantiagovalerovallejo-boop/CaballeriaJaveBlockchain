@@ -74,30 +74,43 @@ export async function syncProofOfSpendEvents({
   let maxLedger = checkpoint.lastLedger ?? 0;
 
   for (const eventName of eventNames) {
-    const res = await fetchProofOfSpendEvents({
-      rpcUrl,
-      contractId,
-      startLedger: effectiveStart,
-      eventName,
-      limit,
-      lookbackLedgers,
-      fetchImpl,
-    });
-    if (Number.isInteger(res.latestLedger) && res.latestLedger > maxLedger) {
-      maxLedger = res.latestLedger;
-    }
-    for (const rawEvt of res.events) {
-      const decoded = decodeSorobanEvent(rawEvt);
-      const fp = eventFingerprint(rawEvt, decoded);
-      if (seen.has(fp)) continue;
-      seen.add(fp);
-      collected.push({
-        eventId: fp,
-        ...decoded,
+    let cursor;
+    let firstPage = true;
+    const pageCursors = new Set();
+    while (true) {
+      const res = await fetchProofOfSpendEvents({
+        rpcUrl,
+        contractId,
+        startLedger: firstPage ? effectiveStart : undefined,
+        cursor,
+        eventName,
+        limit,
+        lookbackLedgers,
+        fetchImpl,
       });
-      if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
-        maxLedger = decoded.ledger;
+      if (Number.isInteger(res.latestLedger) && res.latestLedger > maxLedger) {
+        maxLedger = res.latestLedger;
       }
+      for (const rawEvt of res.events) {
+        const decoded = decodeSorobanEvent(rawEvt);
+        const fp = eventFingerprint(rawEvt, decoded);
+        if (seen.has(fp)) continue;
+        seen.add(fp);
+        collected.push({
+          eventId: fp,
+          ...decoded,
+        });
+        if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
+          maxLedger = decoded.ledger;
+        }
+      }
+      firstPage = false;
+      if (res.events.length < limit || !res.cursor) break;
+      if (pageCursors.has(res.cursor)) {
+        throw new Error(`Soroban RPC repeated an event pagination cursor for "${eventName}".`);
+      }
+      pageCursors.add(res.cursor);
+      cursor = res.cursor;
     }
   }
 

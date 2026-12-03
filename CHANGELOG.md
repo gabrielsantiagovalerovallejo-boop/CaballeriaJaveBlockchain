@@ -53,6 +53,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Paginate Proof of Spend event indexing with the Soroban RPC response cursor so full RPC pages do not cause later events to be skipped when advancing the checkpoint.
+
 - Reject unknown Proof of Spend event types in the invariant verifier and report builder so misspelled or unsupported events cannot be silently omitted from audit results.
 
 - Reject array values as malformed Proof of Spend events in the standalone invariant verifier instead of silently ignoring them.

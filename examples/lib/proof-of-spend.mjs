@@ -108,6 +108,7 @@ export function buildGetEventsRequest({
   startLedger,
   eventName = 'expense_recorded',
   limit = 50,
+  cursor,
 }) {
   if (typeof contractId !== 'string' || contractId.trim().length === 0) {
     throw new Error('Missing contractId for getEvents request.');
@@ -115,7 +116,13 @@ export function buildGetEventsRequest({
   if (!PROOF_OF_SPEND_EVENTS.includes(eventName)) {
     throw new Error(`Unsupported Proof of Spend event "${eventName}".`);
   }
-  if (!Number.isInteger(startLedger) || startLedger <= 0) {
+  if (cursor !== undefined && (typeof cursor !== 'string' || cursor.trim() === '')) {
+    throw new Error('cursor must be a non-empty string when provided.');
+  }
+  if (cursor !== undefined && startLedger !== undefined) {
+    throw new Error('cursor pagination cannot be combined with startLedger.');
+  }
+  if (cursor === undefined && (!Number.isInteger(startLedger) || startLedger <= 0)) {
     throw new Error('startLedger must be a positive integer.');
   }
   if (!Number.isInteger(limit) || limit <= 0 || limit > 1000) {
@@ -126,7 +133,7 @@ export function buildGetEventsRequest({
     id: 1,
     method: 'getEvents',
     params: {
-      startLedger,
+      ...(cursor !== undefined ? {} : { startLedger }),
       filters: [
         {
           type: 'contract',
@@ -134,7 +141,7 @@ export function buildGetEventsRequest({
           topics: [[encodeScValSymbol(eventName), '*']],
         },
       ],
-      pagination: { limit },
+      pagination: { ...(cursor !== undefined ? { cursor } : {}), limit },
     },
   };
 }
@@ -171,6 +178,7 @@ export async function fetchProofOfSpendEvents({
   eventName = 'expense_recorded',
   limit = 50,
   lookbackLedgers = 17_280,
+  cursor,
   fetchImpl = globalThis.fetch,
 }) {
   if (!rpcUrl) {
@@ -183,8 +191,11 @@ export async function fetchProofOfSpendEvents({
     throw new Error('lookbackLedgers must be a positive integer.');
   }
 
+  if (cursor !== undefined && startLedger !== undefined) {
+    throw new Error('cursor pagination cannot be combined with startLedger.');
+  }
   let effectiveStart = startLedger;
-  if (effectiveStart === undefined) {
+  if (effectiveStart === undefined && cursor === undefined) {
     const latest = await rpcCall(
       rpcUrl,
       { jsonrpc: '2.0', id: 1, method: 'getLatestLedger' },
@@ -200,11 +211,15 @@ export async function fetchProofOfSpendEvents({
     startLedger: effectiveStart,
     eventName,
     limit,
+    cursor,
   });
   const result = await rpcCall(rpcUrl, req, fetchImpl);
   const events = result.events ?? [];
   if (!Array.isArray(events)) {
     throw new Error('Soroban RPC getEvents response must contain an events array.');
+  }
+  if (result.cursor !== undefined && typeof result.cursor !== 'string') {
+    throw new Error('Soroban RPC getEvents response contains an invalid cursor.');
   }
   if (
     result.latestLedger !== undefined
@@ -215,6 +230,7 @@ export async function fetchProofOfSpendEvents({
   return {
     startLedger: effectiveStart,
     latestLedger: result.latestLedger ?? null,
+    cursor: result.cursor ?? null,
     events,
   };
 }

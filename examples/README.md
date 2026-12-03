@@ -87,8 +87,8 @@ node examples/audit-governance.mjs path/to/events.json --admin <G...> --admin <G
 
 ### Run the resumable JSONL reference indexer
 
-Persist decoded Proof of Spend events to NDJSON/JSONL with an atomic checkpoint cursor so records
-are preserved beyond the 7-day Soroban RPC retention window:
+Persist decoded Proof of Spend events to NDJSON/JSONL with cursor-based pagination and an atomic
+checkpoint so large result sets are not silently truncated at the RPC page limit:
 
 ```bash
 node examples/index-events.mjs --out events.jsonl --network testnet
