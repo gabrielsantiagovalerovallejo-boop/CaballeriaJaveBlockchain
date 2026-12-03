@@ -274,6 +274,18 @@ describe('report exporters', () => {
     assert.match(md, /- Unregistered charts: none/);
   });
 
+  it('escapes Markdown table delimiters and line breaks in identifiers', () => {
+    const md = formatReportMarkdown({
+      lines: [{ project: 'project|one', source: 'source\\name', line: 'line\\nnext', chart: 'CO_PUC', account: '5|135', currency: 'COP', budgetFormatted: '1.0000000', paidFormatted: '0.0000000', remainingFormatted: '1.0000000', overBudget: false }],
+      sources: [{ project: 'project|one', source: 'source\\nsecond', fundedFormatted: '1.0000000', paidOnLedgerFormatted: '0.0000000', remainingFundsFormatted: '1.0000000' }],
+      duplicateReceipts: [], discrepancies: [], unknownCharts: [],
+    });
+    assert.match(md, /project\\\\\\|one/);
+    assert.match(md, /source\\\\\\\\name/);
+    assert.match(md, /line\\\\nnext/);
+    assert.match(md, /source\\\\\\\\nsecond/);
+  });
+
   it('escapes commas and quotes in RFC 4180 CSV journal exports', () => {
     const csv = formatJournalCsv({
       journal: [

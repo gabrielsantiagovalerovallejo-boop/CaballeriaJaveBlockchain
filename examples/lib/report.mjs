@@ -312,6 +312,13 @@ export function buildProofOfSpendReport(events) {
   };
 }
 
+function escapeMarkdownTableCell(value) {
+  return String(value ?? '-')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r\n|\r|\n/g, '<br>');
+}
+
 function escapeCsvCell(value) {
   const str = value === null || value === undefined ? '' : String(value);
   if (/[",\r\n]/.test(str)) {
@@ -364,7 +371,7 @@ export function formatReportMarkdown(report) {
     for (const l of report.lines) {
       const status = l.overBudget ? 'OVER BUDGET' : 'OK';
       out.push(
-        `| ${l.project} | ${l.source} | ${l.line} | ${l.chart ?? '-'} | ${l.account ?? '-'} | ${l.currency ?? '-'} | ${l.budgetFormatted} | ${l.paidFormatted} | ${l.remainingFormatted} | ${status} |`,
+        `| ${[l.project, l.source, l.line, l.chart, l.account, l.currency].map(escapeMarkdownTableCell).join(' | ')} | ${l.budgetFormatted} | ${l.paidFormatted} | ${l.remainingFormatted} | ${status} |`,
       );
     }
     out.push('');
@@ -380,7 +387,7 @@ export function formatReportMarkdown(report) {
     );
     for (const s of report.sources) {
       out.push(
-        `| ${s.project} | ${s.source} | ${s.fundedFormatted} | ${s.paidOnLedgerFormatted} | ${s.remainingFundsFormatted} |`,
+        `| ${escapeMarkdownTableCell(s.project)} | ${escapeMarkdownTableCell(s.source)} | ${s.fundedFormatted} | ${s.paidOnLedgerFormatted} | ${s.remainingFundsFormatted} |`,
       );
     }
     out.push('');

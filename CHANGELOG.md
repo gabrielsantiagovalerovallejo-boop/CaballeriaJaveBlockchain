@@ -47,6 +47,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Escape pipes, backslashes and line breaks in Proof of Spend Markdown report table cells so user-provided identifiers cannot corrupt the audit tables.
+
 - Reject malformed Proof of Spend event entries with an indexed validation error instead of an uncaught report-builder TypeError; the bundle CLI now reports verification errors cleanly.
 
 - Normalize receipt hashes in report aggregation so uppercase and `0x`-prefixed representations cannot evade duplicate-receipt detection.
