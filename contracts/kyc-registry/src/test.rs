@@ -216,3 +216,29 @@ fn shared_client_reads_registry_approvals() {
     );
     assert!(shared.is_verified(&organization, &SubjectKind::Kyb));
 }
+
+#[test]
+fn one_address_can_have_independent_kyc_and_kyb_approvals() {
+    let env = Env::default();
+    let (verifier, _, client) = setup(&env);
+    let subject = Address::generate(&env);
+
+    for kind in [SubjectKind::Kyc, SubjectKind::Kyb] {
+        client.set_status(
+            &verifier,
+            &subject,
+            &kind,
+            &VerificationStatus::Approved,
+            &500,
+        );
+    }
+    client.set_status(
+        &verifier,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Revoked,
+        &0,
+    );
+    assert!(!client.is_verified(&subject, &SubjectKind::Kyc));
+    assert!(client.is_verified(&subject, &SubjectKind::Kyb));
+}
