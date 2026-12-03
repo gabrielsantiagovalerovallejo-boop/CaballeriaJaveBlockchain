@@ -23,6 +23,7 @@ pub enum VerificationStatus {
     Unverified,
     Approved,
     Rejected,
+    Revoked,
 }
 
 #[contracttype]

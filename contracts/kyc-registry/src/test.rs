@@ -97,6 +97,34 @@ fn test_rejected_subject_is_not_verified() {
 }
 
 #[test]
+fn test_revocation_clears_an_approval() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Revoked,
+        &500,
+    );
+
+    let record = client.get_verification(&donor, &SubjectKind::Kyc);
+    assert_eq!(record.status, VerificationStatus::Revoked);
+    assert_eq!(record.expires_at_ledger, 0);
+    assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
+}
+
+#[test]
 #[should_panic]
 fn test_wrong_signer_cannot_set_status() {
     let env = Env::default();
