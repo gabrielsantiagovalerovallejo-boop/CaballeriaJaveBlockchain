@@ -33,7 +33,7 @@ describe('list-events CLI argument validation', () => {
         encoding: 'utf8',
       });
       assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /--start-ledger must be a positive integer/);
+      assert.match(result.stderr, /--start-ledger must be a positive (safe )?integer/);
     }
   });
 });
