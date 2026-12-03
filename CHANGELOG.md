@@ -52,6 +52,7 @@ All notable changes to this project are documented here. The format follows
 - Add regression tests ensuring `fund-tracker` and `expense-anchor` contract upgrades require administrator authorization.
 - Add a treasury regression test ensuring operators cannot reject other members' proposals but can withdraw their own.
 - Verify approvers cannot reject sensitive membership or contract-upgrade proposals.
+- Cover oversized receipt hashes in `expense-anchor`, complementing the short-hash validation test.
 - Add a `kyc-registry` regression test ensuring reading a verification refreshes the persistent record TTL near its archival threshold.
 - Prevent `budget-treasury` proposal IDs from overflowing at `u64::MAX`; return `InvalidState` without changing the counter or storing a proposal.
 - Add a treasury regression test ensuring a funding-balance overflow rolls back the token transfer and preserves recorded funds.

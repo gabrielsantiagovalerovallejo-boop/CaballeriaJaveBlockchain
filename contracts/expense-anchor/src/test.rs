@@ -256,6 +256,20 @@ fn test_negative_amount_panics() {
 
 #[test]
 #[should_panic(expected = "invalid_receipt_hash")]
+fn test_oversized_receipt_hash_panics() {
+    let (env, client, admin) = setup();
+    let oversized_hash = Bytes::from_array(&env, &[0x01; 33]);
+    client.anchor(
+        &admin,
+        &symbol_short!("long"),
+        &symbol_short!("proj1"),
+        &100_0000000,
+        &oversized_hash,
+    );
+}
+
+#[test]
+#[should_panic(expected = "invalid_receipt_hash")]
 fn test_short_receipt_hash_panics() {
     let (env, client, admin) = setup();
     let short_hash = Bytes::from_array(&env, &[0x01]);
