@@ -276,3 +276,29 @@ fn invalid_expiry_keeps_the_previous_approval() {
         500,
     );
 }
+
+#[test]
+fn naming_the_verifier_is_not_authorization_to_revoke() {
+    let env = Env::default();
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    env.set_auths(&[]);
+    assert!(client
+        .try_set_status(
+            &verifier,
+            &donor,
+            &SubjectKind::Kyc,
+            &VerificationStatus::Revoked,
+            &0,
+        )
+        .is_err());
+    assert!(client.is_verified(&donor, &SubjectKind::Kyc));
+}
