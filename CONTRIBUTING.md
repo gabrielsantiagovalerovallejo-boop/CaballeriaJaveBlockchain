@@ -8,11 +8,16 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
 1. Install Rust through [rustup](https://rustup.rs). The pinned toolchain, `wasm32v1-none`
    target, `rustfmt` and `clippy` install on first use from `rust-toolchain.toml`.
 2. Install the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), version 27 (the one CI pins).
-3. Install Python 3.12+ for the SEP-12 and registry example tests. These tests use only the standard library.
-4. Check that everything works:
+3. Install Python 3.12+ for the SEP-12, registry and repository check scripts (standard library only).
+4. Install Node.js 20+ for the zero-dependency Proof of Spend verification examples under `examples/`.
+5. Check that everything works:
 
    ```bash
-   make all   # fmt-check, lint, Rust + Python tests, build
+   make all              # fmt-check, lint, Rust + Python tests, build
+   make test-examples    # Node.js Proof of Spend example and CLI tests
+   make check-manifests  # validate deployments/*.json StrKey addresses and hashes
+   make check-docs       # verify relative Markdown links across the repository
+   make check-toolchain  # verify pinned Rust and Stellar CLI versions match CI
    ```
 
 ## Workflow
@@ -22,7 +27,8 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
 3. Keep pull requests small: one change, reviewable in about fifteen minutes. Push your work
    at the end of every session instead of keeping it local.
 4. Write commits in [Conventional Commits](https://www.conventionalcommits.org/) style, scoped
-   by crate when it applies: `feat(expense-anchor): ...`, `docs(adr): ...`.
+   by crate or area when it applies: `feat(budget-treasury): ...`, `test(kyc-registry): ...`,
+   `docs(adr): ...`.
 5. A pull request needs green CI and one approval from a maintainer.
 6. Merge with a merge commit or a rebase. Squash merging is disabled so every commit keeps its
    author and date.
