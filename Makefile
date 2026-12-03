@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc build bindings deploy clean
+.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl build bindings deploy clean
 
 all: fmt-check lint test build
 
@@ -53,6 +53,9 @@ check-charts:
 
 check-kyc:
 	$(PYTHON) -B scripts/check_kyc_spec.py
+
+check-ttl:
+	$(PYTHON) -B scripts/check_ttl_spec.py
 
 build:
 	./scripts/build.sh
