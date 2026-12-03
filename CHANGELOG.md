@@ -59,6 +59,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Require well-formed Soroban RPC event envelopes and map-valued event data before decoding; malformed or missing topics/payloads can no longer be silently interpreted as incomplete events.
+
 - Make governance audits fail closed on malformed event entries, unsupported event types and invalid initial-admin inputs instead of silently skipping potentially incomplete history.
 
 - Harden the Soroban XDR decoder against non-canonical Base64, trailing bytes, invalid boolean/optional discriminants, non-zero padding and duplicate map keys; safely define special object keys without prototype mutation.

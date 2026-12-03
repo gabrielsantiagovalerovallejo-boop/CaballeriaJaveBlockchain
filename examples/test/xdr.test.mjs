@@ -180,6 +180,13 @@ describe('Soroban XDR ScVal decoder', () => {
     assert.equal(decoded.constructor, 'also_safe');
   });
 
+  it('rejects malformed Soroban RPC event envelopes instead of silently dropping topics or data', () => {
+    assert.throws(() => decodeSorobanEvent([]), /RPC event object/);
+    assert.throws(() => decodeSorobanEvent({ topic: [], value: xdrMap([]).toString('base64') }), /non-empty topic array/);
+    assert.throws(() => decodeSorobanEvent({ topic: [encodeScValSymbol('expense_recorded')], value: 123 }), /non-empty base64 value/);
+    assert.throws(() => decodeSorobanEvent({ topic: [encodeScValSymbol('expense_recorded')], value: xdrSymbol('not_a_map').toString('base64') }), /must decode to a ScVal map/);
+  });
+
   it('rejects empty or truncated XDR inputs cleanly', () => {
     assert.throws(() => decodeScValBase64(''), /non-empty base64/);
     assert.throws(() => decodeScValBase64('AAAA'), /Unexpected end of XDR/);

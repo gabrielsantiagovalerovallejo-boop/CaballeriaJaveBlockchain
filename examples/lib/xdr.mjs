@@ -267,13 +267,26 @@ export function decodeScValBase64(base64Xdr) {
  * into a flat Proof of Spend event object suitable for report and invariant tools.
  */
 export function decodeSorobanEvent(rpcEvent) {
-  if (!rpcEvent || typeof rpcEvent !== 'object') {
+  if (!rpcEvent || typeof rpcEvent !== 'object' || Array.isArray(rpcEvent)) {
     throw new Error('Expected a Soroban RPC event object.');
   }
-  const topics = Array.isArray(rpcEvent.topic)
-    ? rpcEvent.topic.map((t) => decodeScValBase64(t))
-    : [];
-  const data = typeof rpcEvent.value === 'string' ? decodeScValBase64(rpcEvent.value) : null;
+  if (!Array.isArray(rpcEvent.topic) || rpcEvent.topic.length === 0) {
+    throw new Error('Soroban RPC event must contain a non-empty topic array.');
+  }
+  if (rpcEvent.topic.some((topic) => typeof topic !== 'string' || topic.trim() === '')) {
+    throw new Error('Soroban RPC event topics must be non-empty base64 strings.');
+  }
+  if (typeof rpcEvent.value !== 'string' || rpcEvent.value.trim() === '') {
+    throw new Error('Soroban RPC event must contain a non-empty base64 value.');
+  }
+  const topics = rpcEvent.topic.map((topic) => decodeScValBase64(topic));
+  const data = decodeScValBase64(rpcEvent.value);
+  if (typeof topics[0] !== 'string' || topics[0].trim() === '') {
+    throw new Error('Soroban RPC event name topic must decode to a non-empty symbol.');
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Soroban RPC event value must decode to a ScVal map.');
+  }
 
   const eventType = topics[0] ?? null;
   const decoded = {
@@ -304,11 +317,7 @@ export function decodeSorobanEvent(rpcEvent) {
     decoded.topics = topics.slice(1);
   }
 
-  if (data && typeof data === 'object' && !Array.isArray(data)) {
-    Object.assign(decoded, data);
-  } else if (data !== null) {
-    decoded.value = data;
-  }
+  Object.assign(decoded, data);
 
   return decoded;
 }
