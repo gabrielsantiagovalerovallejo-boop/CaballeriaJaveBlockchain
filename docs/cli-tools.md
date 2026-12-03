@@ -26,6 +26,9 @@ or newline-delimited JSON (`.jsonl` written by `index-events.mjs`).
 | `examples/diff-events.mjs` | Compare two chronological snapshots and flag appended events or retroactive tampering | `<baseline> <current> [--format json\|markdown]` | `0` clean, `1` tampered, `2` error |
 | `examples/seal-bundle.mjs` | Seal an audit package with SHA-256 integrity digests and verify it offline | `seal <events> --receipts-dir <dir> --out <manifest.json>` / `verify <manifest.json>` | `0` valid, `1` tampered, `2` error |
 | `examples/bench-pipeline.mjs` | Generate deterministic synthetic datasets and benchmark the full offline audit pipeline | `[--projects N] [--lines N] [--expenses N] [--payments N] [--json]` | `0` pass, `1` fail, `2` error |
+| `examples/validate-events.mjs` | Validate event streams against `proof-of-spend/1` schema and Stellar StrKey CRC-16 checksums | `<events> [--no-strict-addresses] [--json]` | `0` valid, `1` invalid, `2` error |
+| `examples/donor-statement.mjs` | Generate an isolated per-donor grant statement (budget, custody, expenditures) | `<events> --source <id> [--project <id>] [--format json\|markdown\|csv]` | `0` pass, `1` findings, `2` error |
+| `examples/evidence-matrix.mjs` | Match spend events to receipt files by SHA-256 and detect missing, orphan, or duplicate files | `<events> --receipts-dir <dir> [--format json\|markdown] [--allow-orphans]` | `0` complete, `1` gaps/orphans, `2` error |
 
 ## 2. KYC / KYB Python CLIs (`examples/`)
 

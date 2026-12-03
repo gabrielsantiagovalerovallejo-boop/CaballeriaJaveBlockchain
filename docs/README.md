@@ -8,6 +8,7 @@
 | [storage-and-ttl.md](storage-and-ttl.md) | Current | Storage layout of `budget-treasury` and `kyc-registry`, and the TTL policy |
 | [verification-spec.md](verification-spec.md) | Current | How anyone checks a record without an account |
 | [cli-tools.md](cli-tools.md) | Current | Reference for all offline/RPC audit CLIs and repository verifiers |
+| [donor-auditing.md](donor-auditing.md) | Current | Step-by-step playbook for grant agencies and external auditors |
 | [kyc-kyb.md](kyc-kyb.md) | Example | How to check donor and organisation verification through SEP-12 |
 | [kyc-testnet.md](kyc-testnet.md) | Example | How to approve, query and revoke demo verification on testnet |
 | [schemas/](schemas/) | Draft | JSON Schemas for `proof-of-spend/1` event bundles and deployment manifests |

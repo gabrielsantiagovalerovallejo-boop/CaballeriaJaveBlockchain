@@ -22,9 +22,13 @@
     "query:events": "node query-events.mjs",
     "redact:events": "node redact-events.mjs",
     "bench:pipeline": "node bench-pipeline.mjs",
+    "validate:events": "node validate-events.mjs",
+    "donor:statement": "node donor-statement.mjs",
+    "evidence:matrix": "node evidence-matrix.mjs",
     "check:network": "node check-network.mjs",
     "demo:report": "node build-report.mjs fixtures/sample-events.json --format markdown",
     "demo:audit": "node audit-report.mjs fixtures/sample-events.json --format markdown",
-    "demo:trial-balance": "node trial-balance.mjs fixtures/sample-events.json --format markdown"
+    "demo:trial-balance": "node trial-balance.mjs fixtures/sample-events.json --format markdown",
+    "demo:donor": "node donor-statement.mjs fixtures/sample-events.json --source corporate-donor-b --format markdown"
   }
 }
