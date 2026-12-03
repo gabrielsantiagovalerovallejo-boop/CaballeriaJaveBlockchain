@@ -189,6 +189,25 @@ fn upgrade_requires_admin_authentication() {
 }
 
 #[test]
+fn allocation_reads_refresh_persistent_and_instance_lifetime() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+
+    let (env, client, admin) = setup();
+    let project_id = symbol_short!("read_ttl");
+    client.allocate(&admin, &project_id, &25_0000000);
+    env.ledger().set_sequence_number(
+        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
+    );
+
+    assert!(client.get_allocation(&project_id).is_some());
+    env.as_contract(&client.address, || {
+        let key = crate::storage::DataKey::Allocation(project_id);
+        assert!(env.storage().persistent().get_ttl(&key) >= truway_common::ttl::BUMP_THRESHOLD);
+        assert!(env.storage().instance().get_ttl() >= truway_common::ttl::BUMP_THRESHOLD);
+    });
+}
+
+#[test]
 fn allocation_writes_extend_persistent_and_instance_lifetime() {
     use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
 

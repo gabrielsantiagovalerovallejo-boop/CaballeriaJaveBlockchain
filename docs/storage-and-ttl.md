@@ -11,7 +11,9 @@ contract:
 | `BUMP_TO` | 120 days (2,073,600 ledgers) |
 
 Every write extends the entry it touches and the contract instance, which also extends the
-contract code. Reads extend nothing.
+contract code. Read endpoints for existing KYC verifications, fund allocations and anchored
+expenses also refresh the record TTL and contract instance; absent-record reads do not. Other
+read endpoints do not extend TTL.
 
 ## Layout of `budget-treasury`
 
@@ -39,8 +41,9 @@ Keys are the variants of `DataKey` in
 | `DelegatedVerifier(address)` | persistent | `bool` (`true` while active) | One entry per delegate, avoiding unbounded instance growth |
 | `Record(subject, kind)` | persistent | `VerificationRecord { status, expires_at_ledger }` | Independent `Kyc` (donor) and `Kyb` (organisation) records per address |
 
-Note: unlike `budget-treasury`, `kyc-registry::get_verification` extends the persistent TTL of an
-existing `Record` entry when read so active verification checks keep live records from archiving.
+Note: `kyc-registry::get_verification`, `fund-tracker::get_allocation` and
+`expense-anchor::get_expense` extend the persistent TTL of an existing record and the contract
+instance when read, so actively queried records remain live.
 
 ## Entries that are not written again
 

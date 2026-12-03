@@ -37,9 +37,12 @@ pub(crate) fn require_caller_is_admin(env: &Env, caller: &Address) {
 }
 
 pub(crate) fn get_allocation(env: &Env, project_id: Symbol) -> Option<FundAllocation> {
-    env.storage()
-        .persistent()
-        .get(&DataKey::Allocation(project_id))
+    let key = DataKey::Allocation(project_id);
+    let allocation = env.storage().persistent().get(&key);
+    if allocation.is_some() {
+        ttl::extend_persistent(env, &key);
+    }
+    allocation
 }
 
 pub(crate) fn set_allocation(env: &Env, project_id: Symbol, allocation: &FundAllocation) {

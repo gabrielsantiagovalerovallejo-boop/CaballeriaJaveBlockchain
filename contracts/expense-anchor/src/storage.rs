@@ -37,9 +37,12 @@ pub(crate) fn require_caller_is_admin(env: &Env, caller: &Address) {
 }
 
 pub(crate) fn get_expense(env: &Env, expense_id: Symbol) -> Option<AnchoredExpense> {
-    env.storage()
-        .persistent()
-        .get(&DataKey::Expense(expense_id))
+    let key = DataKey::Expense(expense_id);
+    let expense = env.storage().persistent().get(&key);
+    if expense.is_some() {
+        ttl::extend_persistent(env, &key);
+    }
+    expense
 }
 
 pub(crate) fn set_expense(env: &Env, expense_id: Symbol, expense: &AnchoredExpense) {

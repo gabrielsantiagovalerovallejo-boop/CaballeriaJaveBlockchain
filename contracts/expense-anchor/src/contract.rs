@@ -79,7 +79,11 @@ impl ExpenseAnchor {
     }
 
     pub fn get_expense(env: Env, expense_id: Symbol) -> Option<AnchoredExpense> {
-        storage::get_expense(&env, expense_id)
+        let expense = storage::get_expense(&env, expense_id);
+        if expense.is_some() {
+            ttl::extend_instance(&env);
+        }
+        expense
     }
 
     /// Replaces the contract code in place, keeping its ID and storage. Admin only.

@@ -294,6 +294,31 @@ fn upgrade_requires_admin_authentication() {
 }
 
 #[test]
+fn reading_expense_refreshes_persistent_and_instance_lifetime() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+
+    let (env, client, admin) = setup();
+    let expense_id = symbol_short!("read_ttl");
+    client.anchor(
+        &admin,
+        &expense_id,
+        &symbol_short!("proj1"),
+        &75_0000000,
+        &make_hash(&env, 0x41),
+    );
+    env.ledger().set_sequence_number(
+        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
+    );
+
+    assert!(client.get_expense(&expense_id).is_some());
+    env.as_contract(&client.address, || {
+        let key = crate::storage::DataKey::Expense(expense_id);
+        assert!(env.storage().persistent().get_ttl(&key) >= truway_common::ttl::BUMP_THRESHOLD);
+        assert!(env.storage().instance().get_ttl() >= truway_common::ttl::BUMP_THRESHOLD);
+    });
+}
+
+#[test]
 fn idempotent_reanchor_refreshes_persistent_expense_ttl() {
     use soroban_sdk::testutils::storage::Persistent as _;
 

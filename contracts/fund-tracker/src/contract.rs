@@ -50,7 +50,11 @@ impl FundTracker {
     }
 
     pub fn get_allocation(env: Env, project_id: Symbol) -> Option<FundAllocation> {
-        storage::get_allocation(&env, project_id)
+        let allocation = storage::get_allocation(&env, project_id);
+        if allocation.is_some() {
+            ttl::extend_instance(&env);
+        }
+        allocation
     }
 
     /// Replaces the contract code in place, keeping its ID and storage. Admin only.
