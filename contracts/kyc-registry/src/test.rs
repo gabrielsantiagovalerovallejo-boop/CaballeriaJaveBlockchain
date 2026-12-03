@@ -395,3 +395,32 @@ fn verification_writes_extend_record_and_instance_lifetime() {
         assert!(env.storage().instance().get_ttl() >= ttl::BUMP_THRESHOLD);
     });
 }
+
+#[test]
+fn delegate_status_update_refreshes_delegate_permission_ttl() {
+    use soroban_sdk::testutils::storage::Persistent as _;
+
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let delegate = Address::generate(&env);
+    let subject = Address::generate(&env);
+    client.grant_verifier(&delegate);
+
+    // Exercise the delegated permission close to its archival threshold.
+    env.ledger().set_sequence_number(
+        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
+    );
+    client.set_status(
+        &delegate,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &u32::MAX,
+    );
+
+    env.as_contract(&client.address, || {
+        let key = DataKey::DelegatedVerifier(delegate);
+        assert!(env.storage().persistent().get_ttl(&key) >= ttl::BUMP_THRESHOLD);
+    });
+    assert!(client.is_verifier(&primary));
+}
