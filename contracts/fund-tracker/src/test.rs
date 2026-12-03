@@ -221,3 +221,26 @@ fn allocation_writes_extend_persistent_and_instance_lifetime() {
         assert!(env.storage().instance().get_ttl() >= truway_common::ttl::BUMP_THRESHOLD);
     });
 }
+
+#[test]
+fn missing_allocation_read_does_not_create_storage_entry() {
+    let (env, client, _admin) = setup();
+    let ghost = symbol_short!("ghost");
+    assert!(client.get_allocation(&ghost).is_none());
+
+    env.as_contract(&client.address, || {
+        let key = crate::storage::DataKey::Allocation(ghost);
+        assert!(!env.storage().persistent().has(&key));
+    });
+}
+
+#[test]
+fn naming_admin_without_signature_cannot_allocate() {
+    let (env, client, admin) = setup();
+    let project_id = symbol_short!("noauth");
+    env.set_auths(&[]);
+    assert!(client
+        .try_allocate(&admin, &project_id, &100_0000000)
+        .is_err());
+    assert!(client.get_allocation(&project_id).is_none());
+}

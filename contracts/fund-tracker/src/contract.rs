@@ -1,5 +1,5 @@
 use soroban_sdk::{contract, contractimpl, Address, BytesN, ContractExecutable, Env, Symbol};
-use truway_common::ttl;
+use truway_common::{ttl, validation};
 
 use crate::events::FundAllocated;
 use crate::storage;
@@ -26,7 +26,7 @@ impl FundTracker {
     pub fn allocate(env: Env, caller: Address, project_id: Symbol, amount_xlm: i128) {
         storage::require_caller_is_admin(&env, &caller);
 
-        if amount_xlm <= 0 {
+        if !validation::is_positive_amount(amount_xlm) {
             panic!("invalid_amount");
         }
 
