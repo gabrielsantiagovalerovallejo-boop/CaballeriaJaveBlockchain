@@ -6,6 +6,7 @@
 //! roadmap in the repository README).
 #![no_std]
 
+pub mod charts;
 pub mod kyc;
 pub mod ttl;
 pub mod validation;
