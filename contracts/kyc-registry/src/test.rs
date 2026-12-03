@@ -375,6 +375,30 @@ fn reading_verification_refreshes_persistent_record_ttl() {
     });
 }
 
+
+#[test]
+fn missing_verification_read_refreshes_instance_without_creating_record() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+
+    let env = Env::default();
+    let (_, _, client) = setup(&env);
+    let subject = Address::generate(&env);
+
+    env.ledger().set_sequence_number(
+        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
+    );
+    let record = client.get_verification(&subject, &SubjectKind::Kyc);
+    assert_eq!(record.status, VerificationStatus::Unverified);
+    assert_eq!(record.expires_at_ledger, 0);
+
+    env.as_contract(&client.address, || {
+        let key = DataKey::Record(subject, SubjectKind::Kyc);
+        assert!(!env.storage().persistent().has(&key));
+        assert!(env.storage().instance().get_ttl() >= ttl::BUMP_THRESHOLD);
+    });
+}
+
+
 #[test]
 fn verification_writes_extend_record_and_instance_lifetime() {
     use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};

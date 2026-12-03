@@ -65,6 +65,7 @@ All notable changes to this project are documented here. The format follows
 - Verify idempotent `expense-anchor` retries refresh persistent TTL without replacing the original anchor.
 - Add a `kyc-registry` regression test ensuring reading a verification refreshes the persistent record TTL near its archival threshold.
 - Refresh persistent record and instance TTLs when existing fund allocations or anchored expenses are read; add near-archive regression tests.
+- Clarify and test KYC missing-record reads: they refresh instance TTL but do not create or refresh a persistent verification record.
 - Prevent `budget-treasury` proposal IDs from overflowing at `u64::MAX`; return `InvalidState` without changing the counter or storing a proposal.
 - Add a treasury regression test ensuring a funding-balance overflow rolls back the token transfer and preserves recorded funds.
 - Verify pending treasury expenses are revalidated after a budget reduction, without consuming their receipt or changing paid totals.
