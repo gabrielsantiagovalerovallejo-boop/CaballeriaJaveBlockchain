@@ -13,11 +13,15 @@
     "list:events": "node list-events.mjs",
     "build:report": "node build-report.mjs",
     "verify:bundle": "node verify-bundle.mjs",
+    "seal:bundle": "node seal-bundle.mjs",
+    "diff:events": "node diff-events.mjs",
+    "trial:balance": "node trial-balance.mjs",
     "audit:governance": "node audit-governance.mjs",
     "audit:report": "node audit-report.mjs",
     "index:events": "node index-events.mjs",
     "check:network": "node check-network.mjs",
     "demo:report": "node build-report.mjs fixtures/sample-events.json --format markdown",
-    "demo:audit": "node audit-report.mjs fixtures/sample-events.json --format markdown"
+    "demo:audit": "node audit-report.mjs fixtures/sample-events.json --format markdown",
+    "demo:trial-balance": "node trial-balance.mjs fixtures/sample-events.json --format markdown"
   }
 }

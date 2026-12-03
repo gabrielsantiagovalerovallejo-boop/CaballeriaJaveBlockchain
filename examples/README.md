@@ -107,6 +107,28 @@ node examples/audit-report.mjs examples/fixtures/sample-events.json --format mar
 npm --prefix examples run demo:audit
 ```
 
+### Generate a double-entry general ledger trial balance
+
+Aggregate journal entries per currency, chart and account and verify `debits == credits`:
+
+```bash
+node examples/trial-balance.mjs examples/fixtures/sample-events.json --format markdown
+npm --prefix examples run demo:trial-balance
+```
+
+### Diff two event snapshots and detect retroactive tampering
+
+```bash
+node examples/diff-events.mjs baseline.jsonl current.jsonl
+```
+
+### Seal and verify a tamper-evident audit package
+
+```bash
+node examples/seal-bundle.mjs seal events.jsonl --receipts-dir receipts/ --out bundle-manifest.json
+node examples/seal-bundle.mjs verify bundle-manifest.json
+```
+
 ### Run the tests
 
 ```bash

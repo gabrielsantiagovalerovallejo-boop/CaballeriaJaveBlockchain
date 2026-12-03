@@ -56,6 +56,11 @@ All notable changes to this project are documented here. The format follows
 - 3-way chart-of-accounts registry parity checker (`scripts/check_charts_spec.py`,
   `make check-charts`) and `kyc-registry` interface/event parity checker
   (`scripts/check_kyc_spec.py`, `make check-kyc`) wired into CI with unit tests.
+- Proof of Spend snapshot diff and tamper detector (`examples/diff-events.mjs`), tamper-evident
+  audit bundle sealer/verifier (`examples/seal-bundle.mjs`), and double-entry general ledger trial
+  balance builder (`examples/trial-balance.mjs`) with unit and CLI tests.
+- Shared TTL policy parity checker (`scripts/check_ttl_spec.py`, `make check-ttl`) and aggregate
+  `make check-all` target running all 10 repository verifiers.
 
 ### Fixed
 
