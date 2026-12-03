@@ -1210,3 +1210,123 @@ fn pending_payment_is_revalidated_against_reduced_budget() {
         source_funds
     );
 }
+
+#[test]
+fn reading_line_funds_proposal_and_receipt_refreshes_ttl() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    use soroban_sdk::testutils::Ledger as _;
+
+    let c = setup();
+    let src = funder_a(&c.env);
+    let receipt = id(&c.env, 120);
+    c.client
+        .fund(&c.funder, &project(&c.env), &src, &500_0000000);
+    pass(
+        &c,
+        &budget(&c, src.clone(), symbol_short!("USDC"), 500_0000000),
+    );
+    let pay_id = pass(&c, &pay(&c, src.clone(), 100_0000000, receipt.clone()));
+
+    c.env
+        .ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
+
+    assert!(c
+        .client
+        .line(&project(&c.env), &food(&c.env), &src)
+        .is_some());
+    assert_eq!(c.client.funds(&project(&c.env), &src), 400_0000000);
+    assert_eq!(c.client.receipt_use(&receipt), Some(pay_id));
+    assert!(c.client.proposal(&pay_id).is_some());
+
+    c.env.as_contract(&c.client.address, || {
+        let line_k = crate::storage::DataKey::Line(crate::types::LineKey {
+            project: project(&c.env),
+            line: food(&c.env),
+            source: src.clone(),
+        });
+        let fund_k = crate::storage::DataKey::Funds(crate::types::FundKey {
+            project: project(&c.env),
+            source: src.clone(),
+        });
+        let receipt_k = crate::storage::DataKey::Receipt(receipt.clone());
+        let prop_k = crate::storage::DataKey::Proposal(pay_id);
+
+        assert!(
+            c.env.storage().persistent().get_ttl(&line_k) >= truway_common::ttl::BUMP_THRESHOLD
+        );
+        assert!(
+            c.env.storage().persistent().get_ttl(&fund_k) >= truway_common::ttl::BUMP_THRESHOLD
+        );
+        assert!(
+            c.env.storage().persistent().get_ttl(&receipt_k) >= truway_common::ttl::BUMP_THRESHOLD
+        );
+        assert!(
+            c.env.storage().persistent().get_ttl(&prop_k) >= truway_common::ttl::BUMP_THRESHOLD
+        );
+        assert!(c.env.storage().instance().get_ttl() >= truway_common::ttl::BUMP_THRESHOLD);
+    });
+}
+
+#[test]
+fn budget_can_drop_to_exact_paid_amount_and_blocks_further_spend() {
+    let c = setup();
+    let src = funder_a(&c.env);
+    pass(
+        &c,
+        &budget(&c, src.clone(), symbol_short!("COP"), 500_0000000),
+    );
+    pass(&c, &expense(&c, src.clone(), 200_0000000, id(&c.env, 121)));
+
+    // Lowering the budget to the exact amount already paid must succeed.
+    pass(
+        &c,
+        &budget(&c, src.clone(), symbol_short!("COP"), 200_0000000),
+    );
+    let line = c
+        .client
+        .line(&project(&c.env), &food(&c.env), &src)
+        .unwrap();
+    assert_eq!(line.budget, 200_0000000);
+    assert_eq!(line.paid, 200_0000000);
+
+    // Lowering by 1 stroop below paid fails with BudgetBelowPaid.
+    assert_eq!(
+        c.client.try_propose(
+            &c.coordinator,
+            &budget(&c, src.clone(), symbol_short!("COP"), 199_9999999),
+        ),
+        Err(Ok(Error::BudgetBelowPaid))
+    );
+
+    // Any additional expense on the fully utilized line fails with BudgetExceeded.
+    assert_eq!(
+        c.client
+            .try_propose(&c.coordinator, &expense(&c, src, 1, id(&c.env, 122)),),
+        Err(Ok(Error::BudgetExceeded))
+    );
+}
+
+#[test]
+fn rejecting_decided_proposals_returns_invalid_state() {
+    let c = setup();
+    let src = funder_a(&c.env);
+    let executed_id = pass(
+        &c,
+        &budget(&c, src.clone(), symbol_short!("COP"), 100_0000000),
+    );
+    assert_eq!(
+        c.client.try_reject(&c.approver, &executed_id),
+        Err(Ok(Error::InvalidState))
+    );
+
+    let rejected_id = c.client.propose(
+        &c.coordinator,
+        &expense(&c, src, 50_0000000, id(&c.env, 123)),
+    );
+    c.client.reject(&c.approver, &rejected_id);
+    assert_eq!(
+        c.client.try_reject(&c.coordinator, &rejected_id),
+        Err(Ok(Error::InvalidState))
+    );
+}
