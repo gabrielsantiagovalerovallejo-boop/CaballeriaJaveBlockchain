@@ -91,6 +91,30 @@ class Sep12StatusTests(unittest.TestCase):
             ):
                 sep12_status.customer_status(self.server, "demo-id", "demo-donor", "demo-token")
 
+    def test_rejects_malformed_and_oversized_responses(self):
+        for body, message in (
+            (b"not-json", "did not return valid JSON"),
+            (b"x" * (sep12_status.MAX_RESPONSE_BYTES + 1), "exceeded the size limit"),
+        ):
+            response = MagicMock()
+            stream = response.__enter__.return_value
+            stream.status = 200
+            stream.read.return_value = body
+            with (
+                self.subTest(message=message),
+                patch.object(sep12_status.OPENER, "open", return_value=response),
+                self.assertRaisesRegex(sep12_status.StatusCheckError, message),
+            ):
+                sep12_status.customer_status(self.server, "demo-id", "demo-donor", "demo-token")
+            stream.read.assert_called_once_with(sep12_status.MAX_RESPONSE_BYTES + 1)
+
+    def test_redirects_are_not_followed(self):
+        original = sep12_status.Request(self.server, headers={"Authorization": "Bearer demo-token"})
+        redirect = sep12_status.NoRedirect().redirect_request(
+            original, None, 302, "Found", {}, "https://other.example.test/customer",
+        )
+        self.assertIsNone(redirect)
+
 
 if __name__ == "__main__":
     unittest.main()
