@@ -24,6 +24,12 @@ OPENER = build_opener(NoRedirect())
 CUSTOMER_STATUSES = ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED")
 TYPE_VARIABLES = {"donor": "SEP12_DONOR_TYPE", "organization": "SEP12_ORGANIZATION_TYPE"}
 MAX_RESPONSE_BYTES = 1024 * 1024
+PROVIDER_ERRORS = {
+    HTTPStatus.UNAUTHORIZED: "Check that the token is valid for this provider.",
+    HTTPStatus.FORBIDDEN: "The token does not grant access to this verification request.",
+    HTTPStatus.NOT_FOUND: "The provider could not find this customer.",
+    HTTPStatus.TOO_MANY_REQUESTS: "The provider rate limited the request. Try again later.",
+}
 
 
 def customer_status(server, customer_id, customer_type, token, *, opener=OPENER):
@@ -34,10 +40,15 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
         or provider.username is not None or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not all(value.strip() for value in (customer_id, customer_type, token)):
-        raise StatusCheckError("Customer ID, provider type and SEP-10 token are required.")
+    if not customer_type.strip() or not token.strip():
+        raise StatusCheckError("Provider type and SEP-10 token are required.")
+    if customer_id is not None and not customer_id.strip():
+        raise StatusCheckError("Customer ID cannot be blank. Use token lookup to omit it.")
 
-    query = urlencode({"id": customer_id, "type": customer_type})
+    query_fields = {"type": customer_type}
+    if customer_id is not None:
+        query_fields["id"] = customer_id
+    query = urlencode(query_fields)
     path = provider.path.rstrip("/") + "/customer"
     endpoint = urlunsplit(provider._replace(path=path, query=query))
     request = Request(
@@ -51,7 +62,11 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
             body = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as error:
         error.close()
-        raise StatusCheckError(f"SEP-12 provider returned HTTP {error.code}.") from None
+        message = f"SEP-12 provider returned HTTP {error.code}."
+        explanation = PROVIDER_ERRORS.get(error.code)
+        if explanation:
+            message += f" {explanation}"
+        raise StatusCheckError(message) from None
     except (TimeoutError, URLError) as error:
         if isinstance(error, TimeoutError) or isinstance(error.reason, TimeoutError):
             raise StatusCheckError("The SEP-12 provider took too long to respond.") from None
@@ -80,14 +95,22 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=TYPE_VARIABLES)
     parser.add_argument("--server", required=True, help="Trusted SEP-12 base URL")
-    parser.add_argument("--customer-id", required=True, help="Existing customer ID at the provider")
+    lookup = parser.add_mutually_exclusive_group(required=True)
+    lookup.add_argument("--customer-id", help="Existing customer ID at the provider")
+    lookup.add_argument(
+        "--by-token", action="store_true", help="Let the provider identify the token's customer",
+    )
     args = parser.parse_args(argv)
 
+    type_variable = TYPE_VARIABLES[args.role]
+    customer_type = os.environ.get(type_variable, "")
+    token = os.environ.get("SEP12_TOKEN", "")
+    if not customer_type.strip() or not token.strip():
+        print(f"Set {type_variable} and SEP12_TOKEN before checking this role.", file=sys.stderr)
+        return 1
+
     try:
-        status = customer_status(
-            args.server, args.customer_id, os.environ.get(TYPE_VARIABLES[args.role], ""),
-            os.environ.get("SEP12_TOKEN", ""),
-        )
+        status = customer_status(args.server, args.customer_id, customer_type, token)
     except (StatusCheckError, ValueError) as error:
         message = str(error) if isinstance(error, StatusCheckError) else "Invalid SEP-12 configuration."
         print(message, file=sys.stderr)

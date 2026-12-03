@@ -68,7 +68,10 @@ class Sep12StatusTests(unittest.TestCase):
             result = sep12_status.main(["donor", "--server", self.server, "--customer-id", "demo-id"])
         self.assertEqual(result, 1)
         self.assertEqual(output.getvalue(), "")
-        self.assertEqual(errors.getvalue(), "SEP-12 provider returned HTTP 401.\n")
+        self.assertEqual(
+            errors.getvalue(),
+            "SEP-12 provider returned HTTP 401. Check that the token is valid for this provider.\n",
+        )
 
     def test_rejects_missing_type_and_insecure_urls_before_sending_credentials(self):
         with patch.object(sep12_status.OPENER, "open") as request:
@@ -114,6 +117,34 @@ class Sep12StatusTests(unittest.TestCase):
             original, None, 302, "Found", {}, "https://other.example.test/customer",
         )
         self.assertIsNone(redirect)
+
+    def test_token_lookup_sends_only_the_verification_type(self):
+        response = MagicMock()
+        response.__enter__.return_value.status = 200
+        response.__enter__.return_value.read.return_value = b'{"status":"ACCEPTED"}'
+        with (
+            patch.dict("os.environ", self.environment, clear=True),
+            patch.object(sep12_status.OPENER, "open", return_value=response) as request,
+            redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(
+                sep12_status.main(["donor", "--server", self.server, "--by-token"]), 0,
+            )
+        sent = request.call_args.args[0]
+        self.assertEqual(parse_qs(urlsplit(sent.full_url).query), {"type": ["demo-donor"]})
+
+    def test_missing_configuration_names_the_expected_role_variable(self):
+        errors = io.StringIO()
+        with (
+            patch.dict("os.environ", {}, clear=True),
+            patch.object(sep12_status.OPENER, "open") as request,
+            redirect_stderr(errors),
+        ):
+            self.assertEqual(
+                sep12_status.main(["organization", "--server", self.server, "--by-token"]), 1,
+            )
+        self.assertIn("SEP12_ORGANIZATION_TYPE", errors.getvalue())
+        request.assert_not_called()
 
 
 if __name__ == "__main__":
