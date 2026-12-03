@@ -1,0 +1,114 @@
+#![cfg(test)]
+
+use super::*;
+use soroban_sdk::testutils::{Address as _, Ledger as _};
+use soroban_sdk::Env;
+
+fn setup(env: &Env) -> (Address, Address, KycRegistryContractClient<'_>) {
+    let contract_id = env.register(KycRegistryContract, ());
+    let client = KycRegistryContractClient::new(env, &contract_id);
+    let verifier = Address::generate(env);
+    let imposter = Address::generate(env);
+
+    env.mock_all_auths();
+    client.initialize(&verifier);
+
+    (verifier, imposter, client)
+}
+
+#[test]
+fn test_unregistered_subject_is_not_verified() {
+    let env = Env::default();
+    let (_, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+
+    let rec = client.get_verification(&donor, &SubjectKind::Kyc);
+    assert_eq!(rec.status, VerificationStatus::Unverified);
+    assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
+}
+
+#[test]
+fn test_approved_kyc_and_kyb_within_expiry() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+
+    let donor = Address::generate(&env);
+    let org = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    client.set_status(
+        &verifier,
+        &org,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &600,
+    );
+
+    assert!(client.is_verified(&donor, &SubjectKind::Kyc));
+    assert!(client.is_verified(&org, &SubjectKind::Kyb));
+    assert!(!client.is_verified(&donor, &SubjectKind::Kyb));
+}
+
+#[test]
+fn test_expired_verification_returns_false() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+
+    let donor = Address::generate(&env);
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &200,
+    );
+    assert!(client.is_verified(&donor, &SubjectKind::Kyc));
+
+    env.ledger().set_sequence_number(200);
+    assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
+}
+
+#[test]
+fn test_rejected_subject_is_not_verified() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+
+    let donor = Address::generate(&env);
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Rejected,
+        &0,
+    );
+
+    let rec = client.get_verification(&donor, &SubjectKind::Kyc);
+    assert_eq!(rec.status, VerificationStatus::Rejected);
+    assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
+}
+
+#[test]
+#[should_panic]
+fn test_wrong_signer_cannot_set_status() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (_, imposter, client) = setup(&env);
+    let donor = Address::generate(&env);
+
+    client.set_status(
+        &imposter,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+}
