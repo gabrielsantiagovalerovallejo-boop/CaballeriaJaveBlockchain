@@ -4,8 +4,32 @@
   "rpc_url": null,
   "admin": null,
   "contracts": {
-    "fund-tracker": { "contract_id": null, "wasm_hash": null, "source_commit": null, "deployed_at": null },
-    "expense-anchor": { "contract_id": null, "wasm_hash": null, "source_commit": null, "deployed_at": null },
-    "sbt-badge": { "contract_id": null, "wasm_hash": null, "source_commit": null, "deployed_at": null }
-  }
+    "fund-tracker": {
+      "contract_id": null,
+      "wasm_hash": null,
+      "source_commit": null,
+      "deployed_at": null
+    },
+    "expense-anchor": {
+      "contract_id": null,
+      "wasm_hash": null,
+      "source_commit": null,
+      "deployed_at": null
+    },
+    "sbt-badge": {
+      "contract_id": null,
+      "wasm_hash": null,
+      "source_commit": null,
+      "deployed_at": null
+    },
+    "budget-treasury": {
+      "contract_id": null,
+      "wasm_hash": null,
+      "source_commit": null,
+      "deployed_at": null,
+      "build_verified": false,
+      "release": null
+    }
+  },
+  "retired": {}
 }
