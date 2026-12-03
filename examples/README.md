@@ -44,6 +44,15 @@ node examples/list-events.mjs --event expense_recorded --limit 10
 node examples/list-events.mjs --event payment_executed --start-ledger <LEDGER>
 ```
 
+### Rebuild a budget execution and general ledger report
+
+Aggregate exported Proof of Spend events into per-line execution totals, per-funder balances and
+journal entries (see [Proof of Spend](../docs/proof-of-spend.md), section 7):
+
+```bash
+node examples/build-report.mjs path/to/events.json
+```
+
 ### Run the tests
 
 ```bash

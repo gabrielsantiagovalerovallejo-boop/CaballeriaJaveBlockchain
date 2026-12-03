@@ -1,0 +1,284 @@
+const SCALE = 10_000_000n;
+
+function toBigInt(value, fieldName) {
+  if (typeof value === 'bigint') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+  if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) return BigInt(value.trim());
+  throw new Error(`Invalid integer amount for "${fieldName}": ${value}`);
+}
+
+/**
+ * Formats a 7-decimal fixed-point stroop integer (e.g. 450000000000n -> "45000.0000000").
+ */
+export function formatFixed7(value) {
+  const n = toBigInt(value, 'amount');
+  const sign = n < 0n ? '-' : '';
+  const abs = n < 0n ? -n : n;
+  const whole = abs / SCALE;
+  const frac = (abs % SCALE).toString().padStart(7, '0');
+  return `${sign}${whole}.${frac}`;
+}
+
+function lineKeyOf(evt) {
+  return `${evt.project}:${evt.source}:${evt.line}`;
+}
+
+function fundKeyOf(evt) {
+  return `${evt.project}:${evt.source}`;
+}
+
+/**
+ * Rebuilds a Proof of Spend budget execution report, per-funder balances and general
+ * ledger journal entries from a chronological list of Proof of Spend events
+ * (docs/proof-of-spend.md, section 7).
+ */
+export function buildProofOfSpendReport(events) {
+  if (!Array.isArray(events)) {
+    throw new Error('Expected an array of Proof of Spend events.');
+  }
+
+  const lines = new Map();
+  const sources = new Map();
+  const seenReceipts = new Map();
+  const duplicateReceipts = [];
+  const discrepancies = [];
+  const journal = [];
+
+  const getOrCreateLine = (evt) => {
+    const key = lineKeyOf(evt);
+    if (!lines.has(key)) {
+      lines.set(key, {
+        project: evt.project,
+        source: evt.source,
+        line: evt.line,
+        chart: evt.chart ?? null,
+        account: evt.account ?? null,
+        currency: evt.currency ?? null,
+        budget: 0n,
+        paid: 0n,
+        expenseCount: 0,
+        paymentCount: 0,
+      });
+    }
+    return lines.get(key);
+  };
+
+  const getOrCreateSource = (evt) => {
+    const key = fundKeyOf(evt);
+    if (!sources.has(key)) {
+      sources.set(key, {
+        project: evt.project,
+        source: evt.source,
+        funded: 0n,
+        paidOnLedger: 0n,
+      });
+    }
+    return sources.get(key);
+  };
+
+  const recordReceipt = (evt) => {
+    if (!evt.receipt_hash) return;
+    const prev = seenReceipts.get(evt.receipt_hash);
+    if (prev !== undefined) {
+      duplicateReceipts.push({
+        receipt_hash: evt.receipt_hash,
+        first_proposal_id: prev,
+        duplicate_proposal_id: evt.proposal_id ?? null,
+      });
+    } else {
+      seenReceipts.set(evt.receipt_hash, evt.proposal_id ?? null);
+    }
+  };
+
+  for (const evt of events) {
+    switch (evt.type) {
+      case 'budget_set': {
+        const entry = getOrCreateLine(evt);
+        entry.chart = evt.chart;
+        entry.account = evt.account;
+        entry.currency = evt.currency;
+        entry.budget = toBigInt(evt.budget, 'budget');
+        break;
+      }
+
+      case 'project_funded': {
+        const amount = toBigInt(evt.amount, 'amount');
+        const src = getOrCreateSource(evt);
+        src.funded += amount;
+        if (evt.funds !== undefined) {
+          const reportedFunds = toBigInt(evt.funds, 'funds');
+          const expected = src.funded - src.paidOnLedger;
+          if (reportedFunds !== expected) {
+            discrepancies.push({
+              type: 'source_funds_mismatch',
+              project: evt.project,
+              source: evt.source,
+              expected: expected.toString(),
+              reported: reportedFunds.toString(),
+            });
+          }
+        }
+        journal.push({
+          event: 'project_funded',
+          project: evt.project,
+          source: evt.source,
+          debit: 'treasury_asset',
+          credit: 'restricted_funding',
+          amount: amount.toString(),
+          amountFormatted: formatFixed7(amount),
+          from: evt.from ?? null,
+        });
+        break;
+      }
+
+      case 'expense_recorded': {
+        const amount = toBigInt(evt.amount, 'amount');
+        const entry = getOrCreateLine(evt);
+        entry.paid += amount;
+        entry.expenseCount += 1;
+        if (!entry.currency && evt.currency) entry.currency = evt.currency;
+        if (!entry.chart && evt.chart) entry.chart = evt.chart;
+        recordReceipt(evt);
+
+        if (evt.line_paid !== undefined && toBigInt(evt.line_paid, 'line_paid') !== entry.paid) {
+          discrepancies.push({
+            type: 'line_paid_mismatch',
+            proposal_id: evt.proposal_id ?? null,
+            key: lineKeyOf(evt),
+            expected: entry.paid.toString(),
+            reported: toBigInt(evt.line_paid, 'line_paid').toString(),
+          });
+        }
+        if (evt.line_budget !== undefined && toBigInt(evt.line_budget, 'line_budget') !== entry.budget) {
+          discrepancies.push({
+            type: 'line_budget_mismatch',
+            proposal_id: evt.proposal_id ?? null,
+            key: lineKeyOf(evt),
+            expected: entry.budget.toString(),
+            reported: toBigInt(evt.line_budget, 'line_budget').toString(),
+          });
+        }
+
+        journal.push({
+          event: 'expense_recorded',
+          proposal_id: evt.proposal_id ?? null,
+          project: evt.project,
+          source: evt.source,
+          line: evt.line,
+          chart: evt.chart,
+          debit: evt.account,
+          credit: 'off_ledger_payment',
+          amount: amount.toString(),
+          amountFormatted: formatFixed7(amount),
+          currency: evt.currency ?? entry.currency,
+          receipt_hash: evt.receipt_hash ?? null,
+          proposer: evt.proposer ?? null,
+          approver: evt.approver ?? null,
+        });
+        break;
+      }
+
+      case 'payment_executed': {
+        const amount = toBigInt(evt.amount, 'amount');
+        const entry = getOrCreateLine(evt);
+        entry.paid += amount;
+        entry.paymentCount += 1;
+        if (!entry.currency && evt.currency) entry.currency = evt.currency;
+        if (!entry.chart && evt.chart) entry.chart = evt.chart;
+        recordReceipt(evt);
+
+        const src = getOrCreateSource(evt);
+        src.paidOnLedger += amount;
+
+        if (evt.line_paid !== undefined && toBigInt(evt.line_paid, 'line_paid') !== entry.paid) {
+          discrepancies.push({
+            type: 'line_paid_mismatch',
+            proposal_id: evt.proposal_id ?? null,
+            key: lineKeyOf(evt),
+            expected: entry.paid.toString(),
+            reported: toBigInt(evt.line_paid, 'line_paid').toString(),
+          });
+        }
+        if (evt.source_funds !== undefined) {
+          const reported = toBigInt(evt.source_funds, 'source_funds');
+          const expected = src.funded - src.paidOnLedger;
+          if (reported !== expected) {
+            discrepancies.push({
+              type: 'source_funds_mismatch',
+              proposal_id: evt.proposal_id ?? null,
+              project: evt.project,
+              source: evt.source,
+              expected: expected.toString(),
+              reported: reported.toString(),
+            });
+          }
+        }
+
+        journal.push({
+          event: 'payment_executed',
+          proposal_id: evt.proposal_id ?? null,
+          project: evt.project,
+          source: evt.source,
+          line: evt.line,
+          chart: evt.chart,
+          debit: evt.account,
+          credit: 'treasury_asset',
+          amount: amount.toString(),
+          amountFormatted: formatFixed7(amount),
+          currency: evt.currency ?? entry.currency,
+          to: evt.to ?? null,
+          receipt_hash: evt.receipt_hash ?? null,
+          proposer: evt.proposer ?? null,
+          approver: evt.approver ?? null,
+        });
+        break;
+      }
+
+      default:
+        break;
+    }
+  }
+
+  const lineSummaries = [...lines.values()].map((entry) => {
+    const remaining = entry.budget - entry.paid;
+    return {
+      project: entry.project,
+      source: entry.source,
+      line: entry.line,
+      chart: entry.chart,
+      account: entry.account,
+      currency: entry.currency,
+      budget: entry.budget.toString(),
+      budgetFormatted: formatFixed7(entry.budget),
+      paid: entry.paid.toString(),
+      paidFormatted: formatFixed7(entry.paid),
+      remaining: remaining.toString(),
+      remainingFormatted: formatFixed7(remaining),
+      overBudget: remaining < 0n,
+      expenseCount: entry.expenseCount,
+      paymentCount: entry.paymentCount,
+    };
+  });
+
+  const sourceSummaries = [...sources.values()].map((src) => {
+    const remainingFunds = src.funded - src.paidOnLedger;
+    return {
+      project: src.project,
+      source: src.source,
+      funded: src.funded.toString(),
+      fundedFormatted: formatFixed7(src.funded),
+      paidOnLedger: src.paidOnLedger.toString(),
+      paidOnLedgerFormatted: formatFixed7(src.paidOnLedger),
+      remainingFunds: remainingFunds.toString(),
+      remainingFundsFormatted: formatFixed7(remainingFunds),
+    };
+  });
+
+  return {
+    lines: lineSummaries,
+    sources: sourceSummaries,
+    journal,
+    duplicateReceipts,
+    discrepancies,
+  };
+}
