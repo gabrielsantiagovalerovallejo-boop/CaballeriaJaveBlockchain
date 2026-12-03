@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { buildProofOfSpendReport, formatFixed7 } from '../lib/report.mjs';
+
+describe('formatFixed7', () => {
+  it('formats positive, zero and negative 7-decimal stroop amounts', () => {
+    assert.equal(formatFixed7(450_000_000_000n), '45000.0000000');
+    assert.equal(formatFixed7('12345678'), '1.2345678');
+    assert.equal(formatFixed7(0), '0.0000000');
+    assert.equal(formatFixed7(-50_000_000n), '-5.0000000');
+  });
+});
+
+describe('buildProofOfSpendReport', () => {
+  it('rebuilds budget lines, per-funder funds and journal entries from events', () => {
+    const events = [
+      {
+        type: 'budget_set',
+        project: 'proj-soacha',
+        line: 'food',
+        source: 'funder-a',
+        chart: 'CO_PUC',
+        account: '5135',
+        currency: 'COP',
+        budget: '7000000000000',
+      },
+      {
+        type: 'budget_set',
+        project: 'proj-soacha',
+        line: 'food',
+        source: 'funder-b',
+        chart: 'CO_PUC',
+        account: '5135',
+        currency: 'USDC',
+        budget: '10000000000',
+      },
+      {
+        type: 'project_funded',
+        project: 'proj-soacha',
+        source: 'funder-b',
+        from: 'GFUNDER',
+        amount: '15000000000',
+        funds: '15000000000',
+      },
+      {
+        type: 'expense_recorded',
+        proposal_id: 3,
+        project: 'proj-soacha',
+        line: 'food',
+        source: 'funder-a',
+        chart: 'CO_PUC',
+        account: '513595',
+        currency: 'COP',
+        amount: '450000000000',
+        receipt_hash: 'aa'.repeat(32),
+        proposer: 'GOPERATOR',
+        approver: 'GAPPROVER',
+        line_paid: '450000000000',
+        line_budget: '7000000000000',
+      },
+      {
+        type: 'payment_executed',
+        proposal_id: 4,
+        project: 'proj-soacha',
+        line: 'food',
+        source: 'funder-b',
+        chart: 'CO_PUC',
+        account: '513595',
+        currency: 'USDC',
+        to: 'GSUPPLIER',
+        amount: '4000000000',
+        receipt_hash: 'bb'.repeat(32),
+        proposer: 'GOPERATOR',
+        approver: 'GAPPROVER',
+        line_paid: '4000000000',
+        line_budget: '10000000000',
+        source_funds: '11000000000',
+      },
+    ];
+
+    const report = buildProofOfSpendReport(events);
+
+    assert.equal(report.lines.length, 2);
+    const copLine = report.lines.find((l) => l.source === 'funder-a');
+    assert.equal(copLine.budgetFormatted, '700000.0000000');
+    assert.equal(copLine.paidFormatted, '45000.0000000');
+    assert.equal(copLine.remainingFormatted, '655000.0000000');
+    assert.equal(copLine.overBudget, false);
+    assert.equal(copLine.expenseCount, 1);
+
+    const usdcLine = report.lines.find((l) => l.source === 'funder-b');
+    assert.equal(usdcLine.paidFormatted, '400.0000000');
+    assert.equal(usdcLine.remainingFormatted, '600.0000000');
+    assert.equal(usdcLine.paymentCount, 1);
+
+    assert.equal(report.sources.length, 1);
+    assert.equal(report.sources[0].fundedFormatted, '1500.0000000');
+    assert.equal(report.sources[0].paidOnLedgerFormatted, '400.0000000');
+    assert.equal(report.sources[0].remainingFundsFormatted, '1100.0000000');
+
+    assert.equal(report.journal.length, 3);
+    assert.equal(report.journal[1].debit, '513595');
+    assert.equal(report.journal[1].credit, 'off_ledger_payment');
+    assert.equal(report.journal[2].credit, 'treasury_asset');
+
+    assert.deepEqual(report.duplicateReceipts, []);
+    assert.deepEqual(report.discrepancies, []);
+  });
+
+  it('detects duplicate receipts and running-total discrepancies', () => {
+    const dupHash = 'cc'.repeat(32);
+    const report = buildProofOfSpendReport([
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'IFRS',
+        account: '6100',
+        currency: 'COP',
+        budget: '100000000',
+      },
+      {
+        type: 'expense_recorded',
+        proposal_id: 10,
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'IFRS',
+        account: '6100',
+        amount: '60000000',
+        receipt_hash: dupHash,
+        line_paid: '60000000',
+        line_budget: '100000000',
+      },
+      {
+        type: 'expense_recorded',
+        proposal_id: 11,
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'IFRS',
+        account: '6100',
+        amount: '50000000',
+        receipt_hash: dupHash,
+        line_paid: '99999999',
+        line_budget: '100000000',
+      },
+    ]);
+
+    assert.equal(report.lines[0].overBudget, true);
+    assert.equal(report.duplicateReceipts.length, 1);
+    assert.equal(report.duplicateReceipts[0].first_proposal_id, 10);
+    assert.equal(report.duplicateReceipts[0].duplicate_proposal_id, 11);
+    assert.equal(report.discrepancies.length, 1);
+    assert.equal(report.discrepancies[0].type, 'line_paid_mismatch');
+  });
+
+  it('handles empty event lists cleanly', () => {
+    const report = buildProofOfSpendReport([]);
+    assert.deepEqual(report, {
+      lines: [],
+      sources: [],
+      journal: [],
+      duplicateReceipts: [],
+      discrepancies: [],
+    });
+  });
+});
