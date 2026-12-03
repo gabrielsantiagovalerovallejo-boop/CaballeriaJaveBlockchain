@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { loadCheckpoint, syncProofOfSpendEvents } from '../lib/indexer.mjs';
+import { encodeScValSymbol } from '../lib/proof-of-spend.mjs';
+
+function xdrI32(n) {
+  const b = Buffer.alloc(4);
+  b.writeInt32BE(n, 0);
+  return b;
+}
+
+function xdrU32(n) {
+  const b = Buffer.alloc(4);
+  b.writeUInt32BE(n, 0);
+  return b;
+}
+
+function xdrU64(n) {
+  const b = Buffer.alloc(12);
+  b.writeInt32BE(6, 0);
+  b.writeBigUInt64BE(BigInt(n), 4);
+  return b;
+}
+
+function xdrSymbol(name) {
+  const raw = Buffer.from(name, 'ascii');
+  const pad = (4 - (raw.length % 4)) % 4;
+  return Buffer.concat([xdrI32(15), xdrU32(raw.length), raw, Buffer.alloc(pad)]);
+}
+
+function xdrMap(entries) {
+  const chunks = [xdrI32(17), xdrU32(1), xdrU32(entries.length)];
+  for (const [k, v] of entries) {
+    chunks.push(xdrSymbol(k), v);
+  }
+  return Buffer.concat(chunks);
+}
+
+describe('Proof of Spend reference indexer', () => {
+  it('indexes decoded events to JSONL, saves checkpoint, and deduplicates on resume', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const checkpointPath = join(dir, 'cursor.json');
+      const observedStarts = [];
+
+      const sampleEvt1 = {
+        id: '0000100-0001',
+        ledger: 100,
+        txHash: 'tx-1',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        topic: [encodeScValSymbol('proposal_created'), xdrU64(1).toString('base64')],
+        value: xdrMap([['kind', xdrSymbol('budget')]]).toString('base64'),
+      };
+      const sampleEvt2 = {
+        id: '0000105-0001',
+        ledger: 105,
+        txHash: 'tx-2',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        topic: [encodeScValSymbol('proposal_created'), xdrU64(2).toString('base64')],
+        value: xdrMap([['kind', xdrSymbol('expense')]]).toString('base64'),
+      };
+
+      let runNumber = 1;
+      const mockFetch = async (_url, opts) => {
+        const body = JSON.parse(opts.body);
+        if (body.method === 'getLatestLedger') {
+          return {
+            ok: true,
+            json: async () => ({ jsonrpc: '2.0', id: 1, result: { sequence: 100 } }),
+          };
+        }
+        observedStarts.push(body.params.startLedger);
+        const events = runNumber === 1 ? [sampleEvt1] : [sampleEvt1, sampleEvt2];
+        const latestLedger = runNumber === 1 ? 100 : 105;
+        return {
+          ok: true,
+          json: async () => ({
+            jsonrpc: '2.0',
+            id: 1,
+            result: { latestLedger, events },
+          }),
+        };
+      };
+
+      const first = await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        startLedger: 90,
+        fetchImpl: mockFetch,
+      });
+
+      assert.equal(first.indexedCount, 1);
+      assert.equal(first.lastLedger, 100);
+      assert.equal(loadCheckpoint(checkpointPath).lastLedger, 100);
+
+      // Second sync resumes at lastLedger + 1 (101) and deduplicates sampleEvt1
+      runNumber = 2;
+      const second = await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        fetchImpl: mockFetch,
+      });
+
+      assert.deepEqual(observedStarts, [90, 101]);
+      assert.equal(second.indexedCount, 1);
+      assert.equal(second.lastLedger, 105);
+
+      const lines = readFileSync(outputPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+      assert.equal(lines.length, 2);
+      assert.equal(lines[0].id, '0000100-0001');
+      assert.equal(lines[0].kind, 'budget');
+      assert.equal(lines[1].id, '0000105-0001');
+      assert.equal(lines[1].kind, 'expense');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
