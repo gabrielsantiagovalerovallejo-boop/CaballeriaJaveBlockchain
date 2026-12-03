@@ -41,9 +41,12 @@ pub(crate) fn set_next_token_id(env: &Env, token_id: u64) {
 }
 
 pub(crate) fn get_badge(env: &Env, token_id: u64) -> Option<Badge> {
-    env.storage()
-        .persistent()
-        .get(&DataKey::BadgeById(token_id))
+    let key = DataKey::BadgeById(token_id);
+    let badge = env.storage().persistent().get(&key);
+    if badge.is_some() {
+        ttl::extend_persistent(env, &key);
+    }
+    badge
 }
 
 pub(crate) fn set_badge(env: &Env, badge: &Badge) {
@@ -54,10 +57,14 @@ pub(crate) fn set_badge(env: &Env, badge: &Badge) {
 
 /// Index of an organization's badges: organization → token ids.
 pub(crate) fn org_badge_ids(env: &Env, organization: Address) -> Vec<u64> {
-    env.storage()
-        .persistent()
-        .get(&DataKey::OrgBadges(organization))
-        .unwrap_or_else(|| Vec::new(env))
+    let key = DataKey::OrgBadges(organization);
+    match env.storage().persistent().get(&key) {
+        Some(ids) => {
+            ttl::extend_persistent(env, &key);
+            ids
+        }
+        None => Vec::new(env),
+    }
 }
 
 pub(crate) fn set_org_badge_ids(env: &Env, organization: Address, ids: &Vec<u64>) {

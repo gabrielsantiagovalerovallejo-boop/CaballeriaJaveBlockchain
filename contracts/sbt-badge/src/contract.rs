@@ -38,7 +38,8 @@ impl SbtBadge {
         }
 
         let token_id = storage::next_token_id(&env);
-        storage::set_next_token_id(&env, token_id + 1);
+        let next_id = token_id.checked_add(1).expect("token_id_overflow");
+        storage::set_next_token_id(&env, next_id);
 
         let badge = Badge {
             token_id,
@@ -91,12 +92,19 @@ impl SbtBadge {
 
     /// Returns a badge by token_id. None if it does not exist.
     pub fn get_badge(env: Env, token_id: u64) -> Option<Badge> {
-        storage::get_badge(&env, token_id)
+        let badge = storage::get_badge(&env, token_id);
+        if badge.is_some() {
+            ttl::extend_instance(&env);
+        }
+        badge
     }
 
     /// All badges (active + revoked) for an organization.
     pub fn get_badges(env: Env, organization: Address) -> Vec<Badge> {
         let ids = storage::org_badge_ids(&env, organization);
+        if !ids.is_empty() {
+            ttl::extend_instance(&env);
+        }
 
         let mut badges = Vec::new(&env);
         for id in ids.iter() {
