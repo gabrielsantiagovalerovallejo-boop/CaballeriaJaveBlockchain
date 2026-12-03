@@ -158,7 +158,7 @@ describe('audit-governance, index-events and check-network CLIs', () => {
       { encoding: 'utf8' },
     );
     assert.equal(idxBadLedger.status, 1);
-    assert.match(idxBadLedger.stderr, /--start-ledger must be a positive integer/);
+    assert.match(idxBadLedger.stderr, /--start-ledger must be a positive safe integer/);
 
     const netHelp = spawnSync(process.execPath, [networkScript, '--help'], { encoding: 'utf8' });
     assert.equal(netHelp.status, 0);
