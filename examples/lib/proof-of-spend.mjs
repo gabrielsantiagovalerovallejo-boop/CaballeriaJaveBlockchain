@@ -167,6 +167,13 @@ export async function fetchProofOfSpendEvents({
   if (!rpcUrl) {
     throw new Error('Missing rpcUrl for Soroban RPC query.');
   }
+  if (typeof fetchImpl !== 'function') {
+    throw new Error('fetchImpl must be a function.');
+  }
+  if (!Number.isInteger(lookbackLedgers) || lookbackLedgers <= 0) {
+    throw new Error('lookbackLedgers must be a positive integer.');
+  }
+
   let effectiveStart = startLedger;
   if (effectiveStart === undefined) {
     const latest = await rpcCall(
@@ -174,6 +181,9 @@ export async function fetchProofOfSpendEvents({
       { jsonrpc: '2.0', id: 1, method: 'getLatestLedger' },
       fetchImpl,
     );
+    if (!Number.isInteger(latest?.sequence) || latest.sequence <= 0) {
+      throw new Error('Soroban RPC getLatestLedger response is missing a valid sequence.');
+    }
     effectiveStart = Math.max(1, latest.sequence - lookbackLedgers);
   }
   const req = buildGetEventsRequest({
