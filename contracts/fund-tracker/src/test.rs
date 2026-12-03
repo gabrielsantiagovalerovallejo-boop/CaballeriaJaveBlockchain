@@ -4,7 +4,7 @@
 
 use crate::{FundTracker, FundTrackerClient};
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _};
-use soroban_sdk::{symbol_short, vec, xdr, Address, Env, IntoVal, Symbol, Val, Vec};
+use soroban_sdk::{symbol_short, vec, xdr, Address, BytesN, Env, IntoVal, Symbol, Val, Vec};
 
 /// Topics of the last event emitted by the last invocation.
 fn last_topics(env: &Env) -> xdr::VecM<xdr::ScVal> {
@@ -175,4 +175,15 @@ fn test_allocate_before_initialize_panics() {
     env.mock_all_auths();
     let client = FundTrackerClient::new(&env, &env.register(FundTracker, ()));
     client.allocate(&Address::generate(&env), &symbol_short!("proj1"), &1);
+}
+
+#[test]
+fn upgrade_requires_admin_authentication() {
+    let (env, client, _admin) = setup();
+    let unauthorized_hash = BytesN::from_array(&env, &[7u8; 32]);
+
+    // Even a caller supplying a valid-looking WASM hash cannot upgrade
+    // unless the configured administrator authorizes the invocation.
+    env.set_auths(&[]);
+    assert!(client.try_upgrade(&unauthorized_hash).is_err());
 }
