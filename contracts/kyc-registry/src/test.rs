@@ -317,3 +317,31 @@ fn delegate_management_requires_primary_authentication() {
     assert!(!client.is_verifier(&stranger));
     assert!(client.is_verifier(&delegate));
 }
+
+#[test]
+fn verification_updates_index_the_subject_and_kind() {
+    use soroban_sdk::testutils::Events as _;
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val, Vec};
+
+    let env = Env::default();
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+    let expected: Vec<Val> = vec![
+        &env,
+        Symbol::new(&env, "verification_updated").into_val(&env),
+        donor.into_val(&env),
+        SubjectKind::Kyc.into_val(&env),
+    ];
+    let expected_topics: xdr::VecM<xdr::ScVal> = expected.into();
+
+    for (status, expiry) in [
+        (VerificationStatus::Approved, 500),
+        (VerificationStatus::Revoked, 0),
+    ] {
+        client.set_status(&verifier, &donor, &SubjectKind::Kyc, &status, &expiry);
+        let events = env.events().all().filter_by_contract(&client.address);
+        assert_eq!(events.events().len(), 1);
+        let xdr::ContractEventBody::V0(body) = &events.events()[0].body;
+        assert_eq!(body.topics, expected_topics);
+    }
+}
