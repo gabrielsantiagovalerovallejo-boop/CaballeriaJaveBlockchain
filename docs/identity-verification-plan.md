@@ -13,3 +13,19 @@ of the existing Soroban contracts.
 
 This document describes planned work, not implemented
 functionality or regulatory compliance certification.
+
+## Stellar protocol requirements
+
+| Standard | Responsibility |
+| --- | --- |
+| SEP-1 | Service discovery |
+| SEP-9 | Standard KYC and KYB fields |
+| SEP-10 | Stellar account authentication |
+| SEP-12 | Customer information management |
+| SEP-45 | Contract account authentication |
+
+SEP-12 operates as an off-chain REST API rather than
+a Soroban smart contract.
+
+Reference:
+https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md
