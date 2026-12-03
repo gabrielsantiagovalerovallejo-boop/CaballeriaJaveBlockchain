@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples build bindings deploy clean
+.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests build bindings deploy clean
 
 all: fmt-check lint test build
 
@@ -26,6 +26,9 @@ test-kyc:
 
 test-examples:
 	npm --prefix examples test
+
+check-manifests:
+	$(PYTHON) -B scripts/validate_manifests.py
 
 build:
 	./scripts/build.sh
