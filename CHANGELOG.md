@@ -42,6 +42,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reject `budget_set` events missing either proposer or approver in the Proof of Spend invariant verifier; add regression coverage.
+
 - Proof of Spend read-only event queries: validate positive integer lookback windows and latest-ledger
   responses, reject missing fetch implementations and incomplete JSON-RPC result payloads.
 - Add regression coverage for invalid query inputs and malformed RPC responses; document the default

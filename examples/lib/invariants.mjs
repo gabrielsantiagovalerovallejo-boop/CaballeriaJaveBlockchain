@@ -43,8 +43,10 @@ export function verifyProofOfSpendInvariants(events) {
 
     switch (evt.type) {
       case 'budget_set': {
-        // Invariant 1: two distinct signers when proposer and approver are present
-        if (evt.proposer && evt.approver && evt.proposer === evt.approver) {
+        // Invariant 1: every budget change needs two distinct signers.
+        if (!evt.proposer || !evt.approver) {
+          fail(i, 1, 'missing_signers', 'budget_set must specify both proposer and approver.');
+        } else if (evt.proposer === evt.approver) {
           fail(i, 1, 'self_approval', 'budget_set proposer and approver must be distinct.');
         }
         // Invariant 8: amount/budget > 0

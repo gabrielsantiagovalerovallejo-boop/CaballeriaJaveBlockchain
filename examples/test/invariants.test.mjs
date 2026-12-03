@@ -20,6 +20,35 @@ describe('verifyProofOfSpendInvariants', () => {
     assert.deepEqual(res.violations, []);
   });
 
+
+  it('rejects budget changes that omit either signer', () => {
+    const res = verifyProofOfSpendInvariants([
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        currency: 'COP',
+        budget: '50000000',
+        proposer: 'G1',
+      },
+      {
+        type: 'budget_set',
+        project: 'p2',
+        line: 'l2',
+        source: 's2',
+        chart: 'CO_PUC',
+        currency: 'COP',
+        budget: '50000000',
+        approver: 'G2',
+      },
+    ]);
+
+    assert.equal(res.ok, false);
+    assert.equal(res.violations.filter((v) => v.code === 'missing_signers').length, 2);
+  });
+
   it('catches self-approval, zero receipts, duplicate receipts and chart mismatches', () => {
     const res = verifyProofOfSpendInvariants([
       {
