@@ -359,6 +359,35 @@ fn a_receipt_is_required_and_backs_only_one_operation() {
 }
 
 #[test]
+fn concurrent_expenses_cannot_reuse_the_same_receipt() {
+    let c = setup();
+    cop_lines(&c);
+    let receipt = id(&c.env, 28);
+
+    // Both proposals pass validation before either one consumes the receipt.
+    let first = c.client.propose(
+        &c.coordinator,
+        &expense(&c, funder_a(&c.env), 1, receipt.clone()),
+    );
+    let second = c.client.propose(
+        &c.coordinator,
+        &expense(&c, funder_a(&c.env), 1, receipt.clone()),
+    );
+
+    c.client.approve(&c.approver, &first);
+    assert_eq!(
+        c.client.try_approve(&c.approver, &second),
+        Err(Ok(Error::ReceiptAlreadyUsed))
+    );
+    assert_eq!(c.client.receipt_use(&receipt), Some(first));
+    let line = c
+        .client
+        .line(&project(&c.env), &food(&c.env), &funder_a(&c.env))
+        .unwrap();
+    assert_eq!(line.paid, 1);
+}
+
+#[test]
 fn an_expense_books_to_the_chart_of_its_line() {
     let c = setup();
     cop_lines(&c);
