@@ -8,10 +8,18 @@ on the requested type.
 
 ## Run the offline demonstration
 
-From the repository root, run `python -m unittest discover -s tests -p test_sep12_status.py`.
-The tests use synthetic identities and mocked anchor responses. They exercise both roles and
-show that only `ACCEPTED` gives `verified: true`. `PROCESSING`, `NEEDS_INFO` and `REJECTED`
-all give `verified: false`. An unavailable anchor or an unfamiliar response is an error.
+From the repository root, run:
+
+```bash
+python -m examples.sep12_demo
+python -m examples.sep12_demo --unavailable
+python -m unittest discover -s tests -p 'test_sep12_*.py'
+```
+
+The first command prints four fictional results per role. Only `ACCEPTED` gives `verified: true`.
+`PROCESSING`, `NEEDS_INFO` and `REJECTED` give `verified: false`. The second command simulates
+an outage. It returns exit status 1 and prints an error instead of a verification result.
+These commands run without a network connection, provider account or real identity data.
 
 ## Check an existing test customer
 
