@@ -1,8 +1,5 @@
 use soroban_sdk::{contracttype, Address, Bytes, Symbol};
 
-/// Length of a SHA-256 digest, in bytes.
-pub(crate) const RECEIPT_HASH_LEN: u32 = 32;
-
 #[contracttype]
 #[derive(Clone)]
 pub struct AnchoredExpense {

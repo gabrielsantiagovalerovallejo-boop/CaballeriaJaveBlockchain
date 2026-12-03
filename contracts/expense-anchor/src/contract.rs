@@ -1,11 +1,11 @@
 use soroban_sdk::{
     contract, contractimpl, Address, Bytes, BytesN, ContractExecutable, Env, Symbol,
 };
-use truway_common::ttl;
+use truway_common::{ttl, validation};
 
 use crate::events::ExpenseAnchored;
 use crate::storage;
-use crate::types::{AnchoredExpense, RECEIPT_HASH_LEN};
+use crate::types::AnchoredExpense;
 
 #[contract]
 pub struct ExpenseAnchor;
@@ -37,10 +37,10 @@ impl ExpenseAnchor {
     ) {
         storage::require_caller_is_admin(&env, &caller);
 
-        if amount_xlm < 0 {
+        if !validation::is_non_negative_amount(amount_xlm) {
             panic!("invalid_amount");
         }
-        if receipt_hash.len() != RECEIPT_HASH_LEN {
+        if !validation::is_valid_sha256_bytes(&receipt_hash) {
             panic!("invalid_receipt_hash");
         }
 
@@ -52,6 +52,7 @@ impl ExpenseAnchor {
                 panic!("expense_already_exists");
             }
             storage::extend_expense(&env, expense_id);
+            ttl::extend_instance(&env);
             return;
         }
 
