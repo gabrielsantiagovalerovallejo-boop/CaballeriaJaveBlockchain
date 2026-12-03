@@ -870,3 +870,109 @@ fn governance_events_follow_the_standard() {
     let events = c.env.events().all().filter_by_contract(&addr);
     assert_shape(&events.events()[0], "proposal_rejected", &["rejected_by"]);
 }
+
+// ---- KYC / KYB checks on fund ----
+
+#[test]
+fn fund_works_without_kyc_registry_configured() {
+    let c = setup();
+    let funds = c
+        .client
+        .fund(&c.funder, &project(&c.env), &funder_a(&c.env), &500_0000000);
+    assert_eq!(funds, 500_0000000);
+}
+
+#[test]
+fn fund_rejects_unverified_donor_when_registry_is_set() {
+    let c = setup();
+    let verifier = <soroban_sdk::Address as soroban_sdk::testutils::Address>::generate(&c.env);
+    let reg_id = c.env.register(kyc_registry::KycRegistryContract, ());
+    let reg = kyc_registry::KycRegistryContractClient::new(&c.env, &reg_id);
+    reg.initialize(&verifier);
+
+    // KYB on treasury is active, but donor (`c.funder`) has no KYC.
+    let exp = c.env.ledger().sequence() + 100;
+    reg.set_status(
+        &verifier,
+        &c.client.address,
+        &truway_common::kyc::SubjectKind::Kyb,
+        &kyc_registry::VerificationStatus::Approved,
+        &exp,
+    );
+
+    let pid = c
+        .client
+        .propose(&c.coordinator, &Action::SetKycRegistry(reg_id));
+    c.client.approve(&c.approver, &pid);
+
+    assert_eq!(
+        c.client
+            .try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &100_0000000,),
+        Err(Ok(Error::DonorNotVerified))
+    );
+}
+
+#[test]
+fn fund_rejects_unverified_org_when_registry_is_set() {
+    let c = setup();
+    let verifier = <soroban_sdk::Address as soroban_sdk::testutils::Address>::generate(&c.env);
+    let reg_id = c.env.register(kyc_registry::KycRegistryContract, ());
+    let reg = kyc_registry::KycRegistryContractClient::new(&c.env, &reg_id);
+    reg.initialize(&verifier);
+
+    // Donor (`c.funder`) has active KYC, but treasury (`c.client.address`) has no KYB.
+    let exp = c.env.ledger().sequence() + 100;
+    reg.set_status(
+        &verifier,
+        &c.funder,
+        &truway_common::kyc::SubjectKind::Kyc,
+        &kyc_registry::VerificationStatus::Approved,
+        &exp,
+    );
+
+    let pid = c
+        .client
+        .propose(&c.coordinator, &Action::SetKycRegistry(reg_id));
+    c.client.approve(&c.approver, &pid);
+
+    assert_eq!(
+        c.client
+            .try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &100_0000000,),
+        Err(Ok(Error::OrgNotVerified))
+    );
+}
+
+#[test]
+fn fund_succeeds_when_donor_kyc_and_org_kyb_are_approved() {
+    let c = setup();
+    let verifier = <soroban_sdk::Address as soroban_sdk::testutils::Address>::generate(&c.env);
+    let reg_id = c.env.register(kyc_registry::KycRegistryContract, ());
+    let reg = kyc_registry::KycRegistryContractClient::new(&c.env, &reg_id);
+    reg.initialize(&verifier);
+
+    let exp = c.env.ledger().sequence() + 100;
+    reg.set_status(
+        &verifier,
+        &c.funder,
+        &truway_common::kyc::SubjectKind::Kyc,
+        &kyc_registry::VerificationStatus::Approved,
+        &exp,
+    );
+    reg.set_status(
+        &verifier,
+        &c.client.address,
+        &truway_common::kyc::SubjectKind::Kyb,
+        &kyc_registry::VerificationStatus::Approved,
+        &exp,
+    );
+
+    let pid = c
+        .client
+        .propose(&c.coordinator, &Action::SetKycRegistry(reg_id));
+    c.client.approve(&c.approver, &pid);
+
+    let funds = c
+        .client
+        .fund(&c.funder, &project(&c.env), &funder_a(&c.env), &250_0000000);
+    assert_eq!(funds, 250_0000000);
+}

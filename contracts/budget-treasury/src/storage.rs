@@ -15,6 +15,7 @@ pub enum DataKey {
     Line(LineKey),
     Funds(FundKey),
     Receipt(BytesN<32>),
+    KycRegistry,
 }
 
 pub(crate) fn token(env: &Env) -> Address {
@@ -91,4 +92,13 @@ pub(crate) fn set_receipt_use(env: &Env, hash: &BytesN<32>, proposal_id: u64) {
     let k = DataKey::Receipt(hash.clone());
     env.storage().persistent().set(&k, &proposal_id);
     ttl::extend_persistent(env, &k);
+}
+pub(crate) fn kyc_registry(env: &Env) -> Option<Address> {
+    env.storage().instance().get(&DataKey::KycRegistry)
+}
+
+pub(crate) fn set_kyc_registry(env: &Env, registry: &Address) {
+    env.storage()
+        .instance()
+        .set(&DataKey::KycRegistry, registry);
 }

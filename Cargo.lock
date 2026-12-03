@@ -226,6 +226,7 @@ dependencies = [
 name = "budget-treasury"
 version = "0.4.0"
 dependencies = [
+ "kyc-registry",
  "soroban-sdk",
  "truway-common",
 ]

@@ -141,3 +141,13 @@ pub struct ContractUpgraded {
     pub proposer: Address,
     pub approver: Address,
 }
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct KycRegistrySet {
+    #[topic]
+    pub registry: Address,
+    pub proposal_id: u64,
+    pub proposer: Address,
+    pub approver: Address,
+}

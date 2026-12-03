@@ -31,8 +31,8 @@ mod test;
 
 pub use contract::{BudgetTreasury, BudgetTreasuryClient, MAX_MEMBERS};
 pub use events::{
-    BudgetSet, ContractUpgraded, ExpenseRecorded, MemberAdded, MemberRemoved, PaymentExecuted,
-    ProjectFunded, ProposalCreated, ProposalExecuted, ProposalRejected,
+    BudgetSet, ContractUpgraded, ExpenseRecorded, KycRegistrySet, MemberAdded, MemberRemoved,
+    PaymentExecuted, ProjectFunded, ProposalCreated, ProposalExecuted, ProposalRejected,
 };
 pub use storage::DataKey;
 pub use types::{

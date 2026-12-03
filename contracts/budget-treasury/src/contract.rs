@@ -2,11 +2,12 @@ use soroban_sdk::{
     contract, contractimpl, contractmeta, panic_with_error, symbol_short, token, Address, BytesN,
     ContractExecutable, Env, Map, Symbol, Vec,
 };
+use truway_common::kyc::{KycRegistryClient, SubjectKind};
 use truway_common::ttl;
 
 use crate::events::{
-    BudgetSet, ContractUpgraded, ExpenseRecorded, MemberAdded, MemberRemoved, PaymentExecuted,
-    ProjectFunded, ProposalCreated, ProposalExecuted, ProposalRejected,
+    BudgetSet, ContractUpgraded, ExpenseRecorded, KycRegistrySet, MemberAdded, MemberRemoved,
+    PaymentExecuted, ProjectFunded, ProposalCreated, ProposalExecuted, ProposalRejected,
 };
 use crate::storage;
 use crate::types::{
@@ -38,15 +39,19 @@ fn kind_of(action: &Action) -> Symbol {
         Action::AddMember(_) => symbol_short!("add_mbr"),
         Action::RemoveMember(_) => symbol_short!("rm_mbr"),
         Action::Upgrade(_) => symbol_short!("upgrade"),
+        Action::SetKycRegistry(_) => symbol_short!("set_kyc"),
     }
 }
 
-/// Membership and code changes can lock or capture the treasury, so only an
-/// admin may propose or approve them.
+/// Membership, code changes, and KYC/KYB registry updates can change trust
+/// boundaries of the treasury, so only an admin may propose or approve them.
 fn is_sensitive(action: &Action) -> bool {
     matches!(
         action,
-        Action::AddMember(_) | Action::RemoveMember(_) | Action::Upgrade(_)
+        Action::AddMember(_)
+            | Action::RemoveMember(_)
+            | Action::Upgrade(_)
+            | Action::SetKycRegistry(_)
     )
 }
 
@@ -176,6 +181,7 @@ fn validate(env: &Env, action: &Action) -> Result<(), Error> {
         Action::AddMember(m) => members_with(env, m).map(|_| ()),
         Action::RemoveMember(member) => members_without(env, member).map(|_| ()),
         Action::Upgrade(_) => Ok(()),
+        Action::SetKycRegistry(_) => Ok(()),
     }
 }
 
@@ -207,8 +213,9 @@ impl BudgetTreasury {
     }
 
     /// Moves `amount` of the treasury asset from `from` into the treasury,
-    /// earmarked for `project` by funding `source`. Anyone may fund (e.g. the
-    /// funder directly). Returns what this source now holds for the project.
+    /// earmarked for `project` by funding `source`. When a KYC registry is
+    /// configured, verifies active donor KYC (`from`) and active organisation
+    /// KYB (this treasury contract) before moving funds.
     pub fn fund(
         env: Env,
         from: Address,
@@ -219,6 +226,15 @@ impl BudgetTreasury {
         from.require_auth();
         if amount <= 0 {
             return Err(Error::InvalidAmount);
+        }
+        if let Some(registry_addr) = storage::kyc_registry(&env) {
+            let client = KycRegistryClient::new(&env, &registry_addr);
+            if !client.is_verified(&from, &SubjectKind::Kyc) {
+                return Err(Error::DonorNotVerified);
+            }
+            if !client.is_verified(&env.current_contract_address(), &SubjectKind::Kyb) {
+                return Err(Error::OrgNotVerified);
+            }
         }
         token::TokenClient::new(&env, &storage::token(&env)).transfer(
             &from,
@@ -459,6 +475,16 @@ impl BudgetTreasury {
                 env.deployer()
                     .update_current_contract(ContractExecutable::Wasm(hash.clone()));
             }
+            Action::SetKycRegistry(registry) => {
+                storage::set_kyc_registry(env, registry);
+                KycRegistrySet {
+                    registry: registry.clone(),
+                    proposal_id: proposal.id,
+                    proposer: proposal.proposer.clone(),
+                    approver: approver.clone(),
+                }
+                .publish(env);
+            }
         }
         Ok(())
     }
@@ -501,5 +527,9 @@ impl BudgetTreasury {
 
     pub fn proposal(env: Env, id: u64) -> Option<Proposal> {
         storage::proposal(&env, id)
+    }
+
+    pub fn kyc_registry(env: Env) -> Option<Address> {
+        storage::kyc_registry(&env)
     }
 }
