@@ -117,6 +117,28 @@ describe('getEvents RPC helpers', () => {
     assert.deepEqual(req.params.pagination, { limit: 10 });
   });
 
+  it('rejects event names outside the published Proof of Spend schema', () => {
+    for (const eventName of ['unknown_event', '', 'ExpenseRecorded']) {
+      assert.throws(
+        () => buildGetEventsRequest({
+          contractId: 'CTEST123',
+          startLedger: 1,
+          eventName,
+        }),
+        /Unsupported Proof of Spend event/,
+      );
+    }
+  });
+
+  it('rejects blank contract identifiers', () => {
+    for (const contractId of ['', '   ', null]) {
+      assert.throws(
+        () => buildGetEventsRequest({ contractId, startLedger: 1 }),
+        /Missing contractId/,
+      );
+    }
+  });
+
   it('fetches latest ledger when startLedger is omitted and queries events', async () => {
     const calls = [];
     const mockFetch = async (_url, opts) => {
