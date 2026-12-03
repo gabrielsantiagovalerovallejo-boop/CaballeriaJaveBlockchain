@@ -14,6 +14,10 @@ test_snapshots/
 # Node, for generated bindings and examples
 node_modules/
 
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+
 # Secrets and local environment
 .env
 .env.*
