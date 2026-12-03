@@ -9,6 +9,9 @@ import { REPO_ROOT, hashBytes } from '../lib/proof-of-spend.mjs';
 
 const verifyScript = resolve(REPO_ROOT, 'examples/verify-receipt.mjs');
 const reportScript = resolve(REPO_ROOT, 'examples/build-report.mjs');
+const govScript = resolve(REPO_ROOT, 'examples/audit-governance.mjs');
+const indexScript = resolve(REPO_ROOT, 'examples/index-events.mjs');
+const networkScript = resolve(REPO_ROOT, 'examples/check-network.mjs');
 const sampleFixture = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
 
 describe('verify-receipt CLI', () => {
@@ -106,5 +109,64 @@ describe('build-report CLI', () => {
     });
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /Failed to read events/);
+  });
+});
+
+describe('audit-governance, index-events and check-network CLIs', () => {
+  it('audits JSONL governance events with exit 0 when clean and exit 2 on quorum loss', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-gov-'));
+    try {
+      const okPath = join(dir, 'ok.jsonl');
+      writeFileSync(
+        okPath,
+        '{"type":"proposal_created","id":1,"proposer":"GA1","kind":"add_mbr"}\n' +
+          '{"type":"member_added","member":"GOP1","role":"Operator"}\n' +
+          '{"type":"proposal_executed","id":1,"kind":"add_mbr","proposer":"GA1","approver":"GA2"}\n',
+      );
+      const okRes = spawnSync(
+        process.execPath,
+        [govScript, okPath, '--admin', 'GA1', '--admin', 'GA2'],
+        { encoding: 'utf8' },
+      );
+      assert.equal(okRes.status, 0);
+      assert.equal(JSON.parse(okRes.stdout).ok, true);
+
+      const badPath = join(dir, 'bad.jsonl');
+      writeFileSync(badPath, '{"type":"member_removed","member":"GA2"}\n');
+      const badRes = spawnSync(
+        process.execPath,
+        [govScript, badPath, '--admin', 'GA1', '--admin', 'GA2'],
+        { encoding: 'utf8' },
+      );
+      assert.equal(badRes.status, 2);
+      assert.equal(JSON.parse(badRes.stdout).ok, false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('validates index-events.mjs and check-network.mjs argument handling without network calls', () => {
+    const idxMissing = spawnSync(process.execPath, [indexScript, '--limit', '10'], {
+      encoding: 'utf8',
+    });
+    assert.equal(idxMissing.status, 1);
+    assert.match(idxMissing.stderr, /--out .* is required/);
+
+    const idxBadLedger = spawnSync(
+      process.execPath,
+      [indexScript, '--out', 'events.jsonl', '--start-ledger', '0'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(idxBadLedger.status, 1);
+    assert.match(idxBadLedger.stderr, /--start-ledger must be a positive integer/);
+
+    const netHelp = spawnSync(process.execPath, [networkScript, '--help'], { encoding: 'utf8' });
+    assert.equal(netHelp.status, 0);
+
+    const netBad = spawnSync(process.execPath, [networkScript, '--network', 'futurenet'], {
+      encoding: 'utf8',
+    });
+    assert.equal(netBad.status, 1);
+    assert.match(netBad.stderr, /Unsupported network/);
   });
 });
