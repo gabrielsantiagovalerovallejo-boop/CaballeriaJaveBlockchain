@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -47,6 +47,46 @@ describe('audit bundle sealer', () => {
       const result = verifyBundleManifest(manifestPath);
       assert.equal(result.ok, false);
       assert.ok(result.errors.some((error) => error.includes('safe relative path')));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(outsidePath, { force: true });
+    }
+  });
+
+  it('reports missing sealed files without throwing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-seal-missing-'));
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      const eventsPath = join(dir, 'events.jsonl');
+      const manifestPath = join(dir, 'bundle-manifest.json');
+      writeFileSync(eventsPath, '{"type":"budget_set"}\\n');
+      const manifest = createBundleManifest({ baseDir: dir, eventsPath, receiptsDir });
+      writeFileSync(manifestPath, JSON.stringify(manifest));
+      rmSync(eventsPath);
+
+      const result = verifyBundleManifest(manifestPath);
+      assert.equal(result.ok, false);
+      assert.ok(result.errors.some((error) => error.includes('ENOENT')));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects symbolic links in receipt directories while sealing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-seal-symlink-'));
+    const outsidePath = join(dir, '..', 'outside-seal-link-' + process.pid + '.txt');
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      const eventsPath = join(dir, 'events.jsonl');
+      writeFileSync(eventsPath, '{"type":"budget_set"}\\n');
+      writeFileSync(outsidePath, 'outside');
+      symlinkSync(outsidePath, join(receiptsDir, 'linked.txt'));
+      assert.throws(
+        () => createBundleManifest({ baseDir: dir, eventsPath, receiptsDir }),
+        /Symbolic links are not allowed/,
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(outsidePath, { force: true });

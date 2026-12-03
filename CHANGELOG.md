@@ -64,6 +64,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Add regression coverage for missing sealed files and symbolic links in receipt directories.
+
 - Make sealed-bundle verification fail closed on missing or unreadable files, reject symbolic links and special files in receipt trees, and require unique receipt paths to stay within the declared receipts directory.
 
 - Constrain sealed-bundle file and receipt-directory paths to the bundle root, including symlink-resolved targets; validate manifest structure and file metadata before hashing so malformed or traversal paths fail closed.
