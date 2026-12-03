@@ -53,6 +53,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reject empty and unsupported event-filter lists in the Proof of Spend indexer before issuing RPC requests or updating its checkpoint.
+
 - Validate persisted indexer checkpoints strictly; malformed cursor state now fails explicitly instead of silently resetting and risking incomplete or duplicate indexing.
 
 - Paginate Proof of Spend event indexing with the Soroban RPC response cursor so full RPC pages do not cause later events to be skipped when advancing the checkpoint.

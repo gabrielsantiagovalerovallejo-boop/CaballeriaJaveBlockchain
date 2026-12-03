@@ -41,6 +41,23 @@ function xdrMap(entries) {
 }
 
 describe('Proof of Spend reference indexer', () => {
+  it('rejects empty or unsupported event filters before making RPC calls', async () => {
+    let calls = 0;
+    const fetchImpl = async () => { calls += 1; throw new Error('RPC must not be called'); };
+    for (const eventNames of [[], ['unknown_event']]) {
+      await assert.rejects(
+        () => syncProofOfSpendEvents({
+          rpcUrl: 'https://rpc.example.org',
+          contractId: 'CTEST123',
+          eventNames,
+          fetchImpl,
+        }),
+        /eventNames must be a non-empty array|Unsupported Proof of Spend event/,
+      );
+    }
+    assert.equal(calls, 0);
+  });
+
   it('rejects malformed checkpoints instead of silently resetting the resume cursor', () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-checkpoint-'));
     try {

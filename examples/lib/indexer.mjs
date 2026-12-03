@@ -74,6 +74,15 @@ export async function syncProofOfSpendEvents({
   lookbackLedgers = 17_280,
   fetchImpl = globalThis.fetch,
 }) {
+  if (!Array.isArray(eventNames) || eventNames.length === 0) {
+    throw new Error('eventNames must be a non-empty array of Proof of Spend event types.');
+  }
+  for (const eventName of eventNames) {
+    if (!PROOF_OF_SPEND_EVENTS.includes(eventName)) {
+      throw new Error(`Unsupported Proof of Spend event "${eventName}".`);
+    }
+  }
+
   const checkpoint = loadCheckpoint(checkpointPath);
   const seen = new Set(checkpoint.seenIds);
   const effectiveStart =
