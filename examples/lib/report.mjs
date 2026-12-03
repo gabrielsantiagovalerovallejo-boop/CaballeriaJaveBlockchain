@@ -97,16 +97,17 @@ export function buildProofOfSpendReport(events) {
   };
 
   const recordReceipt = (evt) => {
-    if (!evt.receipt_hash) return;
-    const prev = seenReceipts.get(evt.receipt_hash);
+    if (typeof evt.receipt_hash !== 'string' || evt.receipt_hash.trim() === '') return;
+    const receiptHash = evt.receipt_hash.trim().toLowerCase().replace(/^0x/, '');
+    const prev = seenReceipts.get(receiptHash);
     if (prev !== undefined) {
       duplicateReceipts.push({
-        receipt_hash: evt.receipt_hash,
+        receipt_hash: receiptHash,
         first_proposal_id: prev,
         duplicate_proposal_id: evt.proposal_id ?? null,
       });
     } else {
-      seenReceipts.set(evt.receipt_hash, evt.proposal_id ?? null);
+      seenReceipts.set(receiptHash, evt.proposal_id ?? null);
     }
   };
 

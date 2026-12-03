@@ -183,6 +183,35 @@ describe('buildProofOfSpendReport', () => {
     assert.equal(report.discrepancies[0].type, 'line_paid_mismatch');
   });
 
+  it('normalizes receipt hashes before detecting duplicates', () => {
+    const hash = 'ab'.repeat(32);
+    const report = buildProofOfSpendReport([
+      {
+        type: 'expense_recorded',
+        proposal_id: 20,
+        project: 'p1',
+        source: 's1',
+        line: 'l1',
+        amount: '1',
+        receipt_hash: hash,
+      },
+      {
+        type: 'payment_executed',
+        proposal_id: 21,
+        project: 'p1',
+        source: 's1',
+        line: 'l1',
+        amount: '1',
+        receipt_hash: `0x${hash.toUpperCase()}`,
+      },
+    ]);
+
+    assert.equal(report.duplicateReceipts.length, 1);
+    assert.equal(report.duplicateReceipts[0].receipt_hash, hash);
+    assert.equal(report.duplicateReceipts[0].first_proposal_id, 20);
+    assert.equal(report.duplicateReceipts[0].duplicate_proposal_id, 21);
+  });
+
   it('handles empty event lists cleanly', () => {
     const report = buildProofOfSpendReport([]);
     assert.deepEqual(report, {

@@ -47,6 +47,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Normalize receipt hashes in report aggregation so uppercase and `0x`-prefixed representations cannot evade duplicate-receipt detection.
+
 - Make Proof of Spend composite project/source/line keys collision-safe in the invariant verifier and report builder; add regression cases for delimiter-containing identifiers.
 
 - Reject `budget_set` events missing either proposer or approver in the Proof of Spend invariant verifier; add regression coverage.
