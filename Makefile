@@ -1,4 +1,6 @@
-.PHONY: all fmt fmt-check lint test build bindings deploy clean
+PYTHON ?= python3
+
+.PHONY: all fmt fmt-check lint test test-kyc build bindings deploy clean
 
 all: fmt-check lint test build
 
@@ -13,6 +15,10 @@ lint: fmt-check
 
 test:
 	cargo test --workspace
+
+test-kyc:
+	cargo test --locked -p kyc-registry
+	$(PYTHON) -B -m unittest discover -s tests -p 'test_*.py'
 
 build:
 	./scripts/build.sh
