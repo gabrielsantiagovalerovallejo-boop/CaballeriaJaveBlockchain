@@ -24,6 +24,7 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 | Contract | Status | What it does | Reference |
 |---|---|---|---|
 | `budget-treasury` | Active, testnet | Reference implementation of Proof of Spend: budget lines per funder, expenses and payments with two signers and a supporting document | [README](contracts/budget-treasury/README.md) |
+| `kyc-registry` | Active, dev/testnet | On-chain KYC/KYB verification registry managed by a primary verifier and authorised delegates | [README](contracts/kyc-registry/README.md) |
 | `fund-tracker` | Legacy | Budget allocated to each project, attested by the platform | [README](contracts/fund-tracker/README.md) |
 | `expense-anchor` | Legacy | Expenses anchored by the platform with the hash of their receipt | [README](contracts/expense-anchor/README.md) |
 | `sbt-badge` | Legacy | Non-transferable reputation badges | [README](contracts/sbt-badge/README.md) |
@@ -102,14 +103,16 @@ It is an internal review, not an independent audit.
 .
 ├── contracts/
 │   ├── budget-treasury/  Proof of Spend reference implementation
+│   ├── kyc-registry/     On-chain KYC/KYB verification registry
 │   └── fund-tracker/, expense-anchor/, sbt-badge/   legacy
 ├── packages/
-│   └── common/           truway-common: TTL policy shared by every contract
-├── docs/                 Proof of Spend, architecture, events, storage, verification, ADRs
+│   └── common/           truway-common: shared TTL policy and KYC registry interface
+├── docs/                 Proof of Spend, KYC/KYB, architecture, events, storage, verification, ADRs
 ├── deployments/          Contract IDs and WASM hashes per network
 ├── scripts/              Build, deploy and bindings scripts
 ├── bindings/             Generated TypeScript client
-├── examples/             Read-only integration examples
+├── examples/             Read-only Proof of Spend and SEP-12/KYC scripts
+├── tests/                Python tests for KYC/SEP-12 and repository scripts
 └── audits/               Security reviews and their status
 ```
 
@@ -122,9 +125,11 @@ Requirements:
 - [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 27 (pinned in CI).
 
 ```bash
-make test    # unit tests for every contract
-make lint    # rustfmt and clippy, warnings as errors
-make build   # release WASM in target/wasm32v1-none/release/
+make test           # unit tests for every contract
+make test-kyc       # kyc-registry Rust tests and Python SEP-12/registry tests
+make test-examples  # Node.js read-only Proof of Spend example tests
+make lint           # rustfmt and clippy, warnings as errors
+make build          # release WASM in target/wasm32v1-none/release/
 ```
 
 ## Contributing
