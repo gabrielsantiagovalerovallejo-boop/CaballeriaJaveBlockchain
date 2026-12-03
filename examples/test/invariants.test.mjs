@@ -21,6 +21,17 @@ describe('verifyProofOfSpendInvariants', () => {
   });
 
 
+  it('rejects array entries instead of silently treating them as unknown events', () => {
+    const res = verifyProofOfSpendInvariants([[]]);
+    assert.equal(res.ok, false);
+    assert.deepEqual(res.violations, [{
+      index: 0,
+      invariant: 0,
+      code: 'invalid_event',
+      message: 'Event entry must be an object.',
+    }]);
+  });
+
   it('rejects budget changes that omit either signer', () => {
     const res = verifyProofOfSpendInvariants([
       {

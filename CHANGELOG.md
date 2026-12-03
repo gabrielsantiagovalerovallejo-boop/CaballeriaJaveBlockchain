@@ -53,6 +53,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reject array values as malformed Proof of Spend events in the standalone invariant verifier instead of silently ignoring them.
+
 - Escape pipes, backslashes and line breaks in Proof of Spend Markdown report table cells so user-provided identifiers cannot corrupt the audit tables.
 
 - Reject malformed Proof of Spend event entries with an indexed validation error instead of an uncaught report-builder TypeError; the bundle CLI now reports verification errors cleanly.

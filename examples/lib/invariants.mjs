@@ -36,7 +36,7 @@ export function verifyProofOfSpendInvariants(events) {
 
   for (let i = 0; i < events.length; i += 1) {
     const evt = events[i];
-    if (!evt || typeof evt !== 'object') {
+    if (!evt || typeof evt !== 'object' || Array.isArray(evt)) {
       fail(i, 0, 'invalid_event', 'Event entry must be an object.');
       continue;
     }
