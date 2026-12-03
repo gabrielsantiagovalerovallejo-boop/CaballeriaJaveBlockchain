@@ -8,6 +8,7 @@
 | [storage-and-ttl.md](storage-and-ttl.md) | Current | Storage layout of `budget-treasury` and the TTL policy |
 | [verification-spec.md](verification-spec.md) | Current | How anyone checks a record without an account |
 | [kyc-kyb.md](kyc-kyb.md) | Example | How to check donor and organisation verification through SEP-12 |
+| [kyc-testnet.md](kyc-testnet.md) | Example | How to approve, query and revoke demo verification on testnet |
 | [adr/](adr/) | Living | Architecture Decision Records |
 
 Guides and diagrams in English and Spanish are on the

@@ -44,4 +44,6 @@ approval for a Stellar address and subject kind. The SEP-12 example reads a prov
 by customer ID. Connecting the two requires an authorised verifier to link the customer to
 the correct Stellar address and attest the result through the registry.
 
+See the [testnet walkthrough](kyc-testnet.md) for the contract side of that demonstration.
+
 [SEP-12]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md
