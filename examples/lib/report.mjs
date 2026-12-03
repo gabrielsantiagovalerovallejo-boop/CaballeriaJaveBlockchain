@@ -1,5 +1,18 @@
 const SCALE = 10_000_000n;
 
+/**
+ * Draft chart of accounts registry defined in docs/proof-of-spend.md, section 8.
+ */
+export const CHART_REGISTRY = Object.freeze({
+  CO_PUC: 'Colombia, Plan Único de Cuentas',
+  CO_CGN: 'Colombia, public sector Catálogo General de Cuentas (reserved)',
+  PE_PCGE: 'Peru, Plan Contable General Empresarial',
+  MX_SAT: 'Mexico, código agrupador del SAT',
+  BR_SPED: 'Brazil, plano de contas referencial',
+  SV_NIIF: 'El Salvador, entity chart under IFRS for SMEs',
+  IFRS: 'Generic IFRS classification',
+});
+
 function toBigInt(value, fieldName) {
   if (typeof value === 'bigint') return value;
   if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
@@ -42,7 +55,14 @@ export function buildProofOfSpendReport(events) {
   const seenReceipts = new Map();
   const duplicateReceipts = [];
   const discrepancies = [];
+  const unknownChartsSet = new Set();
   const journal = [];
+
+  const checkChart = (chart) => {
+    if (chart && !Object.prototype.hasOwnProperty.call(CHART_REGISTRY, chart)) {
+      unknownChartsSet.add(chart);
+    }
+  };
 
   const getOrCreateLine = (evt) => {
     const key = lineKeyOf(evt);
@@ -93,6 +113,7 @@ export function buildProofOfSpendReport(events) {
   for (const evt of events) {
     switch (evt.type) {
       case 'budget_set': {
+        checkChart(evt.chart);
         const entry = getOrCreateLine(evt);
         entry.chart = evt.chart;
         entry.account = evt.account;
@@ -132,6 +153,7 @@ export function buildProofOfSpendReport(events) {
       }
 
       case 'expense_recorded': {
+        checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
         const entry = getOrCreateLine(evt);
         entry.paid += amount;
@@ -179,6 +201,7 @@ export function buildProofOfSpendReport(events) {
       }
 
       case 'payment_executed': {
+        checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
         const entry = getOrCreateLine(evt);
         entry.paid += amount;
@@ -280,5 +303,93 @@ export function buildProofOfSpendReport(events) {
     journal,
     duplicateReceipts,
     discrepancies,
+    unknownCharts: [...unknownChartsSet].sort(),
   };
+}
+
+function escapeCsvCell(value) {
+  const str = value === null || value === undefined ? '' : String(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * Exports the general ledger journal entries of a Proof of Spend report as RFC 4180 CSV.
+ */
+export function formatJournalCsv(report) {
+  const columns = [
+    'event',
+    'proposal_id',
+    'project',
+    'source',
+    'line',
+    'chart',
+    'debit',
+    'credit',
+    'amount',
+    'amountFormatted',
+    'currency',
+    'receipt_hash',
+    'proposer',
+    'approver',
+  ];
+  const header = columns.join(',');
+  const rows = (report.journal ?? []).map((entry) =>
+    columns.map((col) => escapeCsvCell(entry[col])).join(','),
+  );
+  return `${[header, ...rows].join('\n')}\n`;
+}
+
+/**
+ * Formats a Proof of Spend report as human-readable Markdown tables for audit reviews.
+ */
+export function formatReportMarkdown(report) {
+  const out = ['# Proof of Spend Report', ''];
+
+  out.push('## Budget execution by line', '');
+  if (!report.lines || report.lines.length === 0) {
+    out.push('_No budget lines recorded._', '');
+  } else {
+    out.push(
+      '| Project | Source | Line | Chart | Account | Currency | Budget | Paid | Remaining | Status |',
+      '|---|---|---|---|---|---|---:|---:|---:|---|',
+    );
+    for (const l of report.lines) {
+      const status = l.overBudget ? 'OVER BUDGET' : 'OK';
+      out.push(
+        `| ${l.project} | ${l.source} | ${l.line} | ${l.chart ?? '-'} | ${l.account ?? '-'} | ${l.currency ?? '-'} | ${l.budgetFormatted} | ${l.paidFormatted} | ${l.remainingFormatted} | ${status} |`,
+      );
+    }
+    out.push('');
+  }
+
+  out.push('## On-ledger funding sources', '');
+  if (!report.sources || report.sources.length === 0) {
+    out.push('_No on-ledger funding events recorded._', '');
+  } else {
+    out.push(
+      '| Project | Source | Funded | Paid on ledger | Remaining funds |',
+      '|---|---|---:|---:|---:|',
+    );
+    for (const s of report.sources) {
+      out.push(
+        `| ${s.project} | ${s.source} | ${s.fundedFormatted} | ${s.paidOnLedgerFormatted} | ${s.remainingFundsFormatted} |`,
+      );
+    }
+    out.push('');
+  }
+
+  out.push('## Audit checks', '');
+  out.push(`- Duplicate receipts: ${(report.duplicateReceipts ?? []).length}`);
+  out.push(`- Running-total discrepancies: ${(report.discrepancies ?? []).length}`);
+  out.push(
+    `- Unregistered charts: ${
+      (report.unknownCharts ?? []).length > 0 ? report.unknownCharts.join(', ') : 'none'
+    }`,
+  );
+  out.push('');
+
+  return out.join('\n');
 }

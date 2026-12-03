@@ -165,6 +165,7 @@ describe('buildProofOfSpendReport', () => {
       journal: [],
       duplicateReceipts: [],
       discrepancies: [],
+      unknownCharts: [],
     });
   });
 });
