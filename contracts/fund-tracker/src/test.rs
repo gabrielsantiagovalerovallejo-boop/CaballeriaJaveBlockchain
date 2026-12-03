@@ -77,11 +77,12 @@ fn test_reallocation_emits_a_new_historical_event() {
 
     env.ledger().set_timestamp(1_700_000_000);
     client.allocate(&admin, &project_id, &100_0000000);
+    assert_eq!(env.events().all().events().len(), 1);
+
     env.ledger().set_timestamp(1_700_000_100);
     client.allocate(&admin, &project_id, &250_0000000);
-
-    let events = env.events().all();
-    assert_eq!(events.events().len(), 2);
+    // env.events().all() captures the events emitted by the most recent invocation.
+    assert_eq!(env.events().all().events().len(), 1);
     assert_eq!(
         last_topics(&env),
         topics(vec![
