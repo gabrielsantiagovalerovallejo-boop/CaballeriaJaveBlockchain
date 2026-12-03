@@ -35,6 +35,10 @@ All notable changes to this project are documented here. The format follows
   (`examples/fixtures/sample-events.json`), and end-to-end CLI tests (`examples/test/cli.test.mjs`).
 - Markdown internal link checker (`scripts/check_docs_links.py`, `make check-docs`) with unit tests
   and CI integration.
+- Proof of Spend invariant verifier (`examples/lib/invariants.mjs`) and offline audit bundle CLI
+  (`examples/verify-bundle.mjs`) with unit and end-to-end tests.
+- Toolchain/CLI version sync checker (`scripts/check_toolchain_sync.py`, `make check-toolchain`)
+  wired into CI, plus Draft 2020-12 JSON Schemas under `docs/schemas/`.
 
 ### Fixed
 
