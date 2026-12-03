@@ -341,3 +341,59 @@ fn idempotent_reanchor_refreshes_persistent_expense_ttl() {
         "an idempotent retry must not replace the original anchor"
     );
 }
+
+#[test]
+#[should_panic(expected = "invalid_receipt_hash")]
+fn test_all_zero_receipt_hash_panics() {
+    let (env, client, admin) = setup();
+    let zero_hash = Bytes::from_array(&env, &[0u8; 32]);
+    client.anchor(
+        &admin,
+        &symbol_short!("zero_h"),
+        &symbol_short!("proj1"),
+        &10_0000000,
+        &zero_hash,
+    );
+}
+
+#[test]
+#[should_panic(expected = "expense_already_exists")]
+fn test_re_anchor_different_project_panics() {
+    let (env, client, admin) = setup();
+    let expense_id = symbol_short!("exp_proj");
+    let hash = make_hash(&env, 0x33);
+
+    client.anchor(
+        &admin,
+        &expense_id,
+        &symbol_short!("proj1"),
+        &50_0000000,
+        &hash,
+    );
+    client.anchor(
+        &admin,
+        &expense_id,
+        &symbol_short!("proj2"),
+        &50_0000000,
+        &hash,
+    );
+}
+
+#[test]
+fn idempotent_reanchor_refreshes_instance_ttl() {
+    use soroban_sdk::testutils::storage::Instance as _;
+
+    let (env, client, admin) = setup();
+    let expense_id = symbol_short!("inst_ttl");
+    let project_id = symbol_short!("proj1");
+    let hash = make_hash(&env, 0x55);
+    client.anchor(&admin, &expense_id, &project_id, &25_0000000, &hash);
+
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
+    client.anchor(&admin, &expense_id, &project_id, &25_0000000, &hash);
+
+    env.as_contract(&client.address, || {
+        assert!(env.storage().instance().get_ttl() >= truway_common::ttl::BUMP_THRESHOLD);
+    });
+}
