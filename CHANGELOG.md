@@ -49,7 +49,7 @@ All notable changes to this project are documented here. The format follows
 - Add a treasury regression test ensuring concurrently proposed expenses cannot reuse a supporting receipt.
 - Add a treasury regression test ensuring an expense and a payment cannot claim the same receipt.
 - Add a `fund-tracker` regression test ensuring each reallocation emits a new historical event and refreshes the stored ledger timestamp.
-- Add a `fund-tracker` regression test ensuring contract upgrades require administrator authorization.
+- Add regression tests ensuring `fund-tracker` and `expense-anchor` contract upgrades require administrator authorization.
 - Add a `kyc-registry` regression test ensuring reading a verification refreshes the persistent record TTL near its archival threshold.
 - Prevent `budget-treasury` proposal IDs from overflowing at `u64::MAX`; return `InvalidState` without changing the counter or storing a proposal.
 - Add a treasury regression test ensuring a funding-balance overflow rolls back the token transfer and preserves recorded funds.

@@ -4,7 +4,7 @@
 
 use crate::{ExpenseAnchor, ExpenseAnchorClient};
 use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _};
-use soroban_sdk::{symbol_short, vec, xdr, Address, Bytes, Env, IntoVal, Symbol, Val, Vec};
+use soroban_sdk::{symbol_short, vec, xdr, Address, Bytes, BytesN, Env, IntoVal, Symbol, Val, Vec};
 
 /// Topics of the last event emitted by the last invocation.
 fn last_topics(env: &Env) -> xdr::VecM<xdr::ScVal> {
@@ -266,4 +266,15 @@ fn test_short_receipt_hash_panics() {
         &100_0000000,
         &short_hash,
     );
+}
+
+
+#[test]
+fn upgrade_requires_admin_authentication() {
+    let (env, client, _admin) = setup();
+    let unauthorized_hash = BytesN::from_array(&env, &[7u8; 32]);
+
+    // A caller cannot replace the contract code without the configured admin's signature.
+    env.set_auths(&[]);
+    assert!(client.try_upgrade(&unauthorized_hash).is_err());
 }
