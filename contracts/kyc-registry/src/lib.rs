@@ -86,11 +86,16 @@ impl KycRegistryContract {
     /// Returns whether an address is the primary verifier or an active delegate.
     pub fn is_verifier(env: Env, address: Address) -> bool {
         primary_verifier(&env).is_ok_and(|primary| {
-            primary == address
-                || env
-                    .storage()
-                    .persistent()
-                    .has(&DataKey::DelegatedVerifier(address))
+            if primary == address {
+                return true;
+            }
+            let key = DataKey::DelegatedVerifier(address);
+            if env.storage().persistent().has(&key) {
+                ttl::extend_persistent(&env, &key);
+                true
+            } else {
+                false
+            }
         })
     }
 

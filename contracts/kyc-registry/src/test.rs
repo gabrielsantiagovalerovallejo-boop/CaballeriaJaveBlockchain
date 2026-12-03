@@ -425,3 +425,24 @@ fn delegate_status_update_refreshes_delegate_permission_ttl() {
     });
     assert!(client.is_verifier(&primary));
 }
+
+
+#[test]
+fn checking_delegate_permission_refreshes_ttl() {
+    use soroban_sdk::testutils::storage::Persistent as _;
+
+    let env = Env::default();
+    let (_, _, client) = setup(&env);
+    let delegate = Address::generate(&env);
+    client.grant_verifier(&delegate);
+
+    env.ledger().set_sequence_number(
+        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
+    );
+    assert!(client.is_verifier(&delegate));
+
+    env.as_contract(&client.address, || {
+        let key = DataKey::DelegatedVerifier(delegate);
+        assert!(env.storage().persistent().get_ttl(&key) >= ttl::BUMP_THRESHOLD);
+    });
+}
