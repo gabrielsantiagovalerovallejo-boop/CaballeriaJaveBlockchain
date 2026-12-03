@@ -52,3 +52,13 @@ Repeat both read-only queries. The donor now returns `false`, and the organisati
 returns `true` if its approval has not expired. The registry also returns `false` at the
 expiry ledger and afterwards. For the demo, retain the contract ID and the public testnet
 transaction hashes for the approval and revocation.
+
+## Demo checklist
+
+- Run `python -m examples.sep12_demo` and show `ACCEPTED` alongside one non-accepted result.
+- Run `python -m examples.sep12_demo --unavailable` and show the separate provider error.
+- Show that querying a new address returns `false`, then approve both demo profiles.
+- Confirm the donor and organisation queries return `true` for their respective roles.
+- Revoke the donor and confirm the organisation remains approved.
+- Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer.
+- Keep any real identity information and credentials out of the demo recording.
