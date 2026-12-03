@@ -43,6 +43,29 @@ class RegistryStatusTests(unittest.TestCase):
                 self.assertEqual(registry_status.main([REGISTRY, ACCOUNT, "donor"]), 1)
             self.assertIn("Install Stellar CLI 27", error.getvalue())
 
+    def test_supports_mainnet_and_details_mode_without_signing(self):
+        with patch.object(registry_status.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            code = registry_status.main(
+                [REGISTRY, ACCOUNT, "organization", "--network", "mainnet", "--details"]
+            )
+            self.assertEqual(code, 0)
+            run.assert_called_once_with([
+                "stellar", "contract", "invoke", "--id", REGISTRY, "--network", "mainnet",
+                "--source-account", ACCOUNT, "--send=no", "--",
+                "get_verification", "--subject", ACCOUNT, "--kind", "Kyb",
+            ], check=False)
+
+    def test_rejects_unknown_network(self):
+        with (
+            patch.object(registry_status.subprocess, "run") as run,
+            redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit) as raised,
+        ):
+            registry_status.main([REGISTRY, ACCOUNT, "donor", "--network", "futurenet"])
+        self.assertEqual(raised.exception.code, 2)
+        run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
