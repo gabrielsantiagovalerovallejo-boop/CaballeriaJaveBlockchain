@@ -870,3 +870,41 @@ fn governance_events_follow_the_standard() {
     let events = c.env.events().all().filter_by_contract(&addr);
     assert_shape(&events.events()[0], "proposal_rejected", &["rejected_by"]);
 }
+
+#[test]
+fn checked_spend_arithmetic_rejects_overflow_without_wrapping_the_budget() {
+    let c = setup();
+    pass(
+        &c,
+        &budget(
+            &c,
+            funder_a(&c.env),
+            symbol_short!("COP"),
+            i128::MAX,
+        ),
+    );
+
+    pass(
+        &c,
+        &expense(&c, funder_a(&c.env), i128::MAX, id(&c.env, 60)),
+    );
+    let line = c
+        .client
+        .line(&project(&c.env), &food(&c.env), &funder_a(&c.env))
+        .unwrap();
+    assert_eq!(line.budget, i128::MAX);
+    assert_eq!(line.paid, i128::MAX);
+
+    assert_eq!(
+        c.client.try_propose(
+            &c.coordinator,
+            &expense(&c, funder_a(&c.env), 1, id(&c.env, 61)),
+        ),
+        Err(Ok(Error::InvalidAmount))
+    );
+    let unchanged = c
+        .client
+        .line(&project(&c.env), &food(&c.env), &funder_a(&c.env))
+        .unwrap();
+    assert_eq!(unchanged.paid, i128::MAX);
+}
