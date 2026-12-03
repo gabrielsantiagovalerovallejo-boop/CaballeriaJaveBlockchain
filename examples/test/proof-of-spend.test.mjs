@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
@@ -11,8 +12,31 @@ import {
   hashBytes,
   loadDeployment,
   normalizeSha256Hex,
+  REPO_ROOT,
   verifyReceiptHash,
 } from '../lib/proof-of-spend.mjs';
+
+describe('list-events CLI argument validation', () => {
+  const script = resolve(REPO_ROOT, 'examples/list-events.mjs');
+
+  it('rejects partially numeric limits instead of silently truncating them', () => {
+    const result = spawnSync(process.execPath, [script, '--limit', '10items'], {
+      encoding: 'utf8',
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /--limit must be a positive integer/);
+  });
+
+  it('rejects zero and negative ledger values', () => {
+    for (const value of ['0', '-5']) {
+      const result = spawnSync(process.execPath, [script, '--start-ledger', value], {
+        encoding: 'utf8',
+      });
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /--start-ledger must be a positive integer/);
+    }
+  });
+});
 
 describe('loadDeployment', () => {
   it('loads the recorded testnet budget-treasury deployment', () => {
