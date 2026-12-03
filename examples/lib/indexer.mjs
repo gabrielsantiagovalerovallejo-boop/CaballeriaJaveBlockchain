@@ -76,9 +76,8 @@ function loadOutputSeenIds(outputPath) {
   }
 
   if (trailing !== '') {
-    let parsed;
     try {
-      parsed = JSON.parse(trailing);
+      JSON.parse(trailing);
     } catch {
       // An incomplete final JSON fragment is safe to discard; complete records
       // above remain untouched.
