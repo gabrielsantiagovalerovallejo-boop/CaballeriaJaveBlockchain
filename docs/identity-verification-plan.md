@@ -29,3 +29,19 @@ a Soroban smart contract.
 
 Reference:
 https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md
+
+## Proposed architecture
+
+Separate identity verification into three components:
+
+- Off-chain verification: customer information,
+  authentication and SEP-12 interactions.
+- On-chain attestations: authorization, verification
+  validity, expiration and revocation.
+- Integration: typed interfaces and synchronization
+  between verification services and contracts.
+
+Evaluate the existing sbt-badge contract before
+introducing a dedicated identity registry.
+
+Record the final architectural decision in an ADR.
