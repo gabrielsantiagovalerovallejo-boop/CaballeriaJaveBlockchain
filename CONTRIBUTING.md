@@ -24,6 +24,8 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
    make check-storage    # verify contract DataKey variants match docs/storage-and-ttl.md
    make check-charts     # verify chart-of-accounts registry across spec/Schema/JS
    make check-kyc        # verify kyc-registry functions and events match docs
+   make check-ttl        # verify shared TTL constants across ttl.rs, docs and JS
+   make check-all        # run every repository verifier target above in one command
    ```
 
 ## Workflow
