@@ -71,6 +71,8 @@ jobs:
         run: python -B scripts/check_events_spec.py
       - name: Check contract DataKey stability against storage docs
         run: python -B scripts/check_storage_keys.py
+      - name: Check chart-of-accounts registry parity
+        run: python -B scripts/check_charts_spec.py
 
   examples:
     name: Node.js verification examples
