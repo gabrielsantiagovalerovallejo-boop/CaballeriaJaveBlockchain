@@ -20,6 +20,19 @@ All notable changes to this project are documented here. The format follows
 - `scripts/deploy.sh` and `scripts/generate-bindings.sh`, and the generated TypeScript client in
   `bindings/typescript/budget-treasury`.
 - CI checks that the WASM declares `event_schema` and that the bindings are up to date.
+- Zero-dependency Node.js read-only verification scripts and unit tests in `examples/`, plus root
+  `.env.example` for non-secret verification defaults.
+
+### Fixed
+
+- `scripts/deploy.sh`: pass metadata to Python through environment variables with a quoted heredoc,
+  validate distinct `--admin` addresses and `--wasm`/`--release` pairing before uploading, and
+  avoid retired-key collisions for deployments from the same commit.
+- `scripts/build.sh`: handle empty WASM output safely with `nullglob`.
+- `Makefile`: forward `DEPLOY_ARGS` in `make deploy`, require `NETWORK`, and avoid rebuilding when
+  deploying a release WASM.
+- `deployments/mainnet.json`, `deployments/README.md` and `SECURITY.md`: align manifest structure
+  and documentation with the deployed testnet state.
 
 ### Changed
 

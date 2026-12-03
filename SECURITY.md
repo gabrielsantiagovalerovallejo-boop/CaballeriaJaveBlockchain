@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-The project is pre-release: only `main` is supported, and no contract is deployed from this
-repository yet. Deployed instances, once they exist, are listed in
+The project is pre-release: only `main` is supported. `budget-treasury` runs on Stellar testnet
+(no mainnet deployment yet); active and retired instances are listed in
 [`deployments/`](deployments/).
 
 ## Reporting a vulnerability

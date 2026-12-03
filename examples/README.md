@@ -1,14 +1,53 @@
 # Examples
 
+## KYC / KYB verification (SEP-12 and `kyc-registry`)
+
 [`sep12_status.py`](sep12_status.py) reads a donor or organisation's verification status from an
-anchor using SEP-12. See the [KYC/KYB guide](../docs/kyc-kyb.md) for a test with fictional data.
+anchor using SEP-12, and [`registry_status.py`](registry_status.py) queries the deployed
+`kyc-registry` contract without a signer. See the [KYC/KYB guide](../docs/kyc-kyb.md) and
+[testnet walkthrough](../docs/kyc-testnet.md) for a test with fictional data.
 
-Read-only examples that show how anyone can check the record without an account. Planned, using
-the client in [`../bindings`](../bindings):
+## Proof of Spend read-only verification (`budget-treasury`)
 
-- read a budget line and what was spent against it, per funding source;
-- list the `expense_recorded` and `payment_executed` events of a project;
-- check a supporting document against its `receipt_hash`.
+Read-only scripts that show how anyone can check a `budget-treasury` record without an account or
+private key. Requires Node.js 20+ (no external packages needed).
 
-Until then, [`docs/verification-spec.md`](../docs/verification-spec.md) shows each step with the
-Stellar CLI and RPC.
+By default the scripts read the contract ID and RPC URL from
+[`../deployments/testnet.json`](../deployments/testnet.json). Override them with environment
+variables (`STELLAR_NETWORK`, `STELLAR_RPC_URL`, `BUDGET_TREASURY_CONTRACT_ID`; see
+[`../.env.example`](../.env.example)).
+
+### Verify a supporting document (`receipt_hash`)
+
+Compute the SHA-256 hash of a local document and print the Stellar CLI command to confirm single
+use on chain:
+
+```bash
+node examples/verify-receipt.mjs path/to/invoice.pdf
+```
+
+Compare a local document directly against a `receipt_hash` from an event:
+
+```bash
+node examples/verify-receipt.mjs path/to/invoice.pdf --expected <64-char-sha256>
+```
+
+### List Proof of Spend events
+
+Query `expense_recorded`, `payment_executed`, `budget_set` or `project_funded` events from Soroban
+RPC:
+
+```bash
+node examples/list-events.mjs --event expense_recorded --limit 10
+node examples/list-events.mjs --event payment_executed --start-ledger <LEDGER>
+```
+
+### Run the tests
+
+```bash
+npm --prefix examples test
+```
+
+For full contract reads via the generated TypeScript client see [`../bindings`](../bindings), and
+for manual CLI/RPC verification steps see
+[`../docs/verification-spec.md`](../docs/verification-spec.md).
