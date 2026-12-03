@@ -198,3 +198,21 @@ fn test_removed_verifier_cannot_change_an_existing_approval() {
     );
     assert!(client.is_verifier(&primary));
 }
+
+#[test]
+fn shared_client_reads_registry_approvals() {
+    let env = Env::default();
+    let (verifier, _, client) = setup(&env);
+    let organization = Address::generate(&env);
+    let shared = truway_common::kyc::KycRegistryClient::new(&env, &client.address);
+
+    assert!(!shared.is_verified(&organization, &SubjectKind::Kyb));
+    client.set_status(
+        &verifier,
+        &organization,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    assert!(shared.is_verified(&organization, &SubjectKind::Kyb));
+}
