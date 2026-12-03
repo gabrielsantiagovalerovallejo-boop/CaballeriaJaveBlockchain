@@ -289,7 +289,10 @@ export function decodeSorobanEvent(rpcEvent) {
   }
 
   const eventType = topics[0] ?? null;
+  // The RPC envelope and indexed topics are authoritative. Payload map keys must
+  // not be able to spoof the event type, ledger, transaction, contract or topic IDs.
   const decoded = {
+    ...data,
     type: eventType,
     ledger: rpcEvent.ledger ?? null,
     txHash: rpcEvent.txHash ?? null,
@@ -316,8 +319,6 @@ export function decodeSorobanEvent(rpcEvent) {
   } else if (topics.length > 1) {
     decoded.topics = topics.slice(1);
   }
-
-  Object.assign(decoded, data);
 
   return decoded;
 }

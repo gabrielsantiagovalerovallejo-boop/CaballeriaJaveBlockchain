@@ -155,6 +155,29 @@ describe('Soroban XDR ScVal decoder', () => {
     assert.deepEqual(report.discrepancies, []);
   });
 
+  it('does not let event payload keys overwrite RPC envelope or indexed topics', () => {
+    const projectHex = '11'.repeat(32);
+    const decoded = decodeSorobanEvent({
+      ledger: 1000,
+      txHash: 'tx-real',
+      contractId: 'C' + 'A'.repeat(55),
+      topic: [encodeScValSymbol('budget_set'), xdrBytes(projectHex).toString('base64')],
+      value: xdrMap([
+        ['type', xdrSymbol('proposal_rejected')],
+        ['ledger', xdrU64(9999)],
+        ['txHash', xdrSymbol('tx-spoofed')],
+        ['contractId', xdrSymbol('C-spoofed')],
+        ['project', xdrSymbol('project-spoofed')],
+      ]).toString('base64'),
+    });
+
+    assert.equal(decoded.type, 'budget_set');
+    assert.equal(decoded.ledger, 1000);
+    assert.equal(decoded.txHash, 'tx-real');
+    assert.equal(decoded.contractId, 'C' + 'A'.repeat(55));
+    assert.equal(decoded.project, projectHex);
+  });
+
   it('rejects non-canonical base64 and trailing XDR bytes', () => {
     assert.throws(() => decodeScValBase64('AAAA!'), /canonical base64/);
     const withTrailing = Buffer.concat([xdrI32(2), Buffer.from([0, 0, 0, 0])]).toString('base64');
