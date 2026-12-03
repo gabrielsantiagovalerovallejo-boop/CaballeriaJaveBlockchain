@@ -47,6 +47,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Make Proof of Spend composite project/source/line keys collision-safe in the invariant verifier and report builder; add regression cases for delimiter-containing identifiers.
+
 - Reject `budget_set` events missing either proposer or approver in the Proof of Spend invariant verifier; add regression coverage.
 
 - Proof of Spend read-only event queries: validate positive integer lookback windows and latest-ledger

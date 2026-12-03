@@ -9,11 +9,11 @@ function toBigInt(value) {
 }
 
 function lineKey(evt) {
-  return `${evt.project}:${evt.source}:${evt.line}`;
+  return JSON.stringify([evt.project, evt.source, evt.line]);
 }
 
 function fundKey(evt) {
-  return `${evt.project}:${evt.source}`;
+  return JSON.stringify([evt.project, evt.source]);
 }
 
 /**

@@ -117,6 +117,23 @@ describe('buildProofOfSpendReport', () => {
     assert.deepEqual(report.discrepancies, []);
   });
 
+
+  it('keeps composite line and fund identifiers collision-safe', () => {
+    const report = buildProofOfSpendReport([
+      { type: 'budget_set', project: 'p:a', source: 'b', line: 'c', chart: 'IFRS', currency: 'COP', budget: '100' },
+      { type: 'expense_recorded', project: 'p:a', source: 'b', line: 'c', chart: 'IFRS', amount: '70', receipt_hash: 'aa'.repeat(32) },
+      { type: 'budget_set', project: 'p', source: 'a:b', line: 'c', chart: 'IFRS', currency: 'COP', budget: '100' },
+      { type: 'expense_recorded', project: 'p', source: 'a:b', line: 'c', chart: 'IFRS', amount: '70', receipt_hash: 'bb'.repeat(32) },
+      { type: 'project_funded', project: 'p:a', source: 'b', amount: '100' },
+      { type: 'payment_executed', project: 'p', source: 'a:b', line: 'c', chart: 'IFRS', amount: '50', receipt_hash: 'cc'.repeat(32) },
+    ]);
+
+    assert.equal(report.lines.length, 2);
+    assert.equal(report.lines.every((line) => line.overBudget === false), true);
+    assert.equal(report.sources.length, 2);
+    assert.equal(report.sources.find((source) => source.project === 'p' && source.source === 'a:b').remainingFunds, '0');
+  });
+
   it('detects duplicate receipts and running-total discrepancies', () => {
     const dupHash = 'cc'.repeat(32);
     const report = buildProofOfSpendReport([

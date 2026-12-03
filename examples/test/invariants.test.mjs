@@ -49,6 +49,46 @@ describe('verifyProofOfSpendInvariants', () => {
     assert.equal(res.violations.filter((v) => v.code === 'missing_signers').length, 2);
   });
 
+
+  it('keeps composite project, source and line identifiers collision-safe', () => {
+    const res = verifyProofOfSpendInvariants([
+      {
+        type: 'budget_set', project: 'p:a', source: 'b', line: 'c',
+        chart: 'CO_PUC', currency: 'COP', budget: '100',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', project: 'p:a', source: 'b', line: 'c',
+        chart: 'CO_PUC', amount: '70', receipt_hash: HASH_A,
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'budget_set', project: 'p', source: 'a:b', line: 'c',
+        chart: 'CO_PUC', currency: 'COP', budget: '100',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', project: 'p', source: 'a:b', line: 'c',
+        chart: 'CO_PUC', amount: '70', receipt_hash: HASH_B,
+        proposer: 'G1', approver: 'G2',
+      },
+      { type: 'project_funded', project: 'p:a', source: 'b', amount: '100' },
+      {
+        type: 'budget_set', project: 'p', source: 'a:b', line: 'payment',
+        chart: 'CO_PUC', currency: 'USDC', budget: '100',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'payment_executed', project: 'p', source: 'a:b', line: 'payment',
+        chart: 'CO_PUC', amount: '50', receipt_hash: 'cc'.repeat(32),
+        proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    assert.equal(res.ok, false);
+    assert.deepEqual(res.violations.map((v) => v.code), ['insufficient_funds']);
+  });
+
   it('catches self-approval, zero receipts, duplicate receipts and chart mismatches', () => {
     const res = verifyProofOfSpendInvariants([
       {

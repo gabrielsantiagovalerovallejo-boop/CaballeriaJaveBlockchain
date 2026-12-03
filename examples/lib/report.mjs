@@ -33,11 +33,11 @@ export function formatFixed7(value) {
 }
 
 function lineKeyOf(evt) {
-  return `${evt.project}:${evt.source}:${evt.line}`;
+  return JSON.stringify([evt.project, evt.source, evt.line]);
 }
 
 function fundKeyOf(evt) {
-  return `${evt.project}:${evt.source}`;
+  return JSON.stringify([evt.project, evt.source]);
 }
 
 /**
