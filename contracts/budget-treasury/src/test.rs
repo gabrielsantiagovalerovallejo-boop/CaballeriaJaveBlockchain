@@ -679,6 +679,15 @@ fn only_an_admin_approves_membership_and_code_changes() {
         c.client.try_approve(&checker, &upgrade),
         Err(Ok(Error::Unauthorized))
     );
+    // Approvers cannot veto sensitive governance actions either.
+    assert_eq!(
+        c.client.try_reject(&checker, &upgrade),
+        Err(Ok(Error::Unauthorized))
+    );
+    assert_eq!(
+        c.client.proposal(&upgrade).unwrap().status,
+        ProposalStatus::Pending
+    );
 }
 
 #[test]
