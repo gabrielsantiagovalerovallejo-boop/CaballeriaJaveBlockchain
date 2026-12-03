@@ -618,6 +618,39 @@ fn roles_are_enforced() {
     );
 }
 
+
+#[test]
+fn operator_cannot_reject_another_members_proposal_but_can_withdraw_their_own() {
+    let c = setup();
+    cop_lines(&c);
+    let operator = Address::generate(&c.env);
+    add(&c, &operator, Role::Operator);
+
+    let admin_proposal = c.client.propose(
+        &c.coordinator,
+        &expense(&c, funder_a(&c.env), 1, id(&c.env, 91)),
+    );
+    assert_eq!(
+        c.client.try_reject(&operator, &admin_proposal),
+        Err(Ok(Error::Unauthorized))
+    );
+    assert_eq!(
+        c.client.proposal(&admin_proposal).unwrap().status,
+        ProposalStatus::Pending
+    );
+
+    // An operator may still withdraw a proposal they created themselves.
+    let own_proposal = c.client.propose(
+        &operator,
+        &expense(&c, funder_a(&c.env), 1, id(&c.env, 92)),
+    );
+    c.client.reject(&operator, &own_proposal);
+    assert_eq!(
+        c.client.proposal(&own_proposal).unwrap().status,
+        ProposalStatus::Rejected
+    );
+}
+
 #[test]
 fn only_an_admin_approves_membership_and_code_changes() {
     let c = setup();
