@@ -157,7 +157,8 @@ describe('Soroban XDR ScVal decoder', () => {
 
   it('rejects non-canonical base64 and trailing XDR bytes', () => {
     assert.throws(() => decodeScValBase64('AAAA!'), /canonical base64/);
-    assert.throws(() => decodeScValBase64(`${xdrI32(2).toString('base64')}AAAA`), /trailing XDR data/);
+    const withTrailing = Buffer.concat([xdrI32(2), Buffer.from([0, 0, 0, 0])]).toString('base64');
+    assert.throws(() => decodeScValBase64(withTrailing), /trailing XDR data/);
   });
 
   it('rejects non-canonical booleans and non-zero XDR padding', () => {
