@@ -28,6 +28,20 @@ Keys are the variants of `DataKey` in
 | `Funds(FundKey)` | persistent | `i128` | One entry per project and funding source |
 | `Receipt(hash)` | persistent | Proposal id that used the document | Enforces single use of each supporting document |
 
+## Layout of `kyc-registry`
+
+Keys are the variants of `DataKey` in
+[`contracts/kyc-registry/src/lib.rs`](../contracts/kyc-registry/src/lib.rs).
+
+| Key | Storage | Value | Why there |
+|---|---|---|---|
+| `Verifier` | instance | Primary verifier `Address` | Read on every authorization check |
+| `DelegatedVerifier(address)` | persistent | `bool` (`true` while active) | One entry per delegate, avoiding unbounded instance growth |
+| `Record(subject, kind)` | persistent | `VerificationRecord { status, expires_at_ledger }` | Independent `Kyc` (donor) and `Kyb` (organisation) records per address |
+
+Note: unlike `budget-treasury`, `kyc-registry::get_verification` extends the persistent TTL of an
+existing `Record` entry when read so active verification checks keep live records from archiving.
+
 ## Entries that are not written again
 
 Persistent entries that nobody writes for 120 days are archived, not deleted. Since protocol 23
