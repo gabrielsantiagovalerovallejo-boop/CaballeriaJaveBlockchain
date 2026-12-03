@@ -67,6 +67,7 @@ All notable changes to this project are documented here. The format follows
 - Prevent `budget-treasury` proposal IDs from overflowing at `u64::MAX`; return `InvalidState` without changing the counter or storing a proposal.
 - Add a treasury regression test ensuring a funding-balance overflow rolls back the token transfer and preserves recorded funds.
 - Verify pending treasury expenses are revalidated after a budget reduction, without consuming their receipt or changing paid totals.
+- Verify pending treasury payments are revalidated after a budget reduction without transferring tokens, consuming receipts or changing source balances.
 - Reject malformed CLI integers and malformed event payload shapes; run the Node.js example suite in CI.
 
 - `scripts/deploy.sh`: pass metadata to Python through environment variables with a quoted heredoc,

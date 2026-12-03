@@ -1183,3 +1183,43 @@ fn pending_expense_is_revalidated_against_reduced_budget() {
         0
     );
 }
+
+#[test]
+fn pending_payment_is_revalidated_against_reduced_budget() {
+    let c = setup();
+    usdc_line(&c);
+
+    let receipt = id(&c.env, 93);
+    let pending = c.client.propose(
+        &c.coordinator,
+        &pay(&c, funder_a(&c.env), 800_0000000, receipt.clone()),
+    );
+
+    // A separately approved budget change makes the pending payment invalid.
+    pass(
+        &c,
+        &budget(&c, funder_a(&c.env), symbol_short!("USDC"), 500_0000000),
+    );
+
+    let supplier_balance = c.token.balance(&c.supplier);
+    let treasury_balance = c.token.balance(&c.client.address);
+    let source_funds = c.client.funds(&project(&c.env), &funder_a(&c.env));
+
+    assert_eq!(
+        c.client.try_approve(&c.approver, &pending),
+        Err(Ok(Error::BudgetExceeded))
+    );
+    assert_eq!(
+        c.client.proposal(&pending).unwrap().status,
+        ProposalStatus::Pending,
+        "failed revalidation must leave the proposal pending"
+    );
+    assert_eq!(c.client.receipt_use(&receipt), None);
+    assert_eq!(c.token.balance(&c.supplier), supplier_balance);
+    assert_eq!(c.token.balance(&c.client.address), treasury_balance);
+    assert_eq!(
+        c.client.funds(&project(&c.env), &funder_a(&c.env)),
+        source_funds
+    );
+}
+
