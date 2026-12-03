@@ -196,9 +196,8 @@ fn allocation_reads_refresh_persistent_and_instance_lifetime() {
     let (env, client, admin) = setup();
     let project_id = symbol_short!("read_ttl");
     client.allocate(&admin, &project_id, &25_0000000);
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
 
     assert!(client.get_allocation(&project_id).is_some());
     env.as_contract(&client.address, || {

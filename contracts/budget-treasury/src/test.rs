@@ -618,7 +618,6 @@ fn roles_are_enforced() {
     );
 }
 
-
 #[test]
 fn operator_cannot_reject_another_members_proposal_but_can_withdraw_their_own() {
     let c = setup();
@@ -640,10 +639,9 @@ fn operator_cannot_reject_another_members_proposal_but_can_withdraw_their_own() 
     );
 
     // An operator may still withdraw a proposal they created themselves.
-    let own_proposal = c.client.propose(
-        &operator,
-        &expense(&c, funder_a(&c.env), 1, id(&c.env, 92)),
-    );
+    let own_proposal = c
+        .client
+        .propose(&operator, &expense(&c, funder_a(&c.env), 1, id(&c.env, 92)));
     c.client.reject(&operator, &own_proposal);
     assert_eq!(
         c.client.proposal(&own_proposal).unwrap().status,
@@ -1076,12 +1074,7 @@ fn checked_spend_arithmetic_rejects_overflow_without_wrapping_the_budget() {
     let c = setup();
     pass(
         &c,
-        &budget(
-            &c,
-            funder_a(&c.env),
-            symbol_short!("COP"),
-            i128::MAX,
-        ),
+        &budget(&c, funder_a(&c.env), symbol_short!("COP"), i128::MAX),
     );
 
     pass(
@@ -1117,28 +1110,27 @@ fn funding_overflow_does_not_transfer_tokens_or_change_recorded_funds() {
         source: funder_a(&c.env),
     };
     c.env.as_contract(&c.client.address, || {
-        c.env.storage().persistent().set(
-            &crate::storage::DataKey::Funds(key.clone()),
-            &i128::MAX,
-        );
+        c.env
+            .storage()
+            .persistent()
+            .set(&crate::storage::DataKey::Funds(key.clone()), &i128::MAX);
     });
 
     let funder_balance = c.token.balance(&c.funder);
     let treasury_balance = c.token.balance(&c.client.address);
 
     assert_eq!(
-        c.client.try_fund(
-            &c.funder,
-            &project(&c.env),
-            &funder_a(&c.env),
-            &1,
-        ),
+        c.client
+            .try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1,),
         Err(Ok(Error::InvalidAmount))
     );
 
     assert_eq!(c.token.balance(&c.funder), funder_balance);
     assert_eq!(c.token.balance(&c.client.address), treasury_balance);
-    assert_eq!(c.client.funds(&project(&c.env), &funder_a(&c.env)), i128::MAX);
+    assert_eq!(
+        c.client.funds(&project(&c.env), &funder_a(&c.env)),
+        i128::MAX
+    );
 }
 
 #[test]
@@ -1218,4 +1210,3 @@ fn pending_payment_is_revalidated_against_reduced_budget() {
         source_funds
     );
 }
-

@@ -282,7 +282,6 @@ fn test_short_receipt_hash_panics() {
     );
 }
 
-
 #[test]
 fn upgrade_requires_admin_authentication() {
     let (env, client, _admin) = setup();
@@ -306,9 +305,8 @@ fn reading_expense_refreshes_persistent_and_instance_lifetime() {
         &75_0000000,
         &make_hash(&env, 0x41),
     );
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
 
     assert!(client.get_expense(&expense_id).is_some());
     env.as_contract(&client.address, || {
@@ -329,9 +327,8 @@ fn idempotent_reanchor_refreshes_persistent_expense_ttl() {
     env.ledger().set_timestamp(1_700_000_000);
     client.anchor(&admin, &expense_id, &project_id, &75_0000000, &hash);
 
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
     client.anchor(&admin, &expense_id, &project_id, &75_0000000, &hash);
 
     env.as_contract(&client.address, || {

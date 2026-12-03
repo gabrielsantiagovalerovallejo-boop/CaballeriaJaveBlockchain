@@ -363,9 +363,8 @@ fn reading_verification_refreshes_persistent_record_ttl() {
     );
 
     // Move close to the record's archival threshold, then perform the read.
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
     let record = client.get_verification(&donor, &SubjectKind::Kyc);
     assert_eq!(record.status, VerificationStatus::Approved);
 
@@ -375,7 +374,6 @@ fn reading_verification_refreshes_persistent_record_ttl() {
     });
 }
 
-
 #[test]
 fn missing_verification_read_refreshes_instance_without_creating_record() {
     use soroban_sdk::testutils::storage::Instance as _;
@@ -384,9 +382,8 @@ fn missing_verification_read_refreshes_instance_without_creating_record() {
     let (_, _, client) = setup(&env);
     let subject = Address::generate(&env);
 
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
     let record = client.get_verification(&subject, &SubjectKind::Kyc);
     assert_eq!(record.status, VerificationStatus::Unverified);
     assert_eq!(record.expires_at_ledger, 0);
@@ -397,7 +394,6 @@ fn missing_verification_read_refreshes_instance_without_creating_record() {
         assert!(env.storage().instance().get_ttl() >= ttl::BUMP_THRESHOLD);
     });
 }
-
 
 #[test]
 fn verification_writes_extend_record_and_instance_lifetime() {
@@ -432,9 +428,8 @@ fn delegate_status_update_refreshes_delegate_permission_ttl() {
     client.grant_verifier(&delegate);
 
     // Exercise the delegated permission close to its archival threshold.
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
     client.set_status(
         &delegate,
         &subject,
@@ -450,7 +445,6 @@ fn delegate_status_update_refreshes_delegate_permission_ttl() {
     assert!(client.is_verifier(&primary));
 }
 
-
 #[test]
 fn checking_delegate_permission_refreshes_ttl() {
     use soroban_sdk::testutils::storage::Persistent as _;
@@ -460,9 +454,8 @@ fn checking_delegate_permission_refreshes_ttl() {
     let delegate = Address::generate(&env);
     client.grant_verifier(&delegate);
 
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
     assert!(client.is_verifier(&delegate));
 
     env.as_contract(&client.address, || {
@@ -470,7 +463,6 @@ fn checking_delegate_permission_refreshes_ttl() {
         assert!(env.storage().persistent().get_ttl(&key) >= ttl::BUMP_THRESHOLD);
     });
 }
-
 
 #[test]
 fn verification_reads_refresh_instance_ttl() {
@@ -487,9 +479,8 @@ fn verification_reads_refresh_instance_ttl() {
         &u32::MAX,
     );
 
-    env.ledger().set_sequence_number(
-        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
-    );
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
     assert!(client.is_verified(&subject, &SubjectKind::Kyc));
     env.as_contract(&client.address, || {
         assert!(env.storage().instance().get_ttl() >= ttl::BUMP_THRESHOLD);
