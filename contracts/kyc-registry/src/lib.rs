@@ -16,6 +16,7 @@ pub enum Error {
     NotInitialized = 2,
     InvalidExpiry = 3,
     UnauthorizedVerifier = 4,
+    CannotRevokePrimaryVerifier = 5,
 }
 
 #[contracttype]
@@ -61,10 +62,28 @@ impl KycRegistryContract {
 
     /// Authorizes another address to update verification records.
     pub fn grant_verifier(env: Env, delegate: Address) -> Result<(), Error> {
-        primary_verifier(&env)?.require_auth();
+        let primary = primary_verifier(&env)?;
+        primary.require_auth();
+        if delegate == primary {
+            return Ok(());
+        }
         let key = DataKey::DelegatedVerifier(delegate);
         env.storage().persistent().set(&key, &true);
         ttl::extend_persistent(&env, &key);
+        ttl::extend_instance(&env);
+        Ok(())
+    }
+
+    /// Removes a delegate's permission to make future updates.
+    pub fn revoke_verifier(env: Env, delegate: Address) -> Result<(), Error> {
+        let primary = primary_verifier(&env)?;
+        primary.require_auth();
+        if delegate == primary {
+            return Err(Error::CannotRevokePrimaryVerifier);
+        }
+        env.storage()
+            .persistent()
+            .remove(&DataKey::DelegatedVerifier(delegate));
         ttl::extend_instance(&env);
         Ok(())
     }

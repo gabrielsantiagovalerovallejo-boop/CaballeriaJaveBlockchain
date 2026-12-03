@@ -163,3 +163,39 @@ fn test_granted_verifier_can_set_status() {
     );
     assert!(client.is_verified(&donor, &SubjectKind::Kyc));
 }
+
+#[test]
+fn test_removed_verifier_cannot_change_an_existing_approval() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let delegate = Address::generate(&env);
+    let donor = Address::generate(&env);
+
+    client.grant_verifier(&delegate);
+    client.set_status(
+        &delegate,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    client.revoke_verifier(&delegate);
+
+    assert!(!client.is_verifier(&delegate));
+    assert!(client.is_verified(&donor, &SubjectKind::Kyc));
+    assert_eq!(
+        client.try_set_status(
+            &delegate,
+            &donor,
+            &SubjectKind::Kyc,
+            &VerificationStatus::Revoked,
+            &0,
+        ),
+        Err(Ok(Error::UnauthorizedVerifier)),
+    );
+    assert_eq!(
+        client.try_revoke_verifier(&primary),
+        Err(Ok(Error::CannotRevokePrimaryVerifier)),
+    );
+    assert!(client.is_verifier(&primary));
+}
