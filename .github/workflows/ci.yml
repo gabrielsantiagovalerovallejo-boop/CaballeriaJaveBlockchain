@@ -69,6 +69,8 @@ jobs:
         run: python -B scripts/check_error_codes.py
       - name: Check Proof of Spend event parity across Rust, Schema and JS
         run: python -B scripts/check_events_spec.py
+      - name: Check contract DataKey stability against storage docs
+        run: python -B scripts/check_storage_keys.py
 
   examples:
     name: Node.js verification examples
