@@ -345,3 +345,25 @@ fn verification_updates_index_the_subject_and_kind() {
         assert_eq!(body.topics, expected_topics);
     }
 }
+
+#[test]
+fn verification_writes_extend_record_and_instance_lifetime() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+
+    let env = Env::default();
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+
+    env.as_contract(&client.address, || {
+        let key = DataKey::Record(donor, SubjectKind::Kyc);
+        assert!(env.storage().persistent().get_ttl(&key) >= ttl::BUMP_THRESHOLD);
+        assert!(env.storage().instance().get_ttl() >= ttl::BUMP_THRESHOLD);
+    });
+}
