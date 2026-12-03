@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
+import { BUNDLE_MANIFEST_SCHEMA, createBundleManifest, verifyBundleManifest } from '../lib/seal.mjs';
+
+const sealScript = resolve(REPO_ROOT, 'examples/seal-bundle.mjs');
+
+describe('audit bundle sealer', () => {
+  it('seals an audit bundle deterministically and detects file tampering or extra files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-seal-'));
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      const eventsPath = join(dir, 'events.jsonl');
+      const manifestPath = join(dir, 'bundle-manifest.json');
+
+      writeFileSync(eventsPath, '{"type":"budget_set"}\n');
+      writeFileSync(join(receiptsDir, 'invoice-a.txt'), 'invoice-a-bytes');
+      writeFileSync(join(receiptsDir, 'invoice-b.txt'), 'invoice-b-bytes');
+
+      const m1 = createBundleManifest({ baseDir: dir, eventsPath, receiptsDir });
+      const m2 = createBundleManifest({ baseDir: dir, eventsPath, receiptsDir });
+      assert.equal(m1.schema, BUNDLE_MANIFEST_SCHEMA);
+      assert.equal(m1.bundleHash, m2.bundleHash);
+      assert.equal(m1.receipts.length, 2);
+
+      // Seal via CLI and verify exit 0
+      const sealRes = spawnSync(
+        process.execPath,
+        [sealScript, 'seal', eventsPath, '--receipts-dir', receiptsDir, '--out', manifestPath],
+        { encoding: 'utf8' },
+      );
+      assert.equal(sealRes.status, 0, sealRes.stderr);
+
+      const okRes = spawnSync(process.execPath, [sealScript, 'verify', manifestPath], {
+        encoding: 'utf8',
+      });
+      assert.equal(okRes.status, 0);
+      assert.equal(JSON.parse(okRes.stdout).ok, true);
+
+      // Tamper with a receipt and add an unsealed file -> verify returns exit 2
+      writeFileSync(join(receiptsDir, 'invoice-a.txt'), 'tampered');
+      writeFileSync(join(receiptsDir, 'extra.txt'), 'unsealed');
+
+      const bad = verifyBundleManifest(manifestPath);
+      assert.equal(bad.ok, false);
+      assert.ok(bad.errors.some((e) => e.includes('Modified receipt file')));
+      assert.ok(bad.errors.some((e) => e.includes('Unexpected unsealed file')));
+
+      const badCli = spawnSync(process.execPath, [sealScript, 'verify', manifestPath], {
+        encoding: 'utf8',
+      });
+      assert.equal(badCli.status, 2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
