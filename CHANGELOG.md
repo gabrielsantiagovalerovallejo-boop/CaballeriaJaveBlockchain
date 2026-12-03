@@ -25,6 +25,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Proof of Spend read-only event queries: validate positive integer lookback windows and latest-ledger
+  responses, reject missing fetch implementations and incomplete JSON-RPC result payloads.
+- Add regression coverage for invalid query inputs and malformed RPC responses; document the default
+  17,280-ledger lookback in the examples guide.
+
 - `scripts/deploy.sh`: pass metadata to Python through environment variables with a quoted heredoc,
   validate distinct `--admin` addresses and `--wasm`/`--release` pairing before uploading, and
   avoid retired-key collisions for deployments from the same commit.
