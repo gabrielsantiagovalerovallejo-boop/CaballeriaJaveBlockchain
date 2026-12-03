@@ -66,3 +66,11 @@ person is done off the ledger by the organisation.
 | Hash differs | The document is not the one that was approved |
 | No `event_schema` meta | The contract does not claim to follow Proof of Spend; its events must be ignored |
 | Entry archived | Restore it (simulation does it automatically) or read the event from an indexer |
+
+## Runnable scripts
+
+Zero-dependency Node.js scripts under [`examples/`](../examples/README.md) automate the steps above:
+
+- [`examples/verify-receipt.mjs`](../examples/verify-receipt.mjs): hash a local supporting document and check it against an expected `receipt_hash`.
+- [`examples/list-events.mjs`](../examples/list-events.mjs): query `expense_recorded`, `payment_executed`, `budget_set` or `project_funded` events from Soroban RPC.
+- [`examples/build-report.mjs`](../examples/build-report.mjs): rebuild budget execution totals, funder balances and general ledger entries as JSON, Markdown or CSV.
