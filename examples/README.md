@@ -35,7 +35,9 @@ node examples/verify-receipt.mjs path/to/invoice.pdf --expected <64-char-sha256>
 ### List Proof of Spend events
 
 Query `expense_recorded`, `payment_executed`, `budget_set` or `project_funded` events from Soroban
-RPC:
+RPC. If no starting ledger is supplied, the helper first reads the latest ledger and searches the
+previous 17,280 ledgers (about one day); pass `--start-ledger` to choose an explicit starting point.
+The read-only helper validates the lookback window and rejects incomplete RPC responses:
 
 ```bash
 node examples/list-events.mjs --event expense_recorded --limit 10
