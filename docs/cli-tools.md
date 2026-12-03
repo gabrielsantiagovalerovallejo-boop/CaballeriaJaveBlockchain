@@ -1,0 +1,78 @@
+# CLI Tools Reference
+
+This guide summarizes all read-only verification CLIs under [`examples/`](../examples/README.md)
+and repository integrity verifiers under `scripts/`. Every tool uses only standard library
+APIs (Node.js 20+ or Python 3.12+) with zero external dependencies and never requires a Stellar
+private key.
+
+## 1. Proof of Spend Node.js CLIs (`examples/`)
+
+All offline auditing CLIs accept JSON arrays (`[...]`), event bundles (`{ "events": [...] }`),
+or newline-delimited JSON (`.jsonl` written by `index-events.mjs`).
+
+| Tool | Purpose | Key flags | Exit codes |
+|---|---|---|---|
+| `examples/verify-receipt.mjs` | Hash a local document (SHA-256) and compare against an expected `receipt_hash` | `<file> [--expected <hex>]` | `0` match/hashed, `1` mismatch, `2` usage/IO error |
+| `examples/check-network.mjs` | Check Soroban RPC health, protocol version, and ledger retention window | `[--network testnet\|mainnet] [--rpc-url <url>]` | `0` healthy, `1` unhealthy, `2` error |
+| `examples/list-events.mjs` | Query Proof of Spend events from Soroban RPC with optional XDR decoding | `--event <name> [--start-ledger N] [--limit N] [--decode]` | `0` ok, `2` error |
+| `examples/index-events.mjs` | Resumable cursor-paginated JSONL indexer with atomic checkpointing | `--out <file.jsonl> [--checkpoint <file>] [--event <name>]` | `0` ok, `2` error |
+| `examples/query-events.mjs` | Filter event streams by type, project, source, line, currency, chart, signer, ledger, and BigInt amount | `<events> [--type ...] [--project ...] [--min-amount N] [--format json\|jsonl]` | `0` ok, `2` error |
+| `examples/redact-events.mjs` | Deterministically hash `project`, `line`, and `source` to 64-char SHA-256 hex for privacy-preserving sharing | `<events> [--salt <str>] [--mapping-out <map.json>] [--format json\|jsonl] [--out <file>]` | `0` ok, `2` error |
+| `examples/build-report.mjs` | Rebuild per-line budget execution, on-ledger source balances, and GL journal | `<events> [--format json\|markdown\|csv]` | `0` ok, `2` error |
+| `examples/trial-balance.mjs` | Aggregate journal entries into a double-entry trial balance per currency/chart/account | `<events> [--format json\|markdown] [--treasury-currency USDC]` | `0` balanced, `1` unbalanced, `2` error |
+| `examples/verify-bundle.mjs` | Verify section 6 invariants and match every expense/payment `receipt_hash` to files on disk | `<events> --receipts-dir <dir>` | `0` clean, `2` findings/error |
+| `examples/audit-governance.mjs` | Replay member changes, quorum, proposal lifecycles, and contract upgrades | `<events> [--admin <G...> ...]` | `0` clean, `1` findings, `2` error |
+| `examples/audit-report.mjs` | Produce a combined executive compliance report (budget utilization + invariants + governance) | `<events> [--admin <G...> ...] [--format json\|markdown]` | `0` pass, `1` findings, `2` error |
+| `examples/diff-events.mjs` | Compare two chronological snapshots and flag appended events or retroactive tampering | `<baseline> <current> [--format json\|markdown]` | `0` clean, `1` tampered, `2` error |
+| `examples/seal-bundle.mjs` | Seal an audit package with SHA-256 integrity digests and verify it offline | `seal <events> --receipts-dir <dir> --out <manifest.json>` / `verify <manifest.json>` | `0` valid, `1` tampered, `2` error |
+| `examples/bench-pipeline.mjs` | Generate deterministic synthetic datasets and benchmark the full offline audit pipeline | `[--projects N] [--lines N] [--expenses N] [--payments N] [--json]` | `0` pass, `1` fail, `2` error |
+
+## 2. KYC / KYB Python CLIs (`examples/`)
+
+| Tool | Purpose | Documentation |
+|---|---|---|
+| `examples/sep12_status.py` | Query donor or organization verification status from a SEP-12 anchor | [kyc-kyb.md](kyc-kyb.md) |
+| `examples/registry_status.py` | Read-only query of `kyc-registry` (`is_verified` or `--details` for `get_verification`) | [kyc-testnet.md](kyc-testnet.md) |
+
+## 3. Repository CI & Spec Parity Verifiers (`scripts/`)
+
+Run all 11 verifiers together with `make check-all`, or individually via `Makefile`:
+
+| Make target | Script | What it enforces |
+|---|---|---|
+| `make check-manifests` | `scripts/validate_manifests.py` | StrKey CRC-16 addresses, 64-char hashes, and structure of `deployments/*.json` |
+| `make check-docs` | `scripts/check_docs_links.py` | All relative Markdown links across the repository resolve to real files |
+| `make check-toolchain` | `scripts/check_toolchain_sync.py` | Pinned Rust and Stellar CLI versions match across `rust-toolchain.toml`, CI, and docs |
+| `make check-schemas` | `scripts/check_schemas.py` | Draft 2020-12 JSON Schemas in [`docs/schemas/`](schemas/) and event fixtures stay valid |
+| `make check-errors` | `scripts/check_error_codes.py` | `budget-treasury` error codes match across Rust, TypeScript bindings, and README |
+| `make check-events` | `scripts/check_events_spec.py` | `proof-of-spend/1` event names and fields match across Rust, JSON Schema, and JS |
+| `make check-storage` | `scripts/check_storage_keys.py` | `DataKey` variants in `budget-treasury` and `kyc-registry` match [storage-and-ttl.md](storage-and-ttl.md) |
+| `make check-charts` | `scripts/check_charts_spec.py` | Chart-of-accounts registry matches across [proof-of-spend.md](proof-of-spend.md), Schema, and JS |
+| `make check-kyc` | `scripts/check_kyc_spec.py` | `kyc-registry` public interface and events match documentation |
+| `make check-ttl` | `scripts/check_ttl_spec.py` | Shared TTL constants match across `packages/common/src/ttl.rs`, docs, and JS |
+| `make check-workspace` | `scripts/check_cargo_workspace.py` | Cargo workspace safety profile, `soroban-sdk` inheritance, `cdylib` targets, and contract READMEs |
+
+## 4. Composable End-to-End Audit Pipeline
+
+```bash
+# 1. Index decoded events from Soroban RPC with resumable checkpointing
+node examples/index-events.mjs --out events.jsonl --network testnet
+
+# 2. Slice a single project/currency for a donor review
+node examples/query-events.mjs events.jsonl \
+  --project soacha-community-kitchen --currency USDC --format jsonl > donor-slice.jsonl
+
+# 3. Optional: redact human-readable identifiers before publishing externally
+node examples/redact-events.mjs donor-slice.jsonl \
+  --salt "public-audit-2026:" --mapping-out private-map.json \
+  --format jsonl --out public-events.jsonl
+
+# 4. Run full compliance audit, double-entry trial balance, and tamper-evident seal
+node examples/audit-report.mjs public-events.jsonl --format markdown
+node examples/trial-balance.mjs public-events.jsonl --format markdown
+node examples/seal-bundle.mjs seal public-events.jsonl \
+  --receipts-dir receipts/ --out audit-package.json
+
+# 5. Later: compare a new snapshot against baseline to detect retroactive tampering
+node examples/diff-events.mjs events.jsonl events-next.jsonl --format markdown
+```
