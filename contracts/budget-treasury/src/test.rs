@@ -276,6 +276,31 @@ fn budget_cannot_drop_below_what_was_spent() {
     );
 }
 
+#[test]
+fn a_spent_line_cannot_change_currency() {
+    let c = setup();
+    cop_lines(&c);
+    pass(
+        &c,
+        &expense(&c, funder_a(&c.env), 10_0000000, id(&c.env, 62)),
+    );
+
+    assert_eq!(
+        c.client.try_propose(
+            &c.coordinator,
+            &budget(&c, funder_a(&c.env), symbol_short!("USD"), 700_000_0000000),
+        ),
+        Err(Ok(Error::CurrencyMismatch))
+    );
+
+    let line = c
+        .client
+        .line(&project(&c.env), &food(&c.env), &funder_a(&c.env))
+        .unwrap();
+    assert_eq!(line.currency, symbol_short!("COP"));
+    assert_eq!(line.paid, 10_0000000);
+}
+
 // ---- Expenses paid outside the ledger ----
 
 #[test]
