@@ -1,0 +1,131 @@
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+import { PROOF_OF_SPEND_EVENTS, fetchProofOfSpendEvents } from './proof-of-spend.mjs';
+import { decodeSorobanEvent } from './xdr.mjs';
+
+const MAX_SEEN_IDS = 10_000;
+
+/**
+ * Loads a persisted indexer checkpoint or returns a clean initial state.
+ */
+export function loadCheckpoint(checkpointPath) {
+  if (!checkpointPath || !existsSync(checkpointPath)) {
+    return { lastLedger: null, seenIds: [], updatedAt: null };
+  }
+  const raw = JSON.parse(readFileSync(checkpointPath, 'utf8'));
+  if (!raw || typeof raw !== 'object') {
+    throw new Error(`Invalid checkpoint JSON at "${checkpointPath}".`);
+  }
+  return {
+    lastLedger: Number.isInteger(raw.lastLedger) ? raw.lastLedger : null,
+    seenIds: Array.isArray(raw.seenIds) ? raw.seenIds.map(String) : [],
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
+  };
+}
+
+/**
+ * Atomically persists the indexer checkpoint to disk.
+ */
+export function saveCheckpoint(checkpointPath, checkpoint) {
+  mkdirSync(dirname(checkpointPath), { recursive: true });
+  const tmpPath = `${checkpointPath}.tmp`;
+  writeFileSync(tmpPath, `${JSON.stringify(checkpoint, null, 2)}\n`, 'utf8');
+  renameSync(tmpPath, checkpointPath);
+}
+
+/**
+ * Appends decoded event records as NDJSON/JSONL lines.
+ */
+export function appendJsonl(outputPath, records) {
+  if (records.length === 0) return;
+  mkdirSync(dirname(outputPath), { recursive: true });
+  const payload = `${records.map((r) => JSON.stringify(r)).join('\n')}\n`;
+  appendFileSync(outputPath, payload, 'utf8');
+}
+
+function eventFingerprint(rpcEvent, decoded) {
+  if (rpcEvent.id) return String(rpcEvent.id);
+  return `${decoded.ledger ?? 0}:${decoded.txHash ?? ''}:${decoded.type ?? ''}:${decoded.proposal_id ?? decoded.id ?? ''}`;
+}
+
+/**
+ * Resumable, idempotent read-only reference indexer for Proof of Spend events.
+ * Queries Soroban RPC across selected event types, decodes XDR payloads,
+ * deduplicates against the checkpoint, appends new records to JSONL, and updates the cursor.
+ */
+export async function syncProofOfSpendEvents({
+  rpcUrl,
+  contractId,
+  eventNames = PROOF_OF_SPEND_EVENTS,
+  checkpointPath,
+  outputPath,
+  startLedger,
+  limit = 100,
+  lookbackLedgers = 17_280,
+  fetchImpl = globalThis.fetch,
+}) {
+  const checkpoint = loadCheckpoint(checkpointPath);
+  const seen = new Set(checkpoint.seenIds);
+  const effectiveStart =
+    startLedger ?? (checkpoint.lastLedger !== null ? checkpoint.lastLedger + 1 : undefined);
+
+  const collected = [];
+  let maxLedger = checkpoint.lastLedger ?? 0;
+
+  for (const eventName of eventNames) {
+    const res = await fetchProofOfSpendEvents({
+      rpcUrl,
+      contractId,
+      startLedger: effectiveStart,
+      eventName,
+      limit,
+      lookbackLedgers,
+      fetchImpl,
+    });
+    if (Number.isInteger(res.latestLedger) && res.latestLedger > maxLedger) {
+      maxLedger = res.latestLedger;
+    }
+    for (const rawEvt of res.events) {
+      const decoded = decodeSorobanEvent(rawEvt);
+      const fp = eventFingerprint(rawEvt, decoded);
+      if (seen.has(fp)) continue;
+      seen.add(fp);
+      collected.push({
+        id: fp,
+        ...decoded,
+      });
+      if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
+        maxLedger = decoded.ledger;
+      }
+    }
+  }
+
+  collected.sort((a, b) => {
+    const ledgerDiff = (a.ledger ?? 0) - (b.ledger ?? 0);
+    if (ledgerDiff !== 0) return ledgerDiff;
+    return String(a.id).localeCompare(String(b.id));
+  });
+
+  if (outputPath) {
+    appendJsonl(outputPath, collected);
+  }
+
+  const boundedSeen = [...seen].slice(-MAX_SEEN_IDS);
+  const nextCheckpoint = {
+    lastLedger: maxLedger > 0 ? maxLedger : checkpoint.lastLedger,
+    seenIds: boundedSeen,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (checkpointPath) {
+    saveCheckpoint(checkpointPath, nextCheckpoint);
+  }
+
+  return {
+    indexedCount: collected.length,
+    totalSeen: boundedSeen.length,
+    lastLedger: nextCheckpoint.lastLedger,
+    events: collected,
+  };
+}
