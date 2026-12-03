@@ -26,9 +26,11 @@ build:
 bindings: build
 	./scripts/generate-bindings.sh
 
-# Usage: make deploy NETWORK=testnet
-deploy: build
-	./scripts/deploy.sh $(NETWORK)
+# Usage:
+#   make deploy NETWORK=testnet DEPLOY_ARGS="--source <id> --admin <G...> --admin <G...> --token <C...> --symbol USDC"
+deploy:
+	@test -n "$(NETWORK)" || (echo "Set NETWORK=testnet|mainnet" >&2; exit 1)
+	./scripts/deploy.sh $(NETWORK) $(DEPLOY_ARGS)
 
 clean:
 	cargo clean
