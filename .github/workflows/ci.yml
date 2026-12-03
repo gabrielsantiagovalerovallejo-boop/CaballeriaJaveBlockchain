@@ -77,6 +77,8 @@ jobs:
         run: python -B scripts/check_kyc_spec.py
       - name: Check shared TTL policy parity
         run: python -B scripts/check_ttl_spec.py
+      - name: Check Cargo workspace consistency
+        run: python -B scripts/check_cargo_workspace.py
 
   examples:
     name: Node.js verification examples
