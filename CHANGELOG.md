@@ -22,6 +22,15 @@ All notable changes to this project are documented here. The format follows
 - CI checks that the WASM declares `event_schema` and that the bindings are up to date.
 - Zero-dependency Node.js read-only verification scripts and unit tests in `examples/`, plus root
   `.env.example` for non-secret verification defaults.
+- Proof of Spend budget execution and general ledger report aggregator (`examples/lib/report.mjs`,
+  `examples/build-report.mjs`) with unit tests.
+- Deployment manifest validator (`scripts/validate_manifests.py`, `make check-manifests`) with
+  StrKey CRC-16 checks and unit tests, plus CI job running Python KYC tests, Node example tests
+  and manifest validation.
+- `--network` and `--details` (`get_verification`) flags in `examples/registry_status.py`.
+- ADR 0004 (`docs/adr/0004-kyc-kyb-verification-registry.md`), internal review of `kyc-registry`
+  (`audits/2026-12-03-kyc-registry-internal-review.md`), and `kyc-registry` coverage in `README.md`,
+  `docs/events.md`, `docs/storage-and-ttl.md` and `deployments/*.json`.
 
 ### Fixed
 
