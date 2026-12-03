@@ -15,7 +15,7 @@ function usage() {
 const args = process.argv.slice(2);
 
 function parsePositiveInteger(value, option) {
-  if (!/^\\d+$/.test(value)) {
+  if (!/^[0-9]+$/.test(value)) {
     throw new Error(`${option} must be a positive integer.`);
   }
   const parsed = Number(value);
