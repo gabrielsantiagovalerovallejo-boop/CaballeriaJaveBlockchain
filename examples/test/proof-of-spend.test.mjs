@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+
+import {
+  buildGetEventsRequest,
+  encodeScValSymbol,
+  fetchProofOfSpendEvents,
+  hashBytes,
+  loadDeployment,
+  normalizeSha256Hex,
+  verifyReceiptHash,
+} from '../lib/proof-of-spend.mjs';
+
+describe('loadDeployment', () => {
+  it('loads the recorded testnet budget-treasury deployment', () => {
+    const dep = loadDeployment('testnet', {});
+    assert.equal(dep.network, 'testnet');
+    assert.equal(dep.rpcUrl, 'https://soroban-testnet.stellar.org');
+    assert.equal(dep.eventSchema, 'proof-of-spend/1');
+    assert.match(dep.contractId, /^C[A-Z0-9]{55}$/);
+  });
+
+  it('loads the mainnet manifest with null placeholders before launch', () => {
+    const dep = loadDeployment('mainnet', {});
+    assert.equal(dep.network, 'mainnet');
+    assert.equal(dep.contractId, null);
+    assert.equal(dep.rpcUrl, null);
+  });
+
+  it('applies environment overrides when provided', () => {
+    const dep = loadDeployment('testnet', {
+      STELLAR_RPC_URL: 'https://rpc.example.org',
+      BUDGET_TREASURY_CONTRACT_ID: 'CEXAMPLECONTRACT',
+    });
+    assert.equal(dep.rpcUrl, 'https://rpc.example.org');
+    assert.equal(dep.contractId, 'CEXAMPLECONTRACT');
+  });
+
+  it('rejects unsupported network names', () => {
+    assert.throws(() => loadDeployment('futurenet', {}), /Unsupported network/);
+  });
+});
+
+describe('receipt hashing and verification', () => {
+  it('hashes bytes deterministically with SHA-256', () => {
+    // Standard FIPS 180-4 SHA-256 vector for "abc"
+    assert.equal(
+      hashBytes(Buffer.from('abc', 'utf8')),
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+  });
+
+  it('verifies matching and tampered supporting documents', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-pos-'));
+    try {
+      const invoice = join(dir, 'invoice.pdf');
+      writeFileSync(invoice, 'sample invoice payload');
+      const expected = hashBytes(Buffer.from('sample invoice payload', 'utf8'));
+
+      const ok = verifyReceiptHash(invoice, `0x${expected.toUpperCase()}`);
+      assert.equal(ok.match, true);
+      assert.equal(ok.actualHash, expected);
+
+      writeFileSync(invoice, 'tampered invoice payload');
+      const tampered = verifyReceiptHash(invoice, expected);
+      assert.equal(tampered.match, false);
+      assert.notEqual(tampered.actualHash, expected);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects malformed SHA-256 hex digests', () => {
+    assert.throws(() => normalizeSha256Hex('not-a-hash'), /64-character hex/);
+  });
+});
+
+describe('encodeScValSymbol', () => {
+  it('matches the documented XDR base64 topic for expense_recorded', () => {
+    // Documented in docs/verification-spec.md
+    assert.equal(encodeScValSymbol('expense_recorded'), 'AAAADwAAABBleHBlbnNlX3JlY29yZGVk');
+  });
+
+  it('zero-pads symbols whose length is not a multiple of 4 bytes', () => {
+    const raw = Buffer.from(encodeScValSymbol('budget_set'), 'base64');
+    assert.equal(raw.readInt32BE(0), 15);
+    assert.equal(raw.readUInt32BE(4), 10);
+    assert.equal(raw.length, 20); // 8 header + 10 bytes + 2 padding
+    assert.equal(raw.subarray(8, 18).toString('ascii'), 'budget_set');
+    assert.deepEqual([...raw.subarray(18)], [0, 0]);
+  });
+
+  it('rejects empty or non-ASCII symbol names', () => {
+    assert.throws(() => encodeScValSymbol(''), /Invalid Soroban symbol/);
+    assert.throws(() => encodeScValSymbol('bad-symbol'), /Invalid Soroban symbol/);
+  });
+});
+
+describe('getEvents RPC helpers', () => {
+  it('builds a valid JSON-RPC 2.0 getEvents request', () => {
+    const req = buildGetEventsRequest({
+      contractId: 'CTEST123',
+      startLedger: 5000,
+      eventName: 'expense_recorded',
+      limit: 10,
+    });
+    assert.equal(req.method, 'getEvents');
+    assert.equal(req.params.startLedger, 5000);
+    assert.deepEqual(req.params.filters[0], {
+      type: 'contract',
+      contractIds: ['CTEST123'],
+      topics: [['AAAADwAAABBleHBlbnNlX3JlY29yZGVk', '*']],
+    });
+    assert.deepEqual(req.params.pagination, { limit: 10 });
+  });
+
+  it('fetches latest ledger when startLedger is omitted and queries events', async () => {
+    const calls = [];
+    const mockFetch = async (_url, opts) => {
+      const body = JSON.parse(opts.body);
+      calls.push(body);
+      if (body.method === 'getLatestLedger') {
+        return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { sequence: 20_000 } }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 1,
+          result: { latestLedger: 20_000, events: [{ id: 'evt-1' }] },
+        }),
+      };
+    };
+
+    const res = await fetchProofOfSpendEvents({
+      rpcUrl: 'https://rpc.example.org',
+      contractId: 'CTEST123',
+      eventName: 'payment_executed',
+      lookbackLedgers: 1_000,
+      fetchImpl: mockFetch,
+    });
+
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].method, 'getLatestLedger');
+    assert.equal(calls[1].params.startLedger, 19_000);
+    assert.equal(res.events.length, 1);
+    assert.equal(res.latestLedger, 20_000);
+  });
+
+  it('surfaces JSON-RPC errors clearly', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        jsonrpc: '2.0',
+        id: 1,
+        error: { code: -32600, message: 'startLedger too old' },
+      }),
+    });
+
+    await assert.rejects(
+      () =>
+        fetchProofOfSpendEvents({
+          rpcUrl: 'https://rpc.example.org',
+          contractId: 'CTEST123',
+          startLedger: 1,
+          fetchImpl: mockFetch,
+        }),
+      /startLedger too old/,
+    );
+  });
+});
