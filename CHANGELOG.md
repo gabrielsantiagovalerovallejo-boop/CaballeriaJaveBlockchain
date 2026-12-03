@@ -59,6 +59,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Harden the Soroban XDR decoder against non-canonical Base64, trailing bytes, invalid boolean/optional discriminants, non-zero padding and duplicate map keys; safely define special object keys without prototype mutation.
+
 - Reject empty and unsupported event-filter lists in the Proof of Spend indexer before issuing RPC requests or updating its checkpoint.
 
 - Validate persisted indexer checkpoints strictly; malformed cursor state now fails explicitly instead of silently resetting and risking incomplete or duplicate indexing.

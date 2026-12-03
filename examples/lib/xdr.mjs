@@ -118,6 +118,11 @@ class XdrReader {
     const slice = this.buf.subarray(this.offset, this.offset + len);
     const pad = (4 - (len % 4)) % 4;
     this.ensure(len + pad);
+    for (let i = 0; i < pad; i += 1) {
+      if (this.buf[this.offset + len + i] !== 0) {
+        throw new Error(`Invalid XDR padding byte at offset ${this.offset + len + i}.`);
+      }
+    }
     this.offset += len + pad;
     return slice;
   }
@@ -146,8 +151,11 @@ function readAddress(reader) {
 function readScVal(reader) {
   const tag = reader.readI32();
   switch (tag) {
-    case SCV_BOOL:
-      return reader.readU32() !== 0;
+    case SCV_BOOL: {
+      const value = reader.readU32();
+      if (value !== 0 && value !== 1) throw new Error(`Invalid XDR bool value: ${value}.`);
+      return value === 1;
+    }
     case SCV_VOID:
       return null;
     case SCV_ERROR: {
@@ -190,6 +198,7 @@ function readScVal(reader) {
     case SCV_VEC: {
       const present = reader.readU32();
       if (present === 0) return [];
+      if (present !== 1) throw new Error(`Invalid XDR optional vector discriminant: ${present}.`);
       const count = reader.readU32();
       const items = [];
       for (let i = 0; i < count; i += 1) {
@@ -200,11 +209,24 @@ function readScVal(reader) {
     case SCV_MAP: {
       const present = reader.readU32();
       if (present === 0) return {};
+      if (present !== 1) throw new Error(`Invalid XDR optional map discriminant: ${present}.`);
       const count = reader.readU32();
       const obj = {};
       for (let i = 0; i < count; i += 1) {
-        const key = String(readScVal(reader));
-        obj[key] = readScVal(reader);
+        const key = readScVal(reader);
+        if (typeof key !== 'string') {
+          throw new Error(`Unsupported XDR map key type: ${typeof key}.`);
+        }
+        if (Object.hasOwn(obj, key)) {
+          throw new Error(`Duplicate XDR map key: "${key}".`);
+        }
+        const value = readScVal(reader);
+        Object.defineProperty(obj, key, {
+          value,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
       }
       return obj;
     }
@@ -222,9 +244,22 @@ export function decodeScValBase64(base64Xdr) {
   if (typeof base64Xdr !== 'string' || base64Xdr.trim() === '') {
     throw new Error('Expected a non-empty base64 XDR string.');
   }
+  if (
+    base64Xdr.length % 4 !== 0
+    || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64Xdr)
+  ) {
+    throw new Error('Expected canonical base64-encoded XDR.');
+  }
   const buf = Buffer.from(base64Xdr, 'base64');
+  if (buf.toString('base64') !== base64Xdr) {
+    throw new Error('Expected canonical base64-encoded XDR.');
+  }
   const reader = new XdrReader(buf);
-  return readScVal(reader);
+  const value = readScVal(reader);
+  if (reader.offset !== buf.length) {
+    throw new Error(`Unexpected trailing XDR data at offset ${reader.offset}.`);
+  }
+  return value;
 }
 
 /**

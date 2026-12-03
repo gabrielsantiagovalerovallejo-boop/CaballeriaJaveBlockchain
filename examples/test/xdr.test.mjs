@@ -155,6 +155,31 @@ describe('Soroban XDR ScVal decoder', () => {
     assert.deepEqual(report.discrepancies, []);
   });
 
+  it('rejects non-canonical base64 and trailing XDR bytes', () => {
+    assert.throws(() => decodeScValBase64('AAAA!'), /canonical base64/);
+    assert.throws(() => decodeScValBase64(`${xdrI32(2).toString('base64')}AAAA`), /trailing XDR data/);
+  });
+
+  it('rejects non-canonical booleans and non-zero XDR padding', () => {
+    assert.throws(
+      () => decodeScValBase64(Buffer.concat([xdrI32(0), xdrU32(2)]).toString('base64')),
+      /Invalid XDR bool value/,
+    );
+    const paddedBytes = Buffer.concat([xdrI32(13), xdrU32(1), Buffer.from([0xaa, 0x01, 0, 0])]);
+    assert.throws(() => decodeScValBase64(paddedBytes.toString('base64')), /Invalid XDR padding/);
+  });
+
+  it('rejects duplicate map keys and safely preserves prototype-like keys', () => {
+    const duplicate = xdrMap([['kind', xdrSymbol('one')], ['kind', xdrSymbol('two')]]);
+    assert.throws(() => decodeScValBase64(duplicate.toString('base64')), /Duplicate XDR map key/);
+    const special = xdrMap([['__proto__', xdrSymbol('safe')], ['constructor', xdrSymbol('also_safe')]]);
+    const decoded = decodeScValBase64(special.toString('base64'));
+    assert.equal(Object.getPrototypeOf(decoded), Object.prototype);
+    assert.equal(Object.hasOwn(decoded, '__proto__'), true);
+    assert.equal(decoded.__proto__, 'safe');
+    assert.equal(decoded.constructor, 'also_safe');
+  });
+
   it('rejects empty or truncated XDR inputs cleanly', () => {
     assert.throws(() => decodeScValBase64(''), /non-empty base64/);
     assert.throws(() => decodeScValBase64('AAAA'), /Unexpected end of XDR/);
