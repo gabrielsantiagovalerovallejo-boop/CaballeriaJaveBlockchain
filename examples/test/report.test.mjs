@@ -125,13 +125,14 @@ describe('buildProofOfSpendReport', () => {
       { type: 'budget_set', project: 'p', source: 'a:b', line: 'c', chart: 'IFRS', currency: 'COP', budget: '100' },
       { type: 'expense_recorded', project: 'p', source: 'a:b', line: 'c', chart: 'IFRS', amount: '70', receipt_hash: 'bb'.repeat(32) },
       { type: 'project_funded', project: 'p:a', source: 'b', amount: '100' },
-      { type: 'payment_executed', project: 'p', source: 'a:b', line: 'c', chart: 'IFRS', amount: '50', receipt_hash: 'cc'.repeat(32) },
+      { type: 'payment_executed', project: 'p', source: 'a:b', line: 'c', chart: 'IFRS', amount: '30', receipt_hash: 'cc'.repeat(32) },
     ]);
 
     assert.equal(report.lines.length, 2);
     assert.equal(report.lines.every((line) => line.overBudget === false), true);
     assert.equal(report.sources.length, 2);
-    assert.equal(report.sources.find((source) => source.project === 'p' && source.source === 'a:b').remainingFunds, '0');
+    assert.equal(report.sources.find((source) => source.project === 'p:a' && source.source === 'b').remainingFunds, '100');
+    assert.equal(report.sources.find((source) => source.project === 'p' && source.source === 'a:b').remainingFunds, '-30');
   });
 
   it('detects duplicate receipts and running-total discrepancies', () => {

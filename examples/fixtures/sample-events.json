@@ -10,7 +10,9 @@
       "chart": "CO_PUC",
       "account": "5135",
       "currency": "COP",
-      "budget": "7000000000000"
+      "budget": "7000000000000",
+      "proposer": "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH",
+      "approver": "GBHMELMAOGSIFEWVU7LMBZXEYWSRVHW63GHWD526IIRHTLKIYCEVSQER"
     },
     {
       "type": "budget_set",
@@ -21,7 +23,9 @@
       "chart": "CO_PUC",
       "account": "5135",
       "currency": "USDC",
-      "budget": "10000000000"
+      "budget": "10000000000",
+      "proposer": "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH",
+      "approver": "GBHMELMAOGSIFEWVU7LMBZXEYWSRVHW63GHWD526IIRHTLKIYCEVSQER"
     },
     {
       "type": "project_funded",
