@@ -29,6 +29,14 @@
       "deployed_at": null,
       "build_verified": false,
       "release": null
+    },
+    "kyc-registry": {
+      "contract_id": null,
+      "wasm_hash": null,
+      "source_commit": null,
+      "deployed_at": null,
+      "build_verified": false,
+      "release": null
     }
   },
   "retired": {}

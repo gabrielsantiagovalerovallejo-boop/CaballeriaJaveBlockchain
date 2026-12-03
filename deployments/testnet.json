@@ -45,6 +45,14 @@
         "expense_proposed_by_field_operator": "https://stellar.expert/explorer/testnet/tx/a9c264a338569e8e731545035f31f98827b55089a621c96f6ee7b3c39eb43481",
         "expense_recorded_by_second_member": "https://stellar.expert/explorer/testnet/tx/ce2e11245a3c05612a1e2aa4f28eefd1961e6e0464fe03da29d5bb07b8b66c06"
       }
+    },
+    "kyc-registry": {
+      "contract_id": null,
+      "wasm_hash": null,
+      "source_commit": null,
+      "deployed_at": null,
+      "build_verified": false,
+      "release": null
     }
   },
   "retired": {
