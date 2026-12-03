@@ -335,7 +335,7 @@ fn idempotent_reanchor_refreshes_persistent_expense_ttl() {
     client.anchor(&admin, &expense_id, &project_id, &75_0000000, &hash);
 
     env.as_contract(&client.address, || {
-        let key = crate::storage::DataKey::Expense(expense_id);
+        let key = crate::storage::DataKey::Expense(expense_id.clone());
         assert!(env.storage().persistent().get_ttl(&key) >= truway_common::ttl::BUMP_THRESHOLD);
     });
     assert_eq!(
