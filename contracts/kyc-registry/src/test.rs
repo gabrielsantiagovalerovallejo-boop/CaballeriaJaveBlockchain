@@ -347,6 +347,34 @@ fn verification_updates_index_the_subject_and_kind() {
 }
 
 #[test]
+fn reading_verification_refreshes_persistent_record_ttl() {
+    use soroban_sdk::testutils::storage::Persistent as _;
+
+    let env = Env::default();
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &u32::MAX,
+    );
+
+    // Move close to the record's archival threshold, then perform the read.
+    env.ledger().set_sequence_number(
+        truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1,
+    );
+    let record = client.get_verification(&donor, &SubjectKind::Kyc);
+    assert_eq!(record.status, VerificationStatus::Approved);
+
+    env.as_contract(&client.address, || {
+        let key = DataKey::Record(donor, SubjectKind::Kyc);
+        assert!(env.storage().persistent().get_ttl(&key) >= ttl::BUMP_THRESHOLD);
+    });
+}
+
+#[test]
 fn verification_writes_extend_record_and_instance_lifetime() {
     use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
 
