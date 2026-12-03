@@ -45,3 +45,17 @@ Evaluate the existing sbt-badge contract before
 introducing a dedicated identity registry.
 
 Record the final architectural decision in an ADR.
+
+## Security and privacy
+
+- Keep personally identifiable information off-chain.
+- Restrict attestations to authorized issuers.
+- Prevent unauthorized verification state changes.
+- Define explicit expiration and revocation policies.
+- Isolate customer records.
+- Minimize publicly accessible verification metadata.
+- Evaluate Soroban storage TTL independently of
+  verification expiration.
+
+An attestation represents a trusted issuer's claim,
+not independent proof of identity authenticity.
