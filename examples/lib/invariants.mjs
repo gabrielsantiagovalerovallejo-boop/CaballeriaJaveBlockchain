@@ -1,0 +1,182 @@
+const HEX_SHA256_RE = /^[0-9a-f]{64}$/;
+const ZERO_HASH = '0'.repeat(64);
+
+function toBigInt(value) {
+  if (typeof value === 'bigint') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+  if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) return BigInt(value.trim());
+  return null;
+}
+
+function lineKey(evt) {
+  return `${evt.project}:${evt.source}:${evt.line}`;
+}
+
+function fundKey(evt) {
+  return `${evt.project}:${evt.source}`;
+}
+
+/**
+ * Checks a chronological array of Proof of Spend events against the 8 invariants
+ * defined in docs/proof-of-spend.md, section 6.
+ */
+export function verifyProofOfSpendInvariants(events) {
+  if (!Array.isArray(events)) {
+    throw new Error('Expected an array of Proof of Spend events.');
+  }
+
+  const violations = [];
+  const lines = new Map();
+  const funds = new Map();
+  const usedReceipts = new Map();
+
+  const fail = (index, invariant, code, message) => {
+    violations.push({ index, invariant, code, message });
+  };
+
+  for (let i = 0; i < events.length; i += 1) {
+    const evt = events[i];
+    if (!evt || typeof evt !== 'object') {
+      fail(i, 0, 'invalid_event', 'Event entry must be an object.');
+      continue;
+    }
+
+    switch (evt.type) {
+      case 'budget_set': {
+        // Invariant 1: two distinct signers when proposer and approver are present
+        if (evt.proposer && evt.approver && evt.proposer === evt.approver) {
+          fail(i, 1, 'self_approval', 'budget_set proposer and approver must be distinct.');
+        }
+        // Invariant 8: amount/budget > 0
+        const budget = toBigInt(evt.budget);
+        if (budget === null || budget <= 0n) {
+          fail(i, 8, 'invalid_amount', 'budget_set budget must be greater than zero.');
+          break;
+        }
+        const key = lineKey(evt);
+        const existing = lines.get(key);
+        // Invariant 3: budget is never set below what was already paid
+        if (existing && budget < existing.paid) {
+          fail(
+            i,
+            3,
+            'budget_below_paid',
+            `Budget (${budget}) cannot be set below already paid amount (${existing.paid}) for ${key}.`,
+          );
+        }
+        if (existing && existing.paid > 0n && existing.currency && evt.currency && existing.currency !== evt.currency) {
+          fail(
+            i,
+            6,
+            'currency_changed_after_spend',
+            `Currency cannot change from ${existing.currency} to ${evt.currency} after spending on ${key}.`,
+          );
+        }
+        lines.set(key, {
+          chart: evt.chart,
+          currency: evt.currency,
+          budget,
+          paid: existing ? existing.paid : 0n,
+        });
+        break;
+      }
+
+      case 'project_funded': {
+        // Invariant 8: amount > 0
+        const amount = toBigInt(evt.amount);
+        if (amount === null || amount <= 0n) {
+          fail(i, 8, 'invalid_amount', 'project_funded amount must be greater than zero.');
+          break;
+        }
+        const fk = fundKey(evt);
+        funds.set(fk, (funds.get(fk) ?? 0n) + amount);
+        break;
+      }
+
+      case 'expense_recorded':
+      case 'payment_executed': {
+        // Invariant 1: two distinct signers
+        if (!evt.proposer || !evt.approver) {
+          fail(i, 1, 'missing_signers', `${evt.type} must specify both proposer and approver.`);
+        } else if (evt.proposer === evt.approver) {
+          fail(i, 1, 'self_approval', `${evt.type} proposer and approver must be distinct.`);
+        }
+
+        // Invariant 8: amount > 0
+        const amount = toBigInt(evt.amount);
+        if (amount === null || amount <= 0n) {
+          fail(i, 8, 'invalid_amount', `${evt.type} amount must be greater than zero.`);
+          break;
+        }
+
+        // Invariant 5: non-zero 32-byte receipt_hash, used at most once
+        const hash = typeof evt.receipt_hash === 'string'
+          ? evt.receipt_hash.trim().toLowerCase().replace(/^0x/, '')
+          : '';
+        if (!HEX_SHA256_RE.test(hash) || hash === ZERO_HASH) {
+          fail(i, 5, 'receipt_required', `${evt.type} requires a non-zero 32-byte SHA-256 receipt_hash.`);
+        } else if (usedReceipts.has(hash)) {
+          fail(
+            i,
+            5,
+            'receipt_already_used',
+            `receipt_hash ${hash} was already used by event index ${usedReceipts.get(hash)}.`,
+          );
+        } else {
+          usedReceipts.set(hash, i);
+        }
+
+        // Invariants 3, 4, 6: line exists, chart matches, paid <= budget
+        const key = lineKey(evt);
+        const line = lines.get(key);
+        if (!line) {
+          fail(i, 4, 'line_not_found', `${evt.type} references unknown budget line ${key}.`);
+          break;
+        }
+        if (line.chart && evt.chart && line.chart !== evt.chart) {
+          fail(
+            i,
+            6,
+            'chart_mismatch',
+            `${evt.type} chart (${evt.chart}) does not match line chart (${line.chart}) for ${key}.`,
+          );
+        }
+        const nextPaid = line.paid + amount;
+        if (nextPaid > line.budget) {
+          fail(
+            i,
+            3,
+            'budget_exceeded',
+            `${evt.type} pushes paid (${nextPaid}) above budget (${line.budget}) for ${key}.`,
+          );
+        }
+        line.paid = nextPaid;
+
+        // Invariant 6: payment does not exceed source funds
+        if (evt.type === 'payment_executed') {
+          const fk = fundKey(evt);
+          const available = funds.get(fk) ?? 0n;
+          if (amount > available) {
+            fail(
+              i,
+              6,
+              'insufficient_funds',
+              `payment_executed (${amount}) exceeds available source funds (${available}) for ${fk}.`,
+            );
+          }
+          funds.set(fk, available - amount);
+        }
+        break;
+      }
+
+      default:
+        break;
+    }
+  }
+
+  return {
+    ok: violations.length === 0,
+    checkedEvents: events.length,
+    violations,
+  };
+}
