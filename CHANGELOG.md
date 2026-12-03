@@ -59,6 +59,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Make governance audits fail closed on malformed event entries, unsupported event types and invalid initial-admin inputs instead of silently skipping potentially incomplete history.
+
 - Harden the Soroban XDR decoder against non-canonical Base64, trailing bytes, invalid boolean/optional discriminants, non-zero padding and duplicate map keys; safely define special object keys without prototype mutation.
 
 - Reject empty and unsupported event-filter lists in the Proof of Spend indexer before issuing RPC requests or updating its checkpoint.

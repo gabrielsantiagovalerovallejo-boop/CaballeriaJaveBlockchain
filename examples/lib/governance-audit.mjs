@@ -1,3 +1,5 @@
+import { PROOF_OF_SPEND_EVENTS } from './proof-of-spend.mjs';
+
 const MAX_MEMBERS = 32;
 
 /**
@@ -7,6 +9,9 @@ const MAX_MEMBERS = 32;
 export function auditGovernanceEvents(events, { initialAdmins = [] } = {}) {
   if (!Array.isArray(events)) {
     throw new Error('Expected an array of Proof of Spend events.');
+  }
+  if (!Array.isArray(initialAdmins) || initialAdmins.some((admin) => typeof admin !== 'string' || admin.trim() === '')) {
+    throw new Error('initialAdmins must be an array of non-empty Stellar addresses.');
   }
 
   const members = new Map();
@@ -49,7 +54,12 @@ export function auditGovernanceEvents(events, { initialAdmins = [] } = {}) {
 
   for (let i = 0; i < events.length; i += 1) {
     const evt = events[i];
-    if (!evt || typeof evt !== 'object') continue;
+    if (!evt || typeof evt !== 'object' || Array.isArray(evt)) {
+      throw new Error(`Invalid Proof of Spend event at index ${i}: expected an object.`);
+    }
+    if (typeof evt.type !== 'string' || !PROOF_OF_SPEND_EVENTS.includes(evt.type)) {
+      throw new Error(`Invalid Proof of Spend event at index ${i}: unsupported event type "${String(evt.type)}".`);
+    }
 
     if (upgraded) {
       postUpgradeEventCount += 1;

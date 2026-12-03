@@ -4,6 +4,22 @@ import { describe, it } from 'node:test';
 import { auditGovernanceEvents } from '../lib/governance-audit.mjs';
 
 describe('auditGovernanceEvents', () => {
+  it('rejects malformed and unsupported event entries instead of skipping them', () => {
+    assert.throws(
+      () => auditGovernanceEvents([{ type: 'member_added' }, []]),
+      /Invalid Proof of Spend event at index 1: expected an object/,
+    );
+    assert.throws(
+      () => auditGovernanceEvents([{ type: 'member_added' }, { type: 'proposal_exectued' }]),
+      /Invalid Proof of Spend event at index 1: unsupported event type/,
+    );
+  });
+
+  it('requires initialAdmins to be an array of non-empty addresses', () => {
+    assert.throws(() => auditGovernanceEvents([], { initialAdmins: 'GA1' }), /initialAdmins must be an array/);
+    assert.throws(() => auditGovernanceEvents([], { initialAdmins: ['GA1', ''] }), /initialAdmins must be an array/);
+  });
+
   it('tracks member roles, quorum, proposals and post-upgrade event count cleanly', () => {
     const res = auditGovernanceEvents(
       [
