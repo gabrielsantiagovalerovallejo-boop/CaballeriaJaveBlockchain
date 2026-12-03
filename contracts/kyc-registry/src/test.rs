@@ -92,6 +92,7 @@ fn test_rejected_subject_is_not_verified() {
 
     let rec = client.get_verification(&donor, &SubjectKind::Kyc);
     assert_eq!(rec.status, VerificationStatus::Rejected);
+    assert_eq!(rec.expires_at_ledger, 0);
     assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
 }
 
