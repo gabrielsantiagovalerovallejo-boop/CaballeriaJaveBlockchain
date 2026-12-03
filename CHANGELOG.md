@@ -64,6 +64,7 @@ All notable changes to this project are documented here. The format follows
 - Add a `kyc-registry` regression test ensuring reading a verification refreshes the persistent record TTL near its archival threshold.
 - Prevent `budget-treasury` proposal IDs from overflowing at `u64::MAX`; return `InvalidState` without changing the counter or storing a proposal.
 - Add a treasury regression test ensuring a funding-balance overflow rolls back the token transfer and preserves recorded funds.
+- Verify pending treasury expenses are revalidated after a budget reduction, without consuming their receipt or changing paid totals.
 - Reject malformed CLI integers and malformed event payload shapes; run the Node.js example suite in CI.
 
 - `scripts/deploy.sh`: pass metadata to Python through environment variables with a quoted heredoc,

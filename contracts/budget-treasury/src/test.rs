@@ -1144,3 +1144,42 @@ fn funding_overflow_does_not_transfer_tokens_or_change_recorded_funds() {
     assert_eq!(c.token.balance(&c.client.address), treasury_balance);
     assert_eq!(c.client.funds(&project(&c.env), &funder_a(&c.env)), i128::MAX);
 }
+
+#[test]
+fn pending_expense_is_revalidated_against_reduced_budget() {
+    let c = setup();
+    pass(
+        &c,
+        &budget(&c, funder_a(&c.env), symbol_short!("COP"), 100_0000000),
+    );
+
+    let receipt = id(&c.env, 92);
+    let pending = c.client.propose(
+        &c.coordinator,
+        &expense(&c, funder_a(&c.env), 80_0000000, receipt.clone()),
+    );
+
+    // A separately approved budget change makes the pending expense invalid.
+    pass(
+        &c,
+        &budget(&c, funder_a(&c.env), symbol_short!("COP"), 50_0000000),
+    );
+
+    assert_eq!(
+        c.client.try_approve(&c.approver, &pending),
+        Err(Ok(Error::BudgetExceeded))
+    );
+    assert_eq!(
+        c.client.proposal(&pending).unwrap().status,
+        ProposalStatus::Pending,
+        "failed revalidation must leave the proposal pending"
+    );
+    assert_eq!(c.client.receipt_use(&receipt), None);
+    assert_eq!(
+        c.client
+            .line(&project(&c.env), &food(&c.env), &funder_a(&c.env))
+            .unwrap()
+            .paid,
+        0
+    );
+}
