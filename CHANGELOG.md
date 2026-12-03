@@ -31,6 +31,10 @@ All notable changes to this project are documented here. The format follows
 - ADR 0004 (`docs/adr/0004-kyc-kyb-verification-registry.md`), internal review of `kyc-registry`
   (`audits/2026-12-03-kyc-registry-internal-review.md`), and `kyc-registry` coverage in `README.md`,
   `docs/events.md`, `docs/storage-and-ttl.md` and `deployments/*.json`.
+- Markdown/CSV report exporters, chart-of-accounts registry checks, offline sample fixture
+  (`examples/fixtures/sample-events.json`), and end-to-end CLI tests (`examples/test/cli.test.mjs`).
+- Markdown internal link checker (`scripts/check_docs_links.py`, `make check-docs`) with unit tests
+  and CI integration.
 
 ### Fixed
 
