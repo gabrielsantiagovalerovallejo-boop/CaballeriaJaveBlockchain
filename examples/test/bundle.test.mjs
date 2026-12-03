@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
+
+const bundleScript = resolve(REPO_ROOT, 'examples/verify-bundle.mjs');
+const sampleFixture = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
+
+describe('verify-bundle CLI', () => {
+  it('exits 0 when every receipt file matches and invariants hold', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-bundle-'));
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(join(receiptsDir, 'nested'), { recursive: true });
+      // SHA-256("abc") and SHA-256("hello") match sample-events.json
+      writeFileSync(join(receiptsDir, 'invoice-1.txt'), 'abc');
+      writeFileSync(join(receiptsDir, 'nested', 'invoice-2.txt'), 'hello');
+
+      const res = spawnSync(
+        process.execPath,
+        [bundleScript, sampleFixture, '--receipts-dir', receiptsDir],
+        { encoding: 'utf8' },
+      );
+      assert.equal(res.status, 0, res.stderr);
+      const out = JSON.parse(res.stdout);
+      assert.equal(out.ok, true);
+      assert.equal(out.matchedReceipts.length, 2);
+      assert.equal(out.missingReceipts.length, 0);
+      assert.equal(out.invariants.ok, true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('exits 2 when a supporting document is missing or tampered', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-bundle-'));
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      writeFileSync(join(receiptsDir, 'invoice-1.txt'), 'abc');
+      writeFileSync(join(receiptsDir, 'invoice-2.txt'), 'tampered-content');
+
+      const res = spawnSync(
+        process.execPath,
+        [bundleScript, sampleFixture, '--receipts-dir', receiptsDir],
+        { encoding: 'utf8' },
+      );
+      assert.equal(res.status, 2);
+      const out = JSON.parse(res.stdout);
+      assert.equal(out.ok, false);
+      assert.equal(out.matchedReceipts.length, 1);
+      assert.equal(out.missingReceipts.length, 1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('exits 1 cleanly when --receipts-dir is missing or does not exist', () => {
+    const noFlag = spawnSync(process.execPath, [bundleScript, sampleFixture], {
+      encoding: 'utf8',
+    });
+    assert.equal(noFlag.status, 1);
+
+    const badDir = spawnSync(
+      process.execPath,
+      [bundleScript, sampleFixture, '--receipts-dir', 'nonexistent-receipts-dir'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(badDir.status, 1);
+    assert.match(badDir.stderr, /Failed to load audit bundle:/);
+  });
+});
