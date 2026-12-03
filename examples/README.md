@@ -47,10 +47,13 @@ node examples/list-events.mjs --event payment_executed --start-ledger <LEDGER>
 ### Rebuild a budget execution and general ledger report
 
 Aggregate exported Proof of Spend events into per-line execution totals, per-funder balances and
-journal entries (see [Proof of Spend](../docs/proof-of-spend.md), section 7):
+journal entries (see [Proof of Spend](../docs/proof-of-spend.md), section 7). Supports `json`
+(default), `markdown` and `csv` output formats, and ships with an offline fictional fixture:
 
 ```bash
-node examples/build-report.mjs path/to/events.json
+node examples/build-report.mjs examples/fixtures/sample-events.json --format markdown
+node examples/build-report.mjs examples/fixtures/sample-events.json --format csv
+npm --prefix examples run demo:report
 ```
 
 ### Run the tests

@@ -1,0 +1,69 @@
+{
+  "description": "Fictional Proof of Spend events for offline budget execution and general ledger report demonstrations.",
+  "events": [
+    {
+      "type": "budget_set",
+      "proposal_id": 1,
+      "project": "soacha-community-kitchen",
+      "line": "food-supplies",
+      "source": "agency-cooperation-a",
+      "chart": "CO_PUC",
+      "account": "5135",
+      "currency": "COP",
+      "budget": "7000000000000"
+    },
+    {
+      "type": "budget_set",
+      "proposal_id": 2,
+      "project": "soacha-community-kitchen",
+      "line": "food-supplies",
+      "source": "corporate-donor-b",
+      "chart": "CO_PUC",
+      "account": "5135",
+      "currency": "USDC",
+      "budget": "10000000000"
+    },
+    {
+      "type": "project_funded",
+      "project": "soacha-community-kitchen",
+      "source": "corporate-donor-b",
+      "from": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+      "amount": "15000000000",
+      "funds": "15000000000"
+    },
+    {
+      "type": "expense_recorded",
+      "proposal_id": 3,
+      "project": "soacha-community-kitchen",
+      "line": "food-supplies",
+      "source": "agency-cooperation-a",
+      "chart": "CO_PUC",
+      "account": "513595",
+      "currency": "COP",
+      "amount": "450000000000",
+      "receipt_hash": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "proposer": "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH",
+      "approver": "GBHMELMAOGSIFEWVU7LMBZXEYWSRVHW63GHWD526IIRHTLKIYCEVSQER",
+      "line_paid": "450000000000",
+      "line_budget": "7000000000000"
+    },
+    {
+      "type": "payment_executed",
+      "proposal_id": 4,
+      "project": "soacha-community-kitchen",
+      "line": "food-supplies",
+      "source": "corporate-donor-b",
+      "chart": "CO_PUC",
+      "account": "513595",
+      "currency": "USDC",
+      "to": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+      "amount": "3500000000",
+      "receipt_hash": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "proposer": "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH",
+      "approver": "GBHMELMAOGSIFEWVU7LMBZXEYWSRVHW63GHWD526IIRHTLKIYCEVSQER",
+      "line_paid": "3500000000",
+      "line_budget": "10000000000",
+      "source_funds": "11500000000"
+    }
+  ]
+}

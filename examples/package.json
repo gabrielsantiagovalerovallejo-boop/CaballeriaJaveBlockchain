@@ -11,6 +11,7 @@
     "test": "node --test test/*.test.mjs",
     "verify:receipt": "node verify-receipt.mjs",
     "list:events": "node list-events.mjs",
-    "build:report": "node build-report.mjs"
+    "build:report": "node build-report.mjs",
+    "demo:report": "node build-report.mjs fixtures/sample-events.json --format markdown"
   }
 }
