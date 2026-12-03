@@ -29,6 +29,8 @@ All notable changes to this project are documented here. The format follows
   responses, reject missing fetch implementations and incomplete JSON-RPC result payloads.
 - Add regression coverage for invalid query inputs and malformed RPC responses; document the default
   17,280-ledger lookback in the examples guide.
+- Restrict event filters to the published Proof of Spend schema and validate contract identifiers.
+- Reject malformed CLI integers and malformed event payload shapes; run the Node.js example suite in CI.
 
 - `scripts/deploy.sh`: pass metadata to Python through environment variables with a quoted heredoc,
   validate distinct `--admin` addresses and `--wasm`/`--release` pairing before uploading, and
