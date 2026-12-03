@@ -302,3 +302,18 @@ fn naming_the_verifier_is_not_authorization_to_revoke() {
         .is_err());
     assert!(client.is_verified(&donor, &SubjectKind::Kyc));
 }
+
+#[test]
+fn delegate_management_requires_primary_authentication() {
+    let env = Env::default();
+    let (_, _, client) = setup(&env);
+    let delegate = Address::generate(&env);
+    let stranger = Address::generate(&env);
+    client.grant_verifier(&delegate);
+
+    env.set_auths(&[]);
+    assert!(client.try_grant_verifier(&stranger).is_err());
+    assert!(client.try_revoke_verifier(&delegate).is_err());
+    assert!(!client.is_verifier(&stranger));
+    assert!(client.is_verifier(&delegate));
+}
