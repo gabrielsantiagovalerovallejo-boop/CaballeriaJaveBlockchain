@@ -62,11 +62,11 @@ function loadOutputSeenIds(outputPath) {
     try {
       record = JSON.parse(line);
     } catch {
-      throw new Error(\`Invalid JSONL record at \${outputPath}:\${lineNumber}.\`);
+      throw new Error('Invalid JSONL record at ' + outputPath + ':' + lineNumber + '.');
     }
     if (!record || typeof record !== 'object' || Array.isArray(record) ||
         typeof record.eventId !== 'string' || record.eventId.trim() === '') {
-      throw new Error(\`Invalid JSONL record at \${outputPath}:\${lineNumber}: expected an object with a non-empty eventId.\`);
+      throw new Error('Invalid JSONL record at ' + outputPath + ':' + lineNumber + ': expected an object with a non-empty eventId.');
     }
     seenIds.add(record.eventId);
   };
