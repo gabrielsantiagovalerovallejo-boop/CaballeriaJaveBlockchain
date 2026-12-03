@@ -59,3 +59,24 @@ Record the final architectural decision in an ADR.
 
 An attestation represents a trusted issuer's claim,
 not independent proof of identity authenticity.
+
+## Test-driven development
+
+Follow the Red-Green-Refactor cycle.
+
+Required test scenarios:
+
+- Authorized and unauthorized attestation issuance.
+- Independent KYC and KYB verification.
+- Unknown, expired and revoked attestations.
+- Unauthorized revocation attempts.
+- Verification lifecycle events.
+- Customer record isolation.
+- Idempotent synchronization.
+- Regression tests for existing contracts.
+
+Each functional commit should include relevant tests
+and preserve a passing test suite.
+
+Review Soroban snapshots and maintain the existing
+formatting, linting and testing conventions.
