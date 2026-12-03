@@ -149,6 +149,9 @@ async function rpcCall(rpcUrl, body, fetchImpl) {
     throw new Error(`Soroban RPC returned HTTP ${res.status}`);
   }
   const payload = await res.json();
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Soroban RPC response must be a JSON object.');
+  }
   if (payload.error) {
     throw new Error(`Soroban RPC error (${payload.error.code}): ${payload.error.message}`);
   }
@@ -199,9 +202,19 @@ export async function fetchProofOfSpendEvents({
     limit,
   });
   const result = await rpcCall(rpcUrl, req, fetchImpl);
+  const events = result.events ?? [];
+  if (!Array.isArray(events)) {
+    throw new Error('Soroban RPC getEvents response must contain an events array.');
+  }
+  if (
+    result.latestLedger !== undefined
+    && (!Number.isSafeInteger(result.latestLedger) || result.latestLedger <= 0)
+  ) {
+    throw new Error('Soroban RPC getEvents response contains an invalid latestLedger.');
+  }
   return {
     startLedger: effectiveStart,
     latestLedger: result.latestLedger ?? null,
-    events: result.events ?? [],
+    events,
   };
 }
