@@ -242,3 +242,37 @@ fn one_address_can_have_independent_kyc_and_kyb_approvals() {
     assert!(!client.is_verified(&subject, &SubjectKind::Kyc));
     assert!(client.is_verified(&subject, &SubjectKind::Kyb));
 }
+
+#[test]
+fn invalid_expiry_keeps_the_previous_approval() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+
+    for invalid_expiry in [0, 99, 100] {
+        assert_eq!(
+            client.try_set_status(
+                &verifier,
+                &donor,
+                &SubjectKind::Kyc,
+                &VerificationStatus::Approved,
+                &invalid_expiry,
+            ),
+            Err(Ok(Error::InvalidExpiry)),
+        );
+    }
+    assert_eq!(
+        client
+            .get_verification(&donor, &SubjectKind::Kyc)
+            .expires_at_ledger,
+        500,
+    );
+}
