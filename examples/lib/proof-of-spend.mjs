@@ -159,6 +159,12 @@ async function rpcCall(rpcUrl, body, fetchImpl) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new Error('Soroban RPC response must be a JSON object.');
   }
+  if (payload.jsonrpc !== '2.0') {
+    throw new Error('Soroban RPC response must use JSON-RPC 2.0.');
+  }
+  if (payload.id !== body.id) {
+    throw new Error('Soroban RPC response id does not match request.');
+  }
   if (payload.error) {
     throw new Error(`Soroban RPC error (${payload.error.code}): ${payload.error.message}`);
   }

@@ -310,6 +310,23 @@ describe('getEvents RPC helpers', () => {
     );
   });
 
+  it('rejects responses with the wrong JSON-RPC version or request id', async () => {
+    for (const payload of [
+      { jsonrpc: '1.0', id: 1, result: { latestLedger: 100, events: [] } },
+      { jsonrpc: '2.0', id: 2, result: { latestLedger: 100, events: [] } },
+    ]) {
+      await assert.rejects(
+        () => fetchProofOfSpendEvents({
+          rpcUrl: 'https://rpc.example.org',
+          contractId: 'CTEST123',
+          startLedger: 1,
+          fetchImpl: async () => ({ ok: true, json: async () => payload }),
+        }),
+        payload.jsonrpc !== '2.0' ? /must use JSON-RPC 2.0/ : /id does not match request/,
+      );
+    }
+  });
+
   it('rejects non-object JSON-RPC payloads', async () => {
     const mockFetch = async () => ({
       ok: true,
