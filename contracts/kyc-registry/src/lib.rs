@@ -2,6 +2,7 @@
 
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env};
 use truway_common::kyc::{KycRegistryInterface, SubjectKind};
+use truway_common::ttl;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -47,6 +48,7 @@ impl KycRegistryContract {
         }
         verifier.require_auth();
         env.storage().instance().set(&DataKey::Verifier, &verifier);
+        ttl::extend_instance(&env);
         Ok(())
     }
 
@@ -86,35 +88,34 @@ impl KycRegistryContract {
             expires_at_ledger: effective_expiry,
         };
 
-        env.storage()
-            .persistent()
-            .set(&DataKey::Record(subject, kind), &record);
+        let key = DataKey::Record(subject, kind);
+        env.storage().persistent().set(&key, &record);
+        ttl::extend_persistent(&env, &key);
+        ttl::extend_instance(&env);
 
         Ok(())
     }
 
     /// Returns the stored verification record for a subject and kind (defaults to Unverified).
     pub fn get_verification(env: Env, subject: Address, kind: SubjectKind) -> VerificationRecord {
-        env.storage()
-            .persistent()
-            .get(&DataKey::Record(subject, kind))
-            .unwrap_or(VerificationRecord {
+        let key = DataKey::Record(subject, kind);
+        match env.storage().persistent().get(&key) {
+            Some(record) => {
+                ttl::extend_persistent(&env, &key);
+                record
+            }
+            None => VerificationRecord {
                 status: VerificationStatus::Unverified,
                 expires_at_ledger: 0,
-            })
+            },
+        }
     }
 }
 
 #[contractimpl]
 impl KycRegistryInterface for KycRegistryContract {
     fn is_verified(env: Env, subject: Address, kind: SubjectKind) -> bool {
-        let Some(record): Option<VerificationRecord> = env
-            .storage()
-            .persistent()
-            .get(&DataKey::Record(subject, kind))
-        else {
-            return false;
-        };
+        let record = Self::get_verification(env.clone(), subject, kind);
 
         record.status == VerificationStatus::Approved
             && env.ledger().sequence() < record.expires_at_ledger
