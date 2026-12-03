@@ -261,3 +261,69 @@ fn test_remint_after_revoke_allowed() {
     assert_eq!(client.get_badges(&org).len(), 2);
     assert_eq!(client.get_active_badges(&org).len(), 1);
 }
+
+#[test]
+fn reading_badge_and_org_index_refreshes_persistent_and_instance_ttl() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    let id = client.mint_badge(&org, &Symbol::new(&env, "kyb_verified"));
+
+    env.ledger()
+        .set_sequence_number(truway_common::ttl::BUMP_TO - truway_common::ttl::BUMP_THRESHOLD + 1);
+
+    assert!(client.get_badge(&id).is_some());
+    assert_eq!(client.get_badges(&org).len(), 1);
+
+    env.as_contract(&client.address, || {
+        let badge_key = crate::storage::DataKey::BadgeById(id);
+        let org_key = crate::storage::DataKey::OrgBadges(org);
+        assert!(
+            env.storage().persistent().get_ttl(&badge_key) >= truway_common::ttl::BUMP_THRESHOLD
+        );
+        assert!(env.storage().persistent().get_ttl(&org_key) >= truway_common::ttl::BUMP_THRESHOLD);
+        assert!(env.storage().instance().get_ttl() >= truway_common::ttl::BUMP_THRESHOLD);
+    });
+}
+
+#[test]
+fn upgrade_and_revoke_require_admin_authentication() {
+    use soroban_sdk::BytesN;
+
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    let id = client.mint_badge(&org, &Symbol::new(&env, "kyb_verified"));
+    let wasm_hash = BytesN::from_array(&env, &[9u8; 32]);
+
+    env.set_auths(&[]);
+    assert!(client.try_revoke_badge(&id).is_err());
+    assert!(client.try_upgrade(&wasm_hash).is_err());
+}
+
+#[test]
+fn revoke_emits_badge_revoked_topic() {
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    let id = client.mint_badge(&org, &Symbol::new(&env, "transparency_gold"));
+    client.revoke_badge(&id);
+
+    let expected_topic = Symbol::new(&env, "badge_revoked");
+    assert_eq!(
+        last_topics(&env),
+        topics(vec![&env, expected_topic.into_val(&env)])
+    );
+}
+
+#[test]
+#[should_panic(expected = "token_id_overflow")]
+fn token_id_overflow_panics_without_wrapping() {
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    env.as_contract(&client.address, || {
+        env.storage()
+            .instance()
+            .set(&crate::storage::DataKey::NextTokenId, &u64::MAX);
+    });
+    client.mint_badge(&org, &Symbol::new(&env, "kyb_verified"));
+}
