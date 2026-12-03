@@ -60,6 +60,7 @@ All notable changes to this project are documented here. The format follows
 - Verify `fund-tracker` allocation writes extend both persistent-record and contract-instance TTLs.
 - Verify delegated KYC status updates refresh the persistent TTL of the delegate permission.
 - Assert rejected KYC records clear any expiration ledger instead of retaining an approval expiry.
+- Verify idempotent `expense-anchor` retries refresh persistent TTL without replacing the original anchor.
 - Add a `kyc-registry` regression test ensuring reading a verification refreshes the persistent record TTL near its archival threshold.
 - Prevent `budget-treasury` proposal IDs from overflowing at `u64::MAX`; return `InvalidState` without changing the counter or storing a proposal.
 - Add a treasury regression test ensuring a funding-balance overflow rolls back the token transfer and preserves recorded funds.
