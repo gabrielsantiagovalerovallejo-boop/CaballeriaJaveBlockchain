@@ -486,3 +486,59 @@ fn verification_reads_refresh_instance_ttl() {
         assert!(env.storage().instance().get_ttl() >= ttl::BUMP_THRESHOLD);
     });
 }
+
+#[test]
+fn approval_is_valid_one_ledger_before_expiry_and_expired_on_boundary() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &250,
+    );
+
+    env.ledger().set_sequence_number(249);
+    assert!(client.is_verified(&donor, &SubjectKind::Kyc));
+
+    env.ledger().set_sequence_number(250);
+    assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
+}
+
+#[test]
+fn granting_primary_is_noop_and_multiple_delegates_are_isolated() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let delegate_a = Address::generate(&env);
+    let delegate_b = Address::generate(&env);
+    let subject = Address::generate(&env);
+
+    // Granting the primary verifier must not create a redundant delegated entry.
+    client.grant_verifier(&primary);
+    env.as_contract(&client.address, || {
+        assert!(!env
+            .storage()
+            .persistent()
+            .has(&DataKey::DelegatedVerifier(primary.clone())));
+    });
+
+    client.grant_verifier(&delegate_a);
+    client.grant_verifier(&delegate_a);
+    client.grant_verifier(&delegate_b);
+    client.revoke_verifier(&delegate_a);
+
+    assert!(!client.is_verifier(&delegate_a));
+    assert!(client.is_verifier(&delegate_b));
+    client.set_status(
+        &delegate_b,
+        &subject,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    assert!(client.is_verified(&subject, &SubjectKind::Kyb));
+}
