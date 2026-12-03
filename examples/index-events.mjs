@@ -29,18 +29,20 @@ for (let i = 0; i < args.length; i += 1) {
     checkpointPath = args[++i] ?? '';
   } else if (arg === '--start-ledger') {
     const raw = args[++i] ?? '';
-    if (!/^[1-9][0-9]*$/.test(raw)) {
-      console.error('--start-ledger must be a positive integer.');
+    const parsed = Number(raw);
+    if (!/^[1-9][0-9]*$/.test(raw) || !Number.isSafeInteger(parsed)) {
+      console.error('--start-ledger must be a positive safe integer.');
       process.exit(1);
     }
-    startLedger = Number(raw);
+    startLedger = parsed;
   } else if (arg === '--limit') {
     const raw = args[++i] ?? '';
-    if (!/^[1-9][0-9]*$/.test(raw)) {
-      console.error('--limit must be a positive integer.');
+    const parsed = Number(raw);
+    if (!/^[1-9][0-9]*$/.test(raw) || !Number.isSafeInteger(parsed) || parsed > 1000) {
+      console.error('--limit must be an integer between 1 and 1000.');
       process.exit(1);
     }
-    limit = Number(raw);
+    limit = parsed;
   } else if (arg === '--events') {
     const raw = args[++i] ?? '';
     eventNames = raw.split(',').map((s) => s.trim()).filter(Boolean);

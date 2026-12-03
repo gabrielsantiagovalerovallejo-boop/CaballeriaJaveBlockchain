@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 
 import { loadCheckpoint, syncProofOfSpendEvents } from '../lib/indexer.mjs';
@@ -39,6 +41,30 @@ function xdrMap(entries) {
   }
   return Buffer.concat(chunks);
 }
+
+describe('index-events CLI argument validation', () => {
+  const script = resolve(dirname(fileURLToPath(import.meta.url)), '../index-events.mjs');
+
+  it('rejects start-ledger values outside JavaScript safe-integer range', () => {
+    for (const value of ['9007199254740992', '999999999999999999999']) {
+      const result = spawnSync(process.execPath, [script, '--out', 'events.jsonl', '--start-ledger', value], {
+        encoding: 'utf8',
+      });
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /--start-ledger must be a positive safe integer/);
+    }
+  });
+
+  it('rejects limits above the Soroban RPC maximum', () => {
+    for (const value of ['1001', '9007199254740992']) {
+      const result = spawnSync(process.execPath, [script, '--out', 'events.jsonl', '--limit', value], {
+        encoding: 'utf8',
+      });
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /--limit must be an integer between 1 and 1000/);
+    }
+  });
+});
 
 describe('Proof of Spend reference indexer', () => {
   it('rejects empty or unsupported event filters before making RPC calls', async () => {
