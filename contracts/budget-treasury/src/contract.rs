@@ -2,7 +2,7 @@ use soroban_sdk::{
     contract, contractimpl, contractmeta, panic_with_error, symbol_short, token, Address, BytesN,
     ContractExecutable, Env, Map, Symbol, Vec,
 };
-use truway_common::ttl;
+use truway_common::{ttl, validation};
 
 use crate::events::{
     BudgetSet, ContractUpgraded, ExpenseRecorded, MemberAdded, MemberRemoved, PaymentExecuted,
@@ -67,10 +67,10 @@ fn check_spend(
     chart: &Symbol,
     receipt_hash: &BytesN<32>,
 ) -> Result<BudgetLine, Error> {
-    if amount <= 0 {
+    if !validation::is_positive_amount(amount) {
         return Err(Error::InvalidAmount);
     }
-    if receipt_hash.to_array() == [0u8; 32] {
+    if validation::is_zero_bytes32(receipt_hash) {
         return Err(Error::ReceiptRequired);
     }
     if storage::receipt_use(env, receipt_hash).is_some() {
@@ -375,7 +375,8 @@ impl BudgetTreasury {
             }
             Action::RecordExpense(x) => {
                 let mut line = check_expense(env, x)?;
-                line.paid += x.amount;
+                line.paid = validation::checked_add_amount(line.paid, x.amount)
+                    .ok_or(Error::InvalidAmount)?;
                 storage::set_line(env, &line_key(&x.project, &x.line, &x.source), &line);
                 storage::set_receipt_use(env, &x.receipt_hash, proposal.id);
                 ExpenseRecorded {
@@ -404,13 +405,16 @@ impl BudgetTreasury {
                     &p.to,
                     &p.amount,
                 );
-                line.paid += p.amount;
+                line.paid = validation::checked_add_amount(line.paid, p.amount)
+                    .ok_or(Error::InvalidAmount)?;
                 storage::set_line(env, &line_key(&p.project, &p.line, &p.source), &line);
                 let fund = FundKey {
                     project: p.project.clone(),
                     source: p.source.clone(),
                 };
-                let source_funds = storage::funds(env, &fund) - p.amount;
+                let source_funds =
+                    validation::checked_sub_amount(storage::funds(env, &fund), p.amount)
+                        .ok_or(Error::InsufficientFunds)?;
                 storage::set_funds(env, &fund, source_funds);
                 storage::set_receipt_use(env, &p.receipt_hash, proposal.id);
                 PaymentExecuted {
@@ -487,19 +491,36 @@ impl BudgetTreasury {
         line: BytesN<32>,
         source: BytesN<32>,
     ) -> Option<BudgetLine> {
-        storage::line(&env, &line_key(&project, &line, &source))
+        let result = storage::line(&env, &line_key(&project, &line, &source));
+        if result.is_some() {
+            ttl::extend_instance(&env);
+        }
+        result
     }
 
     pub fn funds(env: Env, project: BytesN<32>, source: BytesN<32>) -> i128 {
-        storage::funds(&env, &FundKey { project, source })
+        let key = FundKey { project, source };
+        let amount = storage::funds(&env, &key);
+        if amount > 0 {
+            ttl::extend_instance(&env);
+        }
+        amount
     }
 
     /// Proposal id of the executed expense or payment a supporting document backs.
     pub fn receipt_use(env: Env, receipt_hash: BytesN<32>) -> Option<u64> {
-        storage::receipt_use(&env, &receipt_hash)
+        let result = storage::receipt_use(&env, &receipt_hash);
+        if result.is_some() {
+            ttl::extend_instance(&env);
+        }
+        result
     }
 
     pub fn proposal(env: Env, id: u64) -> Option<Proposal> {
-        storage::proposal(&env, id)
+        let result = storage::proposal(&env, id);
+        if result.is_some() {
+            ttl::extend_instance(&env);
+        }
+        result
     }
 }

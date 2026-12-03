@@ -49,7 +49,12 @@ pub(crate) fn next_id(env: &Env) -> Result<u64, Error> {
 }
 
 pub(crate) fn proposal(env: &Env, id: u64) -> Option<Proposal> {
-    env.storage().persistent().get(&DataKey::Proposal(id))
+    let key = DataKey::Proposal(id);
+    let proposal = env.storage().persistent().get(&key);
+    if proposal.is_some() {
+        ttl::extend_persistent(env, &key);
+    }
+    proposal
 }
 
 pub(crate) fn set_proposal(env: &Env, proposal: &Proposal) {
@@ -59,7 +64,12 @@ pub(crate) fn set_proposal(env: &Env, proposal: &Proposal) {
 }
 
 pub(crate) fn line(env: &Env, key: &LineKey) -> Option<BudgetLine> {
-    env.storage().persistent().get(&DataKey::Line(key.clone()))
+    let k = DataKey::Line(key.clone());
+    let line = env.storage().persistent().get(&k);
+    if line.is_some() {
+        ttl::extend_persistent(env, &k);
+    }
+    line
 }
 
 pub(crate) fn set_line(env: &Env, key: &LineKey, line: &BudgetLine) {
@@ -69,10 +79,14 @@ pub(crate) fn set_line(env: &Env, key: &LineKey, line: &BudgetLine) {
 }
 
 pub(crate) fn funds(env: &Env, key: &FundKey) -> i128 {
-    env.storage()
-        .persistent()
-        .get(&DataKey::Funds(key.clone()))
-        .unwrap_or(0)
+    let k = DataKey::Funds(key.clone());
+    match env.storage().persistent().get(&k) {
+        Some(amount) => {
+            ttl::extend_persistent(env, &k);
+            amount
+        }
+        None => 0,
+    }
 }
 
 pub(crate) fn set_funds(env: &Env, key: &FundKey, amount: i128) {
@@ -83,9 +97,12 @@ pub(crate) fn set_funds(env: &Env, key: &FundKey, amount: i128) {
 
 /// Proposal id of the executed expense or payment a supporting document backs.
 pub(crate) fn receipt_use(env: &Env, hash: &BytesN<32>) -> Option<u64> {
-    env.storage()
-        .persistent()
-        .get(&DataKey::Receipt(hash.clone()))
+    let k = DataKey::Receipt(hash.clone());
+    let proposal_id = env.storage().persistent().get(&k);
+    if proposal_id.is_some() {
+        ttl::extend_persistent(env, &k);
+    }
+    proposal_id
 }
 
 pub(crate) fn set_receipt_use(env: &Env, hash: &BytesN<32>, proposal_id: u64) {
