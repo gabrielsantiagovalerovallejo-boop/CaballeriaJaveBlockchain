@@ -457,6 +457,50 @@ fn payment_cannot_exceed_the_funds_of_its_source() {
 }
 
 #[test]
+fn concurrent_payments_cannot_spend_the_same_funds_twice() {
+    let c = setup();
+    // The budget exceeds the available funds, isolating the source-funds check.
+    pass(
+        &c,
+        &budget(&c, funder_a(&c.env), symbol_short!("USDC"), 2_000_0000000),
+    );
+    c.client.fund(
+        &c.funder,
+        &project(&c.env),
+        &funder_a(&c.env),
+        &1_500_0000000,
+    );
+
+    // Both proposals are individually valid against the initial balance.
+    let first = c.client.propose(
+        &c.coordinator,
+        &pay(&c, funder_a(&c.env), 900_0000000, id(&c.env, 70)),
+    );
+    let second = c.client.propose(
+        &c.coordinator,
+        &pay(&c, funder_a(&c.env), 700_0000000, id(&c.env, 71)),
+    );
+
+    c.client.approve(&c.approver, &first);
+    assert_eq!(
+        c.client.try_approve(&c.approver, &second),
+        Err(Ok(Error::InsufficientFunds))
+    );
+    assert_eq!(c.token.balance(&c.supplier), 900_0000000);
+    assert_eq!(
+        c.client.funds(&project(&c.env), &funder_a(&c.env)),
+        600_0000000
+    );
+    assert_eq!(
+        c.client
+            .line(&project(&c.env), &food(&c.env), &funder_a(&c.env))
+            .unwrap()
+            .paid,
+        900_0000000
+    );
+}
+
+#[test]
 fn invalid_amounts_are_rejected() {
     let c = setup();
     assert_eq!(
