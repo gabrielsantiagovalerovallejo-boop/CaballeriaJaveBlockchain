@@ -25,6 +25,7 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
    make check-charts     # verify chart-of-accounts registry across spec/Schema/JS
    make check-kyc        # verify kyc-registry functions and events match docs
    make check-ttl        # verify shared TTL constants across ttl.rs, docs and JS
+   make check-workspace  # verify Cargo workspace safety profile, SDK inheritance and crate docs
    make check-all        # run every repository verifier target above in one command
    ```
 

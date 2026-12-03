@@ -129,12 +129,39 @@ node examples/seal-bundle.mjs seal events.jsonl --receipts-dir receipts/ --out b
 node examples/seal-bundle.mjs verify bundle-manifest.json
 ```
 
+### Query and filter Proof of Spend event streams
+
+Filter JSON or `.jsonl` streams by event type, project, source, line, currency, chart, signer,
+ledger range, or exact BigInt amount bounds:
+
+```bash
+node examples/query-events.mjs examples/fixtures/sample-events.json --currency USDC --format jsonl
+```
+
+### Redact human-readable identifiers for privacy-preserving sharing
+
+Replace human-readable `project`, `line`, and `source` values with deterministic SHA-256 hex
+digests (matching on-chain `BytesN<32>` format) while keeping invariants and trial balances valid:
+
+```bash
+node examples/redact-events.mjs examples/fixtures/sample-events.json \
+  --salt "public-audit:" --mapping-out private-mapping.json --format jsonl
+```
+
+### Benchmark the offline audit pipeline on synthetic datasets
+
+```bash
+node examples/bench-pipeline.mjs --projects 10 --lines 4 --expenses 15 --payments 10
+npm --prefix examples run bench:pipeline
+```
+
 ### Run the tests
 
 ```bash
 npm --prefix examples test
 ```
 
+For the full CLI reference and composable audit pipelines see [`../docs/cli-tools.md`](../docs/cli-tools.md).
 For full contract reads via the generated TypeScript client see [`../bindings`](../bindings), and
 for manual CLI/RPC verification steps see
 [`../docs/verification-spec.md`](../docs/verification-spec.md).
