@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-all build bindings deploy clean
+.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-hygiene check-all build bindings deploy clean
 
 all: fmt-check lint test build
 
@@ -60,7 +60,10 @@ check-ttl:
 check-workspace:
 	$(PYTHON) -B scripts/check_cargo_workspace.py
 
-check-all: check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace
+check-hygiene:
+	$(PYTHON) -B scripts/check_scripts_hygiene.py
+
+check-all: check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-hygiene
 
 build:
 	./scripts/build.sh

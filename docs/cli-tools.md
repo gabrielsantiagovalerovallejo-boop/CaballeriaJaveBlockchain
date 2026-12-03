@@ -39,7 +39,7 @@ or newline-delimited JSON (`.jsonl` written by `index-events.mjs`).
 
 ## 3. Repository CI & Spec Parity Verifiers (`scripts/`)
 
-Run all 11 verifiers together with `make check-all`, or individually via `Makefile`:
+Run all 12 verifiers together with `make check-all`, or individually via `Makefile`:
 
 | Make target | Script | What it enforces |
 |---|---|---|
@@ -54,6 +54,7 @@ Run all 11 verifiers together with `make check-all`, or individually via `Makefi
 | `make check-kyc` | `scripts/check_kyc_spec.py` | `kyc-registry` public interface and events match documentation |
 | `make check-ttl` | `scripts/check_ttl_spec.py` | Shared TTL constants match across `packages/common/src/ttl.rs`, docs, and JS |
 | `make check-workspace` | `scripts/check_cargo_workspace.py` | Cargo workspace safety profile, `soroban-sdk` inheritance, `cdylib` targets, and contract READMEs |
+| `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, and JSON/Makefile hygiene |
 
 ## 4. Composable End-to-End Audit Pipeline
 
