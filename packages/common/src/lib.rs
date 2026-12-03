@@ -6,4 +6,5 @@
 //! roadmap in the repository README).
 #![no_std]
 
+pub mod kyc;
 pub mod ttl;
