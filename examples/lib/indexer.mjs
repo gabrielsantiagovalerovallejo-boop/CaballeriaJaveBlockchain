@@ -44,6 +44,42 @@ export function saveCheckpoint(checkpointPath, checkpoint) {
 }
 
 /**
+ * Reconciles deduplication state with the durable JSONL output.
+ * A crash after appending records but before saving the checkpoint must not
+ * cause those records to be appended again on the next run.
+ */
+function loadOutputSeenIds(outputPath) {
+  if (!outputPath || !existsSync(outputPath)) return new Set();
+
+  const content = readFileSync(outputPath, 'utf8');
+  const lastNewline = content.lastIndexOf('\n');
+  const completeContent = lastNewline === -1 ? '' : content.slice(0, lastNewline + 1);
+  const seenIds = new Set();
+
+  for (const [index, line] of completeContent.split('\n').entries()) {
+    if (line === '') continue;
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch {
+      throw new Error(`Invalid JSONL record at ${outputPath}:${index + 1}.`);
+    }
+    if (!record || typeof record !== 'object' || Array.isArray(record) ||
+        typeof record.eventId !== 'string' || record.eventId.trim() === '') {
+      throw new Error(`Invalid JSONL record at ${outputPath}:${index + 1}: expected an object with a non-empty eventId.`);
+    }
+    seenIds.add(record.eventId);
+  }
+
+  // appendJsonl always terminates records with a newline. A trailing fragment
+  // is therefore an interrupted write and can be discarded safely.
+  if (lastNewline !== content.length - 1) {
+    writeFileSync(outputPath, completeContent, 'utf8');
+  }
+  return seenIds;
+}
+
+/**
  * Appends decoded event records as NDJSON/JSONL lines.
  */
 export function appendJsonl(outputPath, records) {
@@ -85,6 +121,7 @@ export async function syncProofOfSpendEvents({
 
   const checkpoint = loadCheckpoint(checkpointPath);
   const seen = new Set(checkpoint.seenIds);
+  for (const eventId of loadOutputSeenIds(outputPath)) seen.add(eventId);
   const effectiveStart =
     startLedger ?? (checkpoint.lastLedger !== null ? checkpoint.lastLedger + 1 : undefined);
 

@@ -75,6 +75,57 @@ describe('Proof of Spend reference indexer', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  it('recovers deduplication state from JSONL after a checkpoint write is interrupted', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-recovery-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const checkpointPath = join(dir, 'cursor.json');
+      const existing = { eventId: 'event-100', ledger: 100, type: 'proposal_created' };
+      writeFileSync(outputPath, `${JSON.stringify(existing)}\n{"eventId":`);
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: 100,
+        seenIds: [],
+        updatedAt: null,
+      }));
+
+      const rpcEvent = {
+        id: 'event-100',
+        ledger: 100,
+        txHash: 'tx-100',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        topic: [encodeScValSymbol('proposal_created'), xdrU64(1).toString('base64')],
+        value: xdrMap([['kind', xdrSymbol('budget')]]).toString('base64'),
+      };
+      const fetchImpl = async (_url, opts) => {
+        const body = JSON.parse(opts.body);
+        assert.equal(body.method, 'getEvents');
+        return {
+          ok: true,
+          json: async () => ({
+            jsonrpc: '2.0',
+            id: 1,
+            result: { latestLedger: 101, events: [rpcEvent] },
+          }),
+        };
+      };
+
+      const result = await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: rpcEvent.contractId,
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        fetchImpl,
+      });
+
+      assert.equal(result.indexedCount, 0);
+      assert.equal(readFileSync(outputPath, 'utf8'), `${JSON.stringify(existing)}\n`);
+      assert.deepEqual(loadCheckpoint(checkpointPath).seenIds, ['event-100']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('indexes decoded events to JSONL, saves checkpoint, and deduplicates on resume', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-'));
     try {
