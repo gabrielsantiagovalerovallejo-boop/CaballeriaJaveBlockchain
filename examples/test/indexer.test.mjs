@@ -170,9 +170,9 @@ describe('Proof of Spend reference indexer', () => {
         }
         observedStarts.push(body.params.startLedger ?? body.params.pagination.cursor);
         if (body.params.pagination.cursor === 'page-2') {
-          return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 106, events: [sampleEvt3] } }) };
+          return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 106, events: [sampleEvt2, sampleEvt3] } }) };
         }
-        const events = runNumber === 1 ? [sampleEvt1] : [sampleEvt1, sampleEvt2];
+        const events = [sampleEvt1];
         const latestLedger = runNumber === 1 ? 100 : 105;
         return {
           ok: true,

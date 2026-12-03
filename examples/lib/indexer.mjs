@@ -160,7 +160,7 @@ export async function syncProofOfSpendEvents({
         }
       }
       firstPage = false;
-      if (res.events.length < limit || !res.cursor) break;
+      if (!res.cursor) break;
       if (pageCursors.has(res.cursor)) {
         throw new Error(`Soroban RPC repeated an event pagination cursor for "${eventName}".`);
       }
