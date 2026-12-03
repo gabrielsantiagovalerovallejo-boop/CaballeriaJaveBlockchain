@@ -54,7 +54,14 @@ try {
   process.exit(1);
 }
 
-const result = verifyAuditBundle({ events, receiptsDir });
+let result;
+try {
+  result = verifyAuditBundle({ events, receiptsDir });
+} catch (err) {
+  console.error(`Failed to verify audit bundle: ${err.message}`);
+  process.exit(1);
+}
+
 console.log(JSON.stringify(result, null, 2));
 if (!result.ok) {
   process.exit(2);

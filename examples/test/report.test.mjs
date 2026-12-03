@@ -212,6 +212,13 @@ describe('buildProofOfSpendReport', () => {
     assert.equal(report.duplicateReceipts[0].duplicate_proposal_id, 21);
   });
 
+  it('rejects non-object event entries with their index', () => {
+    assert.throws(
+      () => buildProofOfSpendReport([{ type: 'project_funded', project: 'p', source: 's', amount: '1' }, null]),
+      /Invalid Proof of Spend event at index 1: expected an object\./,
+    );
+  });
+
   it('handles empty event lists cleanly', () => {
     const report = buildProofOfSpendReport([]);
     assert.deepEqual(report, {

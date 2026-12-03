@@ -47,6 +47,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reject malformed Proof of Spend event entries with an indexed validation error instead of an uncaught report-builder TypeError; the bundle CLI now reports verification errors cleanly.
+
 - Normalize receipt hashes in report aggregation so uppercase and `0x`-prefixed representations cannot evade duplicate-receipt detection.
 
 - Make Proof of Spend composite project/source/line keys collision-safe in the invariant verifier and report builder; add regression cases for delimiter-containing identifiers.

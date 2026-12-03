@@ -59,6 +59,22 @@ describe('verify-bundle CLI', () => {
     }
   });
 
+  it('exits 1 with a concise error when the events contain a non-object entry', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-bundle-'));
+    try {
+      const eventsPath = join(dir, 'events.json');
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir);
+      writeFileSync(eventsPath, JSON.stringify({ events: [null] }));
+      const res = spawnSync(process.execPath, [bundleScript, eventsPath, '--receipts-dir', receiptsDir], { encoding: 'utf8' });
+      assert.equal(res.status, 1);
+      assert.match(res.stderr, /Failed to verify audit bundle: Invalid Proof of Spend event at index 0/);
+      assert.doesNotMatch(res.stderr, /TypeError|at file:/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('exits 1 cleanly when --receipts-dir is missing or does not exist', () => {
     const noFlag = spawnSync(process.execPath, [bundleScript, sampleFixture], {
       encoding: 'utf8',

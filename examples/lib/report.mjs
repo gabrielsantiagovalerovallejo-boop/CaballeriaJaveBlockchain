@@ -111,7 +111,11 @@ export function buildProofOfSpendReport(events) {
     }
   };
 
-  for (const evt of events) {
+  for (let i = 0; i < events.length; i += 1) {
+    const evt = events[i];
+    if (!evt || typeof evt !== 'object' || Array.isArray(evt)) {
+      throw new Error(`Invalid Proof of Spend event at index ${i}: expected an object.`);
+    }
     switch (evt.type) {
       case 'budget_set': {
         checkChart(evt.chart);
