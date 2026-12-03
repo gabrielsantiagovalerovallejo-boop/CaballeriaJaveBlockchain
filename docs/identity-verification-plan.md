@@ -80,3 +80,37 @@ and preserve a passing test suite.
 
 Review Soroban snapshots and maintain the existing
 formatting, linting and testing conventions.
+
+## Implementation roadmap
+
+### Proposed team responsibilities
+
+| Component | Responsibility |
+| --- | --- |
+| Smart contracts | Attestations, authorization and lifecycle |
+| Off-chain verification | SEP-12, authentication and customer data |
+| Integration | Bindings, synchronization and end-to-end tests |
+
+Each contributor owns the tests and documentation
+associated with their component.
+
+### Acceptance criteria
+
+- [ ] Architecture and interfaces reviewed.
+- [ ] Applicable Stellar standards identified.
+- [ ] Sensitive identity data remains off-chain.
+- [ ] Verification lifecycle and authorization tested.
+- [ ] Existing contract behavior preserved.
+- [ ] Conventional Commits and peer review followed.
+- [ ] Integrated workflow validated on testnet.
+
+### Open decisions
+
+- Dedicated registry versus existing sbt-badge.
+- Ownership of the SEP-12 service.
+- Verification provider selection.
+- Trusted issuer governance.
+- Credential expiration and renewal policies.
+- Integration requirements for existing contracts.
+
+All architectural decisions remain subject to team review.
