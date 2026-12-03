@@ -121,6 +121,7 @@ describe('Proof of Spend reference indexer', () => {
         eventNames: ['proposal_created'],
         checkpointPath,
         outputPath,
+        limit: 2,
         fetchImpl: mockFetch,
       });
 
