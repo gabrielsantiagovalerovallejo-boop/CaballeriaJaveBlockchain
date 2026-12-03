@@ -118,9 +118,11 @@ describe('Proof of Spend reference indexer', () => {
 
       const lines = readFileSync(outputPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
       assert.equal(lines.length, 2);
-      assert.equal(lines[0].id, '0000100-0001');
+      assert.equal(lines[0].eventId, '0000100-0001');
+      assert.equal(lines[0].id, 1);
       assert.equal(lines[0].kind, 'budget');
-      assert.equal(lines[1].id, '0000105-0001');
+      assert.equal(lines[1].eventId, '0000105-0001');
+      assert.equal(lines[1].id, 2);
       assert.equal(lines[1].kind, 'expense');
     } finally {
       rmSync(dir, { recursive: true, force: true });

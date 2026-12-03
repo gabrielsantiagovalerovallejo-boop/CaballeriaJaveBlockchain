@@ -92,7 +92,7 @@ export async function syncProofOfSpendEvents({
       if (seen.has(fp)) continue;
       seen.add(fp);
       collected.push({
-        id: fp,
+        eventId: fp,
         ...decoded,
       });
       if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
@@ -104,7 +104,7 @@ export async function syncProofOfSpendEvents({
   collected.sort((a, b) => {
     const ledgerDiff = (a.ledger ?? 0) - (b.ledger ?? 0);
     if (ledgerDiff !== 0) return ledgerDiff;
-    return String(a.id).localeCompare(String(b.id));
+    return String(a.eventId).localeCompare(String(b.eventId));
   });
 
   if (outputPath) {
