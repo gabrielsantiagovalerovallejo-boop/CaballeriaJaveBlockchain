@@ -46,33 +46,28 @@ jobs:
       - run: cargo test --workspace
 
   python:
-    name: Python SEP-12 and registry examples
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Check Python syntax
-        run: python -m compileall -q examples tests
-      - name: Run Python example tests
-        run: python -m unittest discover -s tests -v
-
-  examples:
-    name: Examples & KYC Tests
+    name: Python tests and manifest checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check Python syntax
+        run: python -m compileall -q examples tests scripts
+      - name: Run Python test suite
+        run: python -B -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Validate deployment manifests
+        run: python -B scripts/validate_manifests.py
+
+  examples:
+    name: Node.js verification examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run Python KYC and script tests
-        run: python3 -B -m unittest discover -s tests -p 'test_*.py' -v
-      - name: Validate deployment manifests
-        run: python3 -B scripts/validate_manifests.py
       - name: Run Proof of Spend example tests
         run: npm --prefix examples test
 
