@@ -1,5 +1,8 @@
 # Examples
 
+[`sep12_status.py`](sep12_status.py) reads a donor or organisation's verification status from an
+anchor using SEP-12. See the [KYC/KYB guide](../docs/kyc-kyb.md) for a test with fictional data.
+
 Read-only examples that show how anyone can check the record without an account. Planned, using
 the client in [`../bindings`](../bindings):
 

@@ -1,0 +1,39 @@
+# Donor and organisation verification
+
+The [status example](../examples/sep12_status.py) reads the [SEP-12] status of an existing
+customer at a Stellar anchor. Use the donor role to check a KYC profile, or the organisation
+role to check a KYB profile if the anchor offers one. Each role uses its own anchor-defined
+verification type. An anchor can return different results for the same customer ID depending
+on the requested type.
+
+## Run the offline demonstration
+
+From the repository root, run `python -m unittest discover -s tests -p test_sep12_status.py`.
+The tests use synthetic identities and mocked anchor responses. They exercise both roles and
+show that only `ACCEPTED` gives `verified: true`. `PROCESSING`, `NEEDS_INFO` and `REJECTED`
+all give `verified: false`. An unavailable anchor or an unfamiliar response is an error.
+
+## Check an existing test customer
+
+Use Python 3.10 or newer and a trusted provider's HTTPS SEP-12 base URL. Check the provider's
+documentation for its donor and business verification types. Set `SEP12_DONOR_TYPE` and
+`SEP12_ORGANIZATION_TYPE` to those values, and supply the customer's SEP-10 bearer token in
+`SEP12_TOKEN` through your local environment or secret manager. Use a test account and a
+test customer ID issued by that provider.
+
+```bash
+python examples/sep12_status.py donor --server https://anchor.example.test/kyc --customer-id donor-demo-id
+python examples/sep12_status.py organization --server https://anchor.example.test/kyc --customer-id org-demo-id
+```
+
+Replace the placeholder URL and IDs before running the commands against a provider. An accepted
+organisation produces `{"role": "organization", "status": "ACCEPTED", "verified": true}`.
+The example does not upload identity documents, echo provider details or write to Stellar.
+The result reflects the anchor's verification at the time of the request.
+
+The shared [Soroban registry interface](../packages/common/src/kyc.rs) checks an on-chain
+approval for a Stellar address and subject kind. The SEP-12 example reads a provider's status
+by customer ID. Connecting the two requires an authorised verifier to link the customer to
+the correct Stellar address and attest the result through the registry.
+
+[SEP-12]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md
