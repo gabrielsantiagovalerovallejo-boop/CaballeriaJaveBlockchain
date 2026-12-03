@@ -13,6 +13,7 @@
 ## Checklist
 
 - [ ] `make lint` and `make test` pass
+- [ ] `make test-examples`, `make check-manifests` and `make check-docs` pass (when touching examples, manifests or docs)
 - [ ] Tests added or updated for the new behavior
 - [ ] Interface, event or storage change: ADR or migration notes added
 - [ ] `CHANGELOG.md` updated if behavior changed
