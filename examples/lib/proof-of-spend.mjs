@@ -1,0 +1,191 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const EXAMPLES_DIR = dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = resolve(EXAMPLES_DIR, '..', '..');
+
+const SCV_SYMBOL = 15;
+const HEX_SHA256_RE = /^[0-9a-f]{64}$/;
+
+export const PROOF_OF_SPEND_EVENTS = Object.freeze([
+  'budget_set',
+  'expense_recorded',
+  'payment_executed',
+  'project_funded',
+  'proposal_created',
+  'proposal_executed',
+  'proposal_rejected',
+  'member_added',
+  'member_removed',
+  'contract_upgraded',
+]);
+
+/**
+ * Loads deployment metadata for `budget-treasury` from `deployments/<network>.json`,
+ * applying optional environment overrides (`STELLAR_RPC_URL`, `BUDGET_TREASURY_CONTRACT_ID`).
+ */
+export function loadDeployment(network = process.env.STELLAR_NETWORK || 'testnet', env = process.env) {
+  if (network !== 'testnet' && network !== 'mainnet') {
+    throw new Error(`Unsupported network "${network}". Expected "testnet" or "mainnet".`);
+  }
+
+  const manifestPath = resolve(REPO_ROOT, 'deployments', `${network}.json`);
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const treasury = manifest.contracts?.['budget-treasury'] ?? {};
+
+  return {
+    network: manifest.network,
+    networkPassphrase: manifest.network_passphrase,
+    rpcUrl: env.STELLAR_RPC_URL || manifest.rpc_url || null,
+    contractId: env.BUDGET_TREASURY_CONTRACT_ID || treasury.contract_id || null,
+    wasmHash: treasury.wasm_hash || null,
+    eventSchema: treasury.event_schema || null,
+  };
+}
+
+/**
+ * Computes the lowercase hex SHA-256 digest of a Buffer or Uint8Array.
+ */
+export function hashBytes(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+/**
+ * Computes the lowercase hex SHA-256 digest of a local supporting document.
+ */
+export function hashFile(filePath) {
+  return hashBytes(readFileSync(filePath));
+}
+
+/**
+ * Normalizes and validates a 32-byte SHA-256 hex digest (optional 0x prefix).
+ */
+export function normalizeSha256Hex(value) {
+  const cleaned = String(value).trim().toLowerCase().replace(/^0x/, '');
+  if (!HEX_SHA256_RE.test(cleaned)) {
+    throw new Error('Expected a 64-character hex SHA-256 hash.');
+  }
+  return cleaned;
+}
+
+/**
+ * Verifies a local supporting document against an expected `receipt_hash`.
+ */
+export function verifyReceiptHash(filePath, expectedHash) {
+  const actualHash = hashFile(filePath);
+  const normalizedExpected = normalizeSha256Hex(expectedHash);
+  return {
+    match: actualHash === normalizedExpected,
+    actualHash,
+    expectedHash: normalizedExpected,
+  };
+}
+
+/**
+ * Encodes an ASCII symbol name into a base64 Soroban XDR `ScVal::Symbol`
+ * (discriminant 15 + 4-byte length + bytes + 4-byte XDR zero padding).
+ */
+export function encodeScValSymbol(name) {
+  if (!name || !/^[A-Za-z0-9_]{1,32}$/.test(name)) {
+    throw new Error(`Invalid Soroban symbol "${name}".`);
+  }
+  const strBytes = Buffer.from(name, 'ascii');
+  const paddedLen = Math.ceil(strBytes.length / 4) * 4;
+  const buf = Buffer.alloc(8 + paddedLen);
+  buf.writeInt32BE(SCV_SYMBOL, 0);
+  buf.writeUInt32BE(strBytes.length, 4);
+  strBytes.copy(buf, 8);
+  return buf.toString('base64');
+}
+
+/**
+ * Builds a Soroban JSON-RPC 2.0 `getEvents` payload filtered by Proof of Spend event name.
+ */
+export function buildGetEventsRequest({
+  contractId,
+  startLedger,
+  eventName = 'expense_recorded',
+  limit = 50,
+}) {
+  if (!contractId) {
+    throw new Error('Missing contractId for getEvents request.');
+  }
+  if (!Number.isInteger(startLedger) || startLedger <= 0) {
+    throw new Error('startLedger must be a positive integer.');
+  }
+  if (!Number.isInteger(limit) || limit <= 0 || limit > 1000) {
+    throw new Error('limit must be an integer between 1 and 1000.');
+  }
+  return {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'getEvents',
+    params: {
+      startLedger,
+      filters: [
+        {
+          type: 'contract',
+          contractIds: [contractId],
+          topics: [[encodeScValSymbol(eventName), '*']],
+        },
+      ],
+      pagination: { limit },
+    },
+  };
+}
+
+async function rpcCall(rpcUrl, body, fetchImpl) {
+  const res = await fetchImpl(rpcUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`Soroban RPC returned HTTP ${res.status}`);
+  }
+  const payload = await res.json();
+  if (payload.error) {
+    throw new Error(`Soroban RPC error (${payload.error.code}): ${payload.error.message}`);
+  }
+  return payload.result;
+}
+
+/**
+ * Queries Proof of Spend events from a Soroban RPC endpoint without needing an account.
+ */
+export async function fetchProofOfSpendEvents({
+  rpcUrl,
+  contractId,
+  startLedger,
+  eventName = 'expense_recorded',
+  limit = 50,
+  lookbackLedgers = 17_280,
+  fetchImpl = globalThis.fetch,
+}) {
+  if (!rpcUrl) {
+    throw new Error('Missing rpcUrl for Soroban RPC query.');
+  }
+  let effectiveStart = startLedger;
+  if (effectiveStart === undefined) {
+    const latest = await rpcCall(
+      rpcUrl,
+      { jsonrpc: '2.0', id: 1, method: 'getLatestLedger' },
+      fetchImpl,
+    );
+    effectiveStart = Math.max(1, latest.sequence - lookbackLedgers);
+  }
+  const req = buildGetEventsRequest({
+    contractId,
+    startLedger: effectiveStart,
+    eventName,
+    limit,
+  });
+  const result = await rpcCall(rpcUrl, req, fetchImpl);
+  return {
+    startLedger: effectiveStart,
+    latestLedger: result.latestLedger ?? null,
+    events: result.events ?? [],
+  };
+}

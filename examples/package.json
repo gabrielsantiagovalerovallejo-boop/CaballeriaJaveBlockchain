@@ -1,0 +1,15 @@
+{
+  "name": "truway-soroban-examples",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only Proof of Spend verification examples for Truway Soroban contracts",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "verify:receipt": "node verify-receipt.mjs",
+    "list:events": "node list-events.mjs"
+  }
+}
