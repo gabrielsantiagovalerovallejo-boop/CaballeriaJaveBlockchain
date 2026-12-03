@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: all fmt fmt-check lint test test-python test-kyc build bindings deploy clean
+.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples build bindings deploy clean
 
 all: fmt-check lint test build
 
@@ -23,6 +23,9 @@ test-python:
 test-kyc:
 	cargo test --locked -p kyc-registry
 	$(PYTHON) -B -m unittest discover -s tests -p 'test_*.py'
+
+test-examples:
+	npm --prefix examples test
 
 build:
 	./scripts/build.sh
