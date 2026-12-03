@@ -150,6 +150,54 @@ describe('getEvents RPC helpers', () => {
     assert.equal(res.latestLedger, 20_000);
   });
 
+  it('rejects invalid lookback windows before making RPC calls', async () => {
+    let calls = 0;
+    const mockFetch = async () => {
+      calls += 1;
+      throw new Error('RPC should not be called');
+    };
+
+    for (const lookbackLedgers of [0, -1, 1.5, NaN]) {
+      await assert.rejects(
+        () => fetchProofOfSpendEvents({
+          rpcUrl: 'https://rpc.example.org',
+          contractId: 'CTEST123',
+          lookbackLedgers,
+          fetchImpl: mockFetch,
+        }),
+        /lookbackLedgers must be a positive integer/,
+      );
+    }
+    assert.equal(calls, 0);
+  });
+
+  it('rejects a malformed latest-ledger response', async () => {
+    const mockFetch = async () => ({
+      ok: true,
+      json: async () => ({ jsonrpc: '2.0', id: 1, result: { sequence: '20000' } }),
+    });
+
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        fetchImpl: mockFetch,
+      }),
+      /missing a valid sequence/,
+    );
+  });
+
+  it('rejects a missing fetch implementation', async () => {
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        fetchImpl: null,
+      }),
+      /fetchImpl must be a function/,
+    );
+  });
+
   it('surfaces JSON-RPC errors clearly', async () => {
     const mockFetch = async () => ({
       ok: true,
