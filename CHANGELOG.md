@@ -44,6 +44,12 @@ All notable changes to this project are documented here. The format follows
 - JSON Schema conformance checker (`scripts/check_schemas.py`, `make check-schemas`) and
   Rust/TypeScript/README error-code parity checker (`scripts/check_error_codes.py`,
   `make check-errors`) with unit tests and CI integration.
+- Resumable Proof of Spend JSONL reference indexer (`examples/lib/indexer.mjs`,
+  `examples/index-events.mjs`) and governance/upgrade auditor (`examples/lib/governance-audit.mjs`,
+  `examples/audit-governance.mjs`) with unit tests.
+- Proof of Spend event-schema parity checker (`scripts/check_events_spec.py`, `make check-events`)
+  and `DataKey` storage stability checker (`scripts/check_storage_keys.py`, `make check-storage`)
+  wired into CI with unit tests.
 
 ### Fixed
 

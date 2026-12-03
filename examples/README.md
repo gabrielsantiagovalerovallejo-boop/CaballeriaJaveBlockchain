@@ -76,6 +76,24 @@ valid, `2` when audit findings are detected):
 node examples/verify-bundle.mjs path/to/events.json --receipts-dir path/to/receipts/
 ```
 
+### Audit treasury governance and contract upgrades
+
+Replay `member_added`, `member_removed`, `proposal_*` and `contract_upgraded` events to verify
+quorum, proposal lifecycles and post-upgrade activity:
+
+```bash
+node examples/audit-governance.mjs path/to/events.json --admin <G...> --admin <G...>
+```
+
+### Run the resumable JSONL reference indexer
+
+Persist decoded Proof of Spend events to NDJSON/JSONL with an atomic checkpoint cursor so records
+are preserved beyond the 7-day Soroban RPC retention window:
+
+```bash
+node examples/index-events.mjs --out events.jsonl --network testnet
+```
+
 ### Run the tests
 
 ```bash

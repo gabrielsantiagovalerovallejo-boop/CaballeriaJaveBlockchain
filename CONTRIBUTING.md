@@ -20,6 +20,8 @@ written, so we favor small, well-tested changes and clear reasoning over speed.
    make check-toolchain  # verify pinned Rust and Stellar CLI versions match CI
    make check-schemas    # verify JSON Schemas and sample Proof of Spend fixtures
    make check-errors     # verify budget-treasury error code parity across Rust/TS/README
+   make check-events     # verify Proof of Spend event names/fields across Rust/Schema/JS
+   make check-storage    # verify contract DataKey variants match docs/storage-and-ttl.md
    ```
 
 ## Workflow
