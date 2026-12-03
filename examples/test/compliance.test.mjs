@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { buildComplianceAudit, formatComplianceMarkdown } from '../lib/compliance.mjs';
+import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
+
+const auditScript = resolve(REPO_ROOT, 'examples/audit-report.mjs');
+const sampleFixture = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
+
+describe('buildComplianceAudit', () => {
+  it('computes per-currency utilization percentages and PASS verdict on valid events', () => {
+    const audit = buildComplianceAudit([
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        account: '5135',
+        currency: 'USDC',
+        budget: '2000000000',
+        proposer: 'G1',
+        approver: 'G2',
+      },
+      {
+        type: 'expense_recorded',
+        proposal_id: 2,
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'CO_PUC',
+        account: '5135',
+        currency: 'USDC',
+        amount: '500000000',
+        receipt_hash: 'aa'.repeat(32),
+        proposer: 'G1',
+        approver: 'G2',
+        line_paid: '500000000',
+        line_budget: '2000000000',
+      },
+    ]);
+
+    assert.equal(audit.verdict, 'PASS');
+    assert.equal(audit.ok, true);
+    assert.equal(audit.currencies.length, 1);
+    assert.equal(audit.currencies[0].utilization, '25.00%');
+    const md = formatComplianceMarkdown(audit);
+    assert.match(md, /- \*\*Verdict:\*\* PASS/);
+    assert.match(md, /\| USDC \| 1 \| 200\.0000000 \| 50\.0000000 \| 150\.0000000 \| 25\.00% \|/);
+  });
+
+  it('produces FAIL verdict with grouped invariant and governance findings', () => {
+    const audit = buildComplianceAudit(
+      [
+        { type: 'member_removed', member: 'G2' },
+        {
+          type: 'budget_set',
+          project: 'p1',
+          line: 'l1',
+          source: 's1',
+          chart: 'CO_PUC',
+          account: '5135',
+          currency: 'COP',
+          budget: '100',
+          proposer: 'G1',
+          approver: 'G1',
+        },
+      ],
+      { initialAdmins: ['G1', 'G2'] },
+    );
+
+    assert.equal(audit.verdict, 'FAIL');
+    assert.equal(audit.ok, false);
+    assert.equal(audit.invariants.byInvariant.invariant_1, 1);
+    assert.equal(audit.governance.findings.length, 1);
+    const md = formatComplianceMarkdown(audit);
+    assert.match(md, /## Findings/);
+    assert.match(md, /self_approval/);
+    assert.match(md, /quorum_lost/);
+  });
+});
+
+describe('audit-report CLI', () => {
+  it('exits 0 on valid sample fixture in JSON and Markdown and exits 2 on failing JSONL', () => {
+    const okRes = spawnSync(process.execPath, [auditScript, sampleFixture, '--format', 'markdown'], {
+      encoding: 'utf8',
+    });
+    assert.equal(okRes.status, 0);
+    assert.match(okRes.stdout, /\*\*Verdict:\*\* PASS/);
+
+    const dir = mkdtempSync(join(tmpdir(), 'truway-audit-'));
+    try {
+      const badJsonl = join(dir, 'bad.jsonl');
+      writeFileSync(
+        badJsonl,
+        '{"type":"budget_set","project":"p","line":"l","source":"s","chart":"CO_PUC","account":"5135","currency":"COP","budget":"100","proposer":"G1","approver":"G1"}\n',
+      );
+      const failRes = spawnSync(process.execPath, [auditScript, badJsonl], { encoding: 'utf8' });
+      assert.equal(failRes.status, 2);
+      const parsed = JSON.parse(failRes.stdout);
+      assert.equal(parsed.verdict, 'FAIL');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
