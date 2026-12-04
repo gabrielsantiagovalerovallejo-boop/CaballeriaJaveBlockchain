@@ -168,32 +168,37 @@ export function verifyProofOfSpendInvariants(events) {
           );
         }
         const nextPaid = line.paid + amount;
-        if (nextPaid > line.budget) {
+        const withinBudget = nextPaid <= line.budget;
+        if (!withinBudget) {
           fail(
             i,
             3,
             'budget_exceeded',
-            `${evt.type} pushes paid (${nextPaid}) above budget (${line.budget}) for ${key}.`,
+            evt.type + ' pushes paid (' + nextPaid + ') above budget (' + line.budget + ') for ' + key + '.',
           );
         }
-        line.paid = nextPaid;
 
-        // Invariant 6: payment does not exceed source funds
+        // Commit replay state only when every financial constraint is satisfied.
+        let fundsAccepted = true;
+        let nextFunds;
+        const fk = fundKey(evt);
         if (evt.type === 'payment_executed') {
-          const fk = fundKey(evt);
           const available = funds.get(fk) ?? 0n;
           if (amount > available) {
             fail(
               i,
               6,
               'insufficient_funds',
-              `payment_executed (${amount}) exceeds available source funds (${available}) for ${fk}.`,
+              'payment_executed (' + amount + ') exceeds available source funds (' + available + ') for ' + fk + '.',
             );
+            fundsAccepted = false;
           } else {
-            // A rejected overdraw must not create a negative balance that
-            // incorrectly makes later, otherwise affordable payments fail.
-            funds.set(fk, available - amount);
+            nextFunds = available - amount;
           }
+        }
+        if (withinBudget && fundsAccepted) {
+          line.paid = nextPaid;
+          if (evt.type === 'payment_executed') funds.set(fk, nextFunds);
         }
         break;
       }
