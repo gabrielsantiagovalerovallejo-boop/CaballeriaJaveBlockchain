@@ -85,6 +85,23 @@ export function buildProofOfSpendReport(events) {
     return lines.get(key);
   };
 
+  const checkLineClassification = (evt, entry) => {
+    for (const field of ['chart', 'currency']) {
+      const expected = entry[field];
+      const actual = evt[field];
+      if (expected && actual && expected !== actual) {
+        discrepancies.push({
+          type: field === 'chart' ? 'chart_mismatch' : 'currency_mismatch',
+          event: evt.type,
+          proposal_id: evt.proposal_id ?? null,
+          key: lineKeyOf(evt),
+          expected,
+          reported: actual,
+        });
+      }
+    }
+  };
+
   const getOrCreateSource = (evt) => {
     const key = fundKeyOf(evt);
     if (!sources.has(key)) {
@@ -191,6 +208,7 @@ export function buildProofOfSpendReport(events) {
           break;
         }
         const entry = getOrCreateLine(evt);
+        checkLineClassification(evt, entry);
         entry.paid += amount;
         entry.expenseCount += 1;
         if (!entry.currency && evt.currency) entry.currency = evt.currency;
@@ -248,6 +266,7 @@ export function buildProofOfSpendReport(events) {
           break;
         }
         const entry = getOrCreateLine(evt);
+        checkLineClassification(evt, entry);
         entry.paid += amount;
         entry.paymentCount += 1;
         if (!entry.currency && evt.currency) entry.currency = evt.currency;
