@@ -361,19 +361,19 @@ describe('Proof of Spend reference indexer', () => {
       assert.equal(existsSync(checkpointPath + '.lock'), false);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
-  it('reclaims a lock only when its recorded process no longer exists', async () => {
+  it('fails closed on stale locks instead of racing to reclaim them', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-stale-lock-'));
     try {
       const outputPath = join(dir, 'events.jsonl');
       const checkpointPath = join(dir, 'cursor.json');
-      writeFileSync(outputPath + '.lock', JSON.stringify({ pid: 2147483647, token: 'abandoned-owner', startedAt: '2026-01-01T00:00:00.000Z' }));
-      const result = await syncProofOfSpendEvents({
+      const lockPath = outputPath + '.lock';
+      writeFileSync(lockPath, JSON.stringify({ pid: 2147483647, token: 'abandoned-owner', startedAt: '2026-01-01T00:00:00.000Z' }));
+      await assert.rejects(() => syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
         eventNames: ['proposal_created'], checkpointPath, outputPath,
-        fetchImpl: async () => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }) }),
-      });
-      assert.equal(result.lastLedger, 100);
-      assert.equal(existsSync(outputPath + '.lock'), false);
+        fetchImpl: async () => { throw new Error('RPC must not be called while a lock exists'); },
+      }), /already exists.*recorded PID 2147483647/);
+      assert.equal(existsSync(lockPath), true);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   it('indexes decoded events to JSONL, saves checkpoint, and deduplicates on resume', async () => {

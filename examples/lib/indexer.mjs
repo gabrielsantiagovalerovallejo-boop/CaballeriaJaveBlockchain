@@ -9,8 +9,8 @@ const MAX_SEEN_IDS = 10_000;
 
 /**
  * Acquires an exclusive lock for the durable indexer output.
- * Live owners are never removed automatically; stale PIDs may be reclaimed.
- * Malformed locks fail closed so an active writer is never guessed away.
+ * Existing locks are never removed automatically. This avoids races while
+ * reclaiming stale files; operators must verify and remove abandoned locks.
  */
 function acquireIndexerLock(targetPath) {
   if (!targetPath) return () => {};
@@ -29,18 +29,7 @@ function acquireIndexerLock(targetPath) {
     if (!existing || !Number.isSafeInteger(existing.pid) || existing.pid <= 0 || typeof existing.token !== 'string') {
       throw new Error('Indexer lock ' + lockPath + ' is malformed; inspect it manually before removal.');
     }
-    let alive = true;
-    try { process.kill(existing.pid, 0); }
-    catch (probeError) {
-      if (probeError.code === 'ESRCH') alive = false;
-      else if (probeError.code !== 'EPERM') throw probeError;
-    }
-    if (alive) throw new Error('Another indexer is already running for ' + targetPath + ' (PID ' + existing.pid + ').');
-    try { unlinkSync(lockPath); createLock(); }
-    catch (retryError) {
-      if (retryError.code === 'EEXIST') throw new Error('Another indexer acquired the lock while recovering a stale lock for ' + targetPath + '.');
-      throw retryError;
-    }
+    throw new Error('Indexer lock ' + lockPath + ' already exists (recorded PID ' + existing.pid + '). Verify that no indexer is running, then remove the lock manually if it is stale.');
   }
   return () => {
     try {

@@ -89,9 +89,9 @@ node examples/audit-governance.mjs path/to/events.json --admin <G...> --admin <G
 
 Persist decoded Proof of Spend events to NDJSON/JSONL with cursor-based pagination and an atomic
 checkpoint so large result sets are not silently truncated at the RPC page limit. A per-output lock
-prevents concurrent runs from racing on the JSONL stream or checkpoint. After abrupt termination,
-a stale lock is reclaimed only when its recorded PID no longer exists; malformed locks fail closed
-and require manual inspection:
+prevents concurrent runs from racing on the JSONL stream or checkpoint. After abrupt termination, the lock remains in place intentionally: the indexer never guesses
+whether a process is dead, avoiding races that could let two writers proceed. Verify that no
+indexer is running before manually removing an abandoned lock:
 
 ```bash
 node examples/index-events.mjs --out events.jsonl --network testnet
