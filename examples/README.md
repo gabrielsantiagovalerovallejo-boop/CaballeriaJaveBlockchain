@@ -66,6 +66,9 @@ node examples/build-report.mjs examples/fixtures/sample-events.json --format csv
 npm --prefix examples run demo:report
 ```
 
+CSV export follows RFC 4180 quoting and prefixes formula-like untrusted text cells with an
+apostrophe before spreadsheet use. Numeric amounts remain numeric, including negative values.
+
 ### Audit an offline bundle of events and supporting documents
 
 Verify that every `expense_recorded` and `payment_executed` event matches a supporting file by
