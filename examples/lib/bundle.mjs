@@ -73,6 +73,7 @@ export function verifyAuditBundle({ events, receiptsDir }) {
     indexedFiles: indexedFiles.size,
     matchedReceipts,
     missingReceipts,
+    duplicateReceipts: report.duplicateReceipts,
     invariants,
     discrepancies: report.discrepancies,
     unknownCharts: report.unknownCharts,
