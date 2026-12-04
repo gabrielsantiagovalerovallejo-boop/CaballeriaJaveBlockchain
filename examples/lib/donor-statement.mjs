@@ -17,8 +17,16 @@ function escapeMd(value) {
 }
 
 function escapeCsv(value) {
-  const str = value === null || value === undefined ? '' : String(value);
-  if (/[",\r\n]/.test(str)) {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const numeric =
+    (typeof value === 'number' && Number.isFinite(value)) ||
+    typeof value === 'bigint' ||
+    (typeof value === 'string' && /^-?\\d+(?:\\.\\d+)?$/.test(value.trim()));
+  // Keep real numeric cells numeric while neutralizing formula-like untrusted text.
+  const str = !numeric && /^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw)
+    ? `'${raw}`
+    : raw;
+  if (/[",\\r\\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
