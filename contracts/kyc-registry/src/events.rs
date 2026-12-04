@@ -29,3 +29,21 @@ pub struct VerifierRevoked {
     #[topic]
     pub delegate: Address,
 }
+
+
+/// Topics: `("primary_verifier_transfer_proposed", proposed_verifier)`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PrimaryVerifierTransferProposed {
+    pub current_verifier: Address,
+    #[topic]
+    pub proposed_verifier: Address,
+}
+
+/// Topics: `("primary_verifier_transfer_accepted", new_verifier)`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PrimaryVerifierTransferAccepted {
+    #[topic]
+    pub new_verifier: Address,
+}
