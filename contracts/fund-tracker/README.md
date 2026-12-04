@@ -14,7 +14,7 @@ entry written by the contract admin.
 | `initialize(admin)` | `admin` | Sets the admin. Fails with `already_initialized` on a second call. |
 | `allocate(caller, project_id, amount_xlm)` | admin | Records or replaces the allocation of `project_id`. `caller` must be the admin. |
 | `get_allocation(project_id) -> Option<FundAllocation>` | none | Reads an allocation. |
-| `upgrade(new_wasm_hash)` | admin | Replaces the code in place, keeping the contract ID and storage. |
+| `upgrade(new_wasm_hash)` | admin | Replaces the code in place, keeping the contract ID and storage; refreshes the instance TTL. |
 
 ## Storage
 

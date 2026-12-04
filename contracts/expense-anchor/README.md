@@ -14,7 +14,7 @@ SHA-256 hash of its receipt, so anyone holding the file can prove it has not bee
 | `initialize(admin)` | `admin` | Sets the admin. Fails with `already_initialized` on a second call. |
 | `anchor(caller, expense_id, project_id, amount_xlm, receipt_hash)` | admin | Anchors an expense. `caller` must be the admin. |
 | `get_expense(expense_id) -> Option<AnchoredExpense>` | none | Reads an anchored expense. |
-| `upgrade(new_wasm_hash)` | admin | Replaces the code in place, keeping the contract ID and storage. |
+| `upgrade(new_wasm_hash)` | admin | Replaces the code in place, keeping the contract ID and storage; refreshes the instance TTL. |
 
 ## Storage
 

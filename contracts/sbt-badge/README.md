@@ -17,7 +17,7 @@ function by design. Revoked badges stay on the ledger with `status = Revoked`.
 | `get_badge(token_id) -> Option<Badge>` | none | Reads a badge. |
 | `get_badges(organization) -> Vec<Badge>` | none | All badges of an organization, active and revoked. |
 | `get_active_badges(organization) -> Vec<Badge>` | none | Active badges of an organization. |
-| `upgrade(new_wasm_hash)` | admin | Replaces the code in place, keeping the contract ID and storage. |
+| `upgrade(new_wasm_hash)` | admin | Replaces the code in place, keeping the contract ID and storage; refreshes the instance TTL. |
 
 ## Badge types
 
