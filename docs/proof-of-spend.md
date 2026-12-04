@@ -95,6 +95,11 @@ A conforming contract MUST guarantee:
 "Two members" means two distinct addresses. Binding addresses to real people (identity checks) is the
 implementer's responsibility and outside the ledger.
 
+The reference event auditor applies the same rule when replaying an exported history: an event
+that fails authorization, receipt, chart, budget or source-funds checks does not update the
+reconstructed line balance, source balance or receipt-use registry. Later events are therefore
+checked against the last accepted state rather than against a rejected event's attempted changes.
+
 ## 7. Reading the record
 
 ### Retention
