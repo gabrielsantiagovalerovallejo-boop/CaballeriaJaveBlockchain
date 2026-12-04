@@ -68,6 +68,8 @@ npm --prefix examples run demo:report
 
 CSV export follows RFC 4180 quoting and prefixes formula-like untrusted text cells with an
 apostrophe before spreadsheet use. Numeric amounts remain numeric, including negative values.
+The report flags zero or negative budgets and ledger movements as `invalid_amount` discrepancies
+and excludes those events from reconstructed balances and journal entries.
 
 ### Audit an offline bundle of events and supporting documents
 
