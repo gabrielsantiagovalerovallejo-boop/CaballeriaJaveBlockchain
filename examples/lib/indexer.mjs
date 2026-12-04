@@ -260,13 +260,17 @@ export async function syncProofOfSpendEvents({
     if (checkpoint.queryFingerprint && checkpoint.queryFingerprint !== queryFingerprint) {
       throw new Error('Indexer checkpoint belongs to a different RPC endpoint, contract or event filter. Use a separate output and checkpoint path for this query.');
     }
-    const isLegacyCheckpoint = checkpoint.lastLedger !== null && !checkpoint.queryFingerprint;
-    if (isLegacyCheckpoint) {
+    const hasUnscopedState = !checkpoint.queryFingerprint && (
+      checkpoint.lastLedger !== null ||
+      checkpoint.seenIds.length > 0 ||
+      (outputPath && existsSync(outputPath))
+    );
+    if (hasUnscopedState) {
       if (startLedger === undefined) {
-        throw new Error('Legacy indexer checkpoint has no query fingerprint. Re-run with an explicit --start-ledger and a fresh output file, or use fresh output and checkpoint paths.');
+        throw new Error('Legacy indexer state has no query fingerprint. Re-run with an explicit --start-ledger and a fresh output file, or use fresh output and checkpoint paths.');
       }
       if (outputPath && existsSync(outputPath)) {
-        throw new Error('Legacy indexer checkpoint cannot safely reuse an existing JSONL output without a query fingerprint. Use a fresh output file and an explicit --start-ledger.');
+        throw new Error('Legacy indexer state cannot safely reuse an existing JSONL output without a query fingerprint. Use a fresh output file and an explicit --start-ledger.');
       }
     }
     const resumeLedger = checkpoint.queryFingerprint === queryFingerprint ? checkpoint.lastLedger : null;

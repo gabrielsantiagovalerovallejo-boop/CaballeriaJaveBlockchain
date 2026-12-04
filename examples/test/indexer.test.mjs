@@ -223,6 +223,7 @@ describe('Proof of Spend reference indexer', () => {
         lastLedger: 100,
         seenIds: [],
         updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({ rpcUrl: 'https://rpc.example.org', contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4', eventNames: ['proposal_created'] }),
       }));
 
       const rpcEvent = {
@@ -275,6 +276,7 @@ describe('Proof of Spend reference indexer', () => {
         lastLedger: 100,
         seenIds: [],
         updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({ rpcUrl: 'https://rpc.example.org', contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4', eventNames: ['proposal_created'] }),
       }));
       const rpcEvent = {
         id: 'event-100',
@@ -398,6 +400,12 @@ describe('Proof of Spend reference indexer', () => {
       const previous = { eventId: 'prior-event', memo: 'donación café ☕️' };
       const durablePrefix = JSON.stringify(previous) + '\n';
       writeFileSync(outputPath, durablePrefix + '{"eventId":"partial-');
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: 100,
+        seenIds: [],
+        updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({ rpcUrl: 'https://rpc.example.org', contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4', eventNames: ['proposal_created'] }),
+      }));
       const rpcEvent = {
         id: 'prior-event', ledger: 100, txHash: 'tx-prior',
         contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
@@ -423,11 +431,19 @@ describe('Proof of Spend reference indexer', () => {
         Buffer.from('"}\n'),
       ]);
       writeFileSync(outputPath, Buffer.concat([validPrefix, invalidRecord]));
+      const checkpointPath = join(dir, 'cursor.json');
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: 100,
+        seenIds: [],
+        updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({ rpcUrl: 'https://rpc.example.org', contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4', eventNames: ['proposal_created'] }),
+      }));
       await assert.rejects(() => syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org',
         contractId: 'CTEST123',
         eventNames: ['proposal_created'],
         outputPath,
+        checkpointPath,
         startLedger: 100,
         fetchImpl: async () => { throw new Error('RPC must not be called for a corrupt JSONL file'); },
       }), /Invalid UTF-8 in JSONL record/);
