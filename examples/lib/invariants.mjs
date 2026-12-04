@@ -59,7 +59,9 @@ export function verifyProofOfSpendInvariants(events) {
         }
         const key = lineKey(evt);
         const existing = lines.get(key);
-        // Invariant 3: budget is never set below what was already paid
+        // Reject invalid updates without mutating the last valid line state. This
+        // keeps later checks anchored to the accepted budget and currency.
+        let updateAllowed = true;
         if (existing && budget < existing.paid) {
           fail(
             i,
@@ -67,6 +69,7 @@ export function verifyProofOfSpendInvariants(events) {
             'budget_below_paid',
             `Budget (${budget}) cannot be set below already paid amount (${existing.paid}) for ${key}.`,
           );
+          updateAllowed = false;
         }
         if (existing && existing.paid > 0n && existing.currency && evt.currency && existing.currency !== evt.currency) {
           fail(
@@ -75,13 +78,16 @@ export function verifyProofOfSpendInvariants(events) {
             'currency_changed_after_spend',
             `Currency cannot change from ${existing.currency} to ${evt.currency} after spending on ${key}.`,
           );
+          updateAllowed = false;
         }
-        lines.set(key, {
-          chart: evt.chart,
-          currency: evt.currency,
-          budget,
-          paid: existing ? existing.paid : 0n,
-        });
+        if (updateAllowed) {
+          lines.set(key, {
+            chart: evt.chart,
+            currency: evt.currency,
+            budget,
+            paid: existing ? existing.paid : 0n,
+          });
+        }
         break;
       }
 
