@@ -115,6 +115,42 @@ describe('Proof of Spend reference indexer', () => {
     );
   });
 
+  it('uses one shared lookback start when the latest ledger changes between filters', async () => {
+    let latestLedgerCalls = 0;
+    const eventStarts = [];
+    await syncProofOfSpendEvents({
+      rpcUrl: 'https://rpc.example.org',
+      contractId: 'CTEST123',
+      eventNames: ['proposal_created', 'expense_recorded'],
+      lookbackLedgers: 100,
+      fetchImpl: async (_url, options) => {
+        const body = JSON.parse(options.body);
+        if (body.method === 'getLatestLedger') {
+          latestLedgerCalls += 1;
+          return {
+            ok: true,
+            json: async () => ({
+              jsonrpc: '2.0',
+              id: 1,
+              result: { sequence: latestLedgerCalls === 1 ? 1000 : 1010 },
+            }),
+          };
+        }
+        eventStarts.push(body.params.startLedger);
+        return {
+          ok: true,
+          json: async () => ({
+            jsonrpc: '2.0',
+            id: 1,
+            result: { latestLedger: eventStarts.length === 1 ? 1000 : 1010, events: [] },
+          }),
+        };
+      },
+    });
+    assert.equal(latestLedgerCalls, 1);
+    assert.deepEqual(eventStarts, [900, 900]);
+  });
+
   it('queries each distinct event filter only once', async () => {
     let calls = 0;
     await syncProofOfSpendEvents({

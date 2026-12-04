@@ -282,7 +282,7 @@ export async function syncProofOfSpendEvents({
     // IDs from an unscoped legacy checkpoint cannot safely deduplicate another query.
     const seen = new Set(checkpoint.queryFingerprint === queryFingerprint ? checkpoint.seenIds : []);
     for (const eventId of loadOutputSeenIds(outputPath)) seen.add(eventId);
-    const effectiveStart =
+    let effectiveStart =
       startLedger ?? (resumeLedger !== null ? resumeLedger + 1 : undefined);
 
     const collected = [];
@@ -306,6 +306,11 @@ export async function syncProofOfSpendEvents({
           lookbackLedgers,
           fetchImpl,
         });
+        // When no cursor is supplied, the helper may resolve the initial
+        // lookback from getLatestLedger. Reuse that exact start for every filter.
+        if (effectiveStart === undefined && res.startLedger !== undefined) {
+          effectiveStart = res.startLedger;
+        }
         safeLedger = safeLedger === null
           ? res.latestLedger
           : Math.min(safeLedger, res.latestLedger);
