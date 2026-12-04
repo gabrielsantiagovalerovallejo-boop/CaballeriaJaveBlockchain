@@ -32,7 +32,7 @@ Five design findings are documented below; the resolved items reflect the curren
 verifier key is lost or compromised, delegates cannot be safely re-administered without deploying
 a new registry instance.
 
-**Resolved.** The current primary proposes a successor, and only that exact address can accept with its own authorization. Until acceptance, the current primary remains authoritative. Proposal and acceptance are emitted as indexed events; regression tests cover unauthorized proposals, non-pending acceptors, missing signatures and successful rotation.
+**Resolved.** The current primary proposes a successor, and only that exact address can accept with its own authorization. Until acceptance, the current primary remains authoritative. Proposal, acceptance and primary-authorized cancellation are emitted as indexed events. A cancelled successor cannot later accept; repeated cancellation is a no-op. Regression tests cover unauthorized proposals and cancellations, non-pending acceptors, missing signatures, successful rotation and event topics.
 
 ### KR-02: No on-chain upgrade mechanism
 
