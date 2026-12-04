@@ -371,4 +371,23 @@ describe('report exporters', () => {
     assert.ok(rows[0].startsWith('event,proposal_id,project,'));
     assert.ok(rows[1].includes('"proj, ""quoted"""'));
   });
+  it('reports non-positive amounts without applying invalid events to balances', () => {
+    const report = buildProofOfSpendReport([
+      { type: 'budget_set', project: 'p', source: 's', line: 'l', budget: '0' },
+      { type: 'project_funded', project: 'p', source: 's', amount: '-10' },
+      { type: 'expense_recorded', project: 'p', source: 's', line: 'l', amount: '0', receipt_hash: 'aa'.repeat(32) },
+      { type: 'payment_executed', project: 'p', source: 's', line: 'l', amount: '-5', receipt_hash: 'bb'.repeat(32) },
+    ]);
+
+    assert.deepEqual(report.lines, []);
+    assert.deepEqual(report.sources, []);
+    assert.deepEqual(report.journal, []);
+    assert.deepEqual(report.discrepancies, [
+      { type: 'invalid_amount', event: 'budget_set', field: 'budget', amount: '0' },
+      { type: 'invalid_amount', event: 'project_funded', field: 'amount', amount: '-10' },
+      { type: 'invalid_amount', event: 'expense_recorded', field: 'amount', amount: '0' },
+      { type: 'invalid_amount', event: 'payment_executed', field: 'amount', amount: '-5' },
+    ]);
+  });
+
 });
