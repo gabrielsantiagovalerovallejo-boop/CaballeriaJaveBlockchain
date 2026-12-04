@@ -809,10 +809,7 @@ fn only_current_primary_can_cancel_pending_verifier_transfer() {
         client.try_cancel_primary_verifier_transfer(&imposter),
         Err(Ok(Error::UnauthorizedVerifier)),
     );
-    assert_eq!(
-        client.try_accept_primary_verifier(&successor),
-        Ok(Ok(())),
-    );
+    assert_eq!(client.try_accept_primary_verifier(&successor), Ok(Ok(())));
     assert!(client.is_verifier(&successor));
 }
 
@@ -827,7 +824,12 @@ fn cancelling_without_pending_transfer_is_idempotent() {
     client.cancel_primary_verifier_transfer(&primary);
 
     assert!(client.is_verifier(&primary));
-    assert!(env.events().all().filter_by_contract(&client.address).events().is_empty());
+    assert!(env
+        .events()
+        .all()
+        .filter_by_contract(&client.address)
+        .events()
+        .is_empty());
 }
 
 #[test]
