@@ -97,6 +97,73 @@ fn test_rejected_subject_is_not_verified() {
 }
 
 #[test]
+fn non_approved_statuses_never_retain_an_expiry() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let subject = Address::generate(&env);
+
+    // A rejected record must not look time-limited or become valid later.
+    client.set_status(
+        &verifier,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Rejected,
+        &900,
+    );
+    let rejected = client.get_verification(&subject, &SubjectKind::Kyc);
+    assert_eq!(rejected.status, VerificationStatus::Rejected);
+    assert_eq!(rejected.expires_at_ledger, 0);
+    assert!(!client.is_verified(&subject, &SubjectKind::Kyc));
+
+    // Revocation also clears an expiry even if a caller supplies one.
+    client.set_status(
+        &verifier,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Revoked,
+        &800,
+    );
+    let revoked = client.get_verification(&subject, &SubjectKind::Kyc);
+    assert_eq!(revoked.status, VerificationStatus::Revoked);
+    assert_eq!(revoked.expires_at_ledger, 0);
+    env.ledger().set_sequence_number(1_000);
+    assert!(!client.is_verified(&subject, &SubjectKind::Kyc));
+}
+
+#[test]
+fn expired_approval_can_be_renewed_without_changing_subject_kind() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let subject = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &150,
+    );
+    env.ledger().set_sequence_number(150);
+    assert!(!client.is_verified(&subject, &SubjectKind::Kyc));
+
+    client.set_status(
+        &verifier,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &300,
+    );
+    assert!(client.is_verified(&subject, &SubjectKind::Kyc));
+    assert!(!client.is_verified(&subject, &SubjectKind::Kyb));
+    assert_eq!(
+        client.get_verification(&subject, &SubjectKind::Kyc).expires_at_ledger,
+        300
+    );
+}
+
+#[test]
 fn test_revocation_clears_an_approval() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
