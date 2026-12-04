@@ -23,11 +23,11 @@ describe('JSON and JSONL event loader', () => {
   it('reports line numbers for malformed single-record JSONL files', () => {
     assert.throws(
       () => parseEventsText('{not-json}', 'single-event.jsonl'),
-      /single-event\\.jsonl:1: invalid JSONL record/,
+      /single-event\.jsonl:1: invalid JSONL record/,
     );
     assert.throws(
       () => parseEventsText('{not-json}', 'single-event.ndjson'),
-      /single-event\\.ndjson:1: invalid JSONL record/,
+      /single-event\.ndjson:1: invalid JSONL record/,
     );
   });
 
