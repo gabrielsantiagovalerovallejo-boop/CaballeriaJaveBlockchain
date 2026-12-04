@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -416,6 +416,42 @@ describe('Proof of Spend reference indexer', () => {
       assert.equal(existsSync(outputPath + '.lock'), false);
       assert.equal(loadCheckpoint(checkpointPath).lastLedger, 100);
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('normalizes symlink aliases before acquiring output locks', { skip: process.platform === 'win32' }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-symlink-lock-'));
+    try {
+      const realOutputPath = join(dir, 'events.jsonl');
+      const aliasOutputPath = join(dir, 'events-alias.jsonl');
+      const firstCheckpoint = join(dir, 'first-cursor.json');
+      const secondCheckpoint = join(dir, 'second-cursor.json');
+      writeFileSync(realOutputPath, '');
+      symlinkSync(realOutputPath, aliasOutputPath);
+      const contractId = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
+      let announceFetch;
+      const fetchStarted = new Promise((resolve) => { announceFetch = resolve; });
+      let finishFetch;
+      const fetchGate = new Promise((resolve) => { finishFetch = resolve; });
+      const firstRun = syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
+        checkpointPath: firstCheckpoint, outputPath: realOutputPath,
+        fetchImpl: async () => {
+          announceFetch(); await fetchGate;
+          return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }) };
+        },
+      });
+      await fetchStarted;
+      await assert.rejects(() => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
+        checkpointPath: secondCheckpoint, outputPath: aliasOutputPath,
+        fetchImpl: async () => { throw new Error('RPC must not be called through a symlink alias'); },
+      }), /Another indexer is already running/);
+      finishFetch();
+      await firstRun;
+      assert.equal(existsSync(realOutputPath + '.lock'), false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('also prevents concurrent runs that share only the checkpoint path', async () => {

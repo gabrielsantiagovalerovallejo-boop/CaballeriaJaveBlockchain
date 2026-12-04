@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, truncateSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, truncateSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 
 import { PROOF_OF_SPEND_EVENTS, fetchProofOfSpendEvents } from './proof-of-spend.mjs';
 import { decodeSorobanEvent } from './xdr.mjs';
@@ -62,10 +62,21 @@ function acquireIndexerLock(targetPath) {
  * Locks every durable path in a stable order to avoid deadlocks when runs
  * share either the JSONL output or checkpoint independently.
  */
+function canonicalizeLockTarget(targetPath) {
+  const absolutePath = resolve(targetPath);
+  mkdirSync(dirname(absolutePath), { recursive: true });
+  try {
+    return realpathSync(absolutePath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return resolve(realpathSync(dirname(absolutePath)), basename(absolutePath));
+  }
+}
+
 function acquireIndexerLocks(targetPaths) {
   const releases = [];
   try {
-    for (const targetPath of [...new Set(targetPaths.filter(Boolean).map((targetPath) => resolve(targetPath)))].sort()) {
+    for (const targetPath of [...new Set(targetPaths.filter(Boolean).map(canonicalizeLockTarget))].sort()) {
       releases.push(acquireIndexerLock(targetPath));
     }
   } catch (error) {
