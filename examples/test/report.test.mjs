@@ -279,6 +279,7 @@ describe('report exporters', () => {
     assert.match(md, /^# Proof of Spend Report/m);
     assert.match(md, /soacha-community-kitchen \| agency-cooperation-a/);
     assert.match(md, /- Duplicate receipts: 0/);
+    assert.match(md, /- Audit discrepancies: 0/);
     assert.match(md, /- Unregistered charts: none/);
   });
 
