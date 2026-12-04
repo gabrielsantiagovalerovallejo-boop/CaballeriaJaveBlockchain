@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -101,9 +102,24 @@ export function appendJsonl(outputPath, records) {
   appendFileSync(outputPath, payload, 'utf8');
 }
 
-function eventFingerprint(rpcEvent, decoded) {
-  if (rpcEvent.id) return String(rpcEvent.id);
-  return `${decoded.ledger ?? 0}:${decoded.txHash ?? ''}:${decoded.type ?? ''}:${decoded.proposal_id ?? decoded.id ?? ''}`;
+function eventFingerprint(rpcEvent) {
+  if (rpcEvent.id !== undefined && rpcEvent.id !== null) {
+    if (typeof rpcEvent.id !== 'string' || rpcEvent.id.trim() === '') {
+      throw new Error('Soroban RPC event id must be a non-empty string when provided.');
+    }
+    return rpcEvent.id;
+  }
+
+  // Ledger + transaction + type + proposal ID is not unique when one transaction
+  // emits multiple events of the same type. Hash the complete RPC event identity.
+  const identity = JSON.stringify({
+    ledger: rpcEvent.ledger ?? null,
+    txHash: rpcEvent.txHash ?? null,
+    contractId: rpcEvent.contractId ?? null,
+    topic: rpcEvent.topic,
+    value: rpcEvent.value,
+  });
+  return `sha256:${createHash('sha256').update(identity).digest('hex')}`;
 }
 
 /**
@@ -160,12 +176,12 @@ export async function syncProofOfSpendEvents({
       }
       for (const rawEvt of res.events) {
         const decoded = decodeSorobanEvent(rawEvt);
-        const fp = eventFingerprint(rawEvt, decoded);
+        const fp = eventFingerprint(rawEvt);
         if (seen.has(fp)) continue;
         seen.add(fp);
         collected.push({
-          eventId: fp,
           ...decoded,
+          eventId: fp,
         });
         if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
           maxLedger = decoded.ledger;

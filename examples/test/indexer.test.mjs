@@ -197,6 +197,75 @@ describe('Proof of Spend reference indexer', () => {
     }
   });
 
+  it('uses collision-resistant fallback IDs and protects generated eventId fields', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-fingerprint-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const base = {
+        ledger: 100,
+        txHash: 'tx-shared',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        topic: [encodeScValSymbol('proposal_created'), xdrU64(7).toString('base64')],
+      };
+      const events = [
+        { ...base, value: xdrMap([['kind', xdrSymbol('budget')], ['eventId', xdrSymbol('spoofed')]]).toString('base64') },
+        { ...base, value: xdrMap([['kind', xdrSymbol('expense')], ['eventId', xdrSymbol('spoofed')]]).toString('base64') },
+      ];
+      const fetchImpl = async () => ({
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 1,
+          result: { latestLedger: 100, events },
+        }),
+      });
+
+      const result = await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: base.contractId,
+        eventNames: ['proposal_created'],
+        outputPath,
+        startLedger: 100,
+        fetchImpl,
+      });
+
+      assert.equal(result.indexedCount, 2);
+      assert.notEqual(result.events[0].eventId, result.events[1].eventId);
+      assert.ok(result.events.every((event) => event.eventId.startsWith('sha256:')));
+      assert.ok(result.events.every((event) => event.eventId !== 'spoofed'));
+      assert.deepEqual(result.events.map((event) => event.kind), ['budget', 'expense']);
+      const persisted = readFileSync(outputPath, 'utf8').trim().split('\\n').map((line) => JSON.parse(line));
+      assert.equal(persisted.length, 2);
+      assert.deepEqual(persisted.map((event) => event.eventId), result.events.map((event) => event.eventId));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects non-string RPC event IDs instead of coercing them', async () => {
+    const event = {
+      id: { opaque: 'not-a-string' },
+      ledger: 100,
+      txHash: 'tx-invalid-id',
+      contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+      topic: [encodeScValSymbol('proposal_created'), xdrU64(1).toString('base64')],
+      value: xdrMap([['kind', xdrSymbol('budget')]]).toString('base64'),
+    };
+    await assert.rejects(
+      () => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: event.contractId,
+        eventNames: ['proposal_created'],
+        startLedger: 100,
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [event] } }),
+        }),
+      }),
+      /event id must be a non-empty string/,
+    );
+  });
+
   it('indexes decoded events to JSONL, saves checkpoint, and deduplicates on resume', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-'));
     try {
