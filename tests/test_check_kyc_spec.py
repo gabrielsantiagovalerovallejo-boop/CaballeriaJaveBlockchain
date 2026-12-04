@@ -39,7 +39,7 @@ class CheckKycSpecTests(unittest.TestCase):
             errors = check_kyc_spec.check_kyc_parity(root)
             joined = "\n".join(errors)
             self.assertIn("undocumented=['rotate_verifier']", joined)
-            self.assertIn("expires_at_ledger", joined)
+            self.assertIn("expires_at_ledger", joined)\n            self.assertIn("VerifierGranted", joined)
 
 
 if __name__ == "__main__":

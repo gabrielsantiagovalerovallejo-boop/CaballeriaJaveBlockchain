@@ -45,7 +45,7 @@ def check_kyc_parity(repo_root: Path = REPO_ROOT) -> list[str]:
             f"stale_in_readme={sorted(readme_fns - rust_fns)}"
         )
 
-    event_fields = set(EVENT_FIELD_RE.findall(events_path.read_text(encoding="utf-8")))
+    events_text = events_path.read_text(encoding="utf-8")\n    event_names = set(EVENT_NAME_RE.findall(events_text))\n    event_fields = set(EVENT_FIELD_RE.findall(events_text))
     docs_events = docs_events_path.read_text(encoding="utf-8")
     marker = "## `kyc-registry`"
     start = docs_events.find(marker)
@@ -55,7 +55,7 @@ def check_kyc_parity(repo_root: Path = REPO_ROOT) -> list[str]:
         rest = docs_events[start + len(marker) :]
         nxt = rest.find("\n## ")
         section = rest if nxt == -1 else rest[:nxt]
-        missing_fields = sorted(f for f in event_fields if f not in section)
+        documented_events = set(EVENT_DOC_RE.findall(section))\n        missing_events = sorted(event_names - documented_events)\n        if missing_events:\n            errors.append(\n                f"docs/events.md kyc-registry section missing event(s): {missing_events}"\n            )\n        missing_fields = sorted(f for f in event_fields if f not in section)
         if missing_fields:
             errors.append(
                 f"docs/events.md kyc-registry section missing VerificationUpdated field(s): {missing_fields}"
