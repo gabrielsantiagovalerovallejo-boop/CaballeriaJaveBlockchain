@@ -817,6 +817,46 @@ fn pending_expense_cannot_be_approved_after_proposer_is_demoted() {
 }
 
 #[test]
+fn pending_membership_change_cannot_be_approved_after_admin_is_demoted() {
+    let c = setup();
+    let newcomer = Address::generate(&c.env);
+
+    // The coordinator proposes a sensitive governance change as an admin.
+    let pending = c.client.propose(
+        &c.coordinator,
+        &Action::AddMember(MemberChange {
+            member: newcomer.clone(),
+            role: Role::Operator,
+        }),
+    );
+
+    // Another admin demotes the proposer before the original proposal executes.
+    pass(
+        &c,
+        &Action::AddMember(MemberChange {
+            member: c.coordinator.clone(),
+            role: Role::Approver,
+        }),
+    );
+
+    assert_eq!(
+        c.client.try_approve(&c.approver, &pending),
+        Err(Ok(Error::Unauthorized))
+    );
+    assert_eq!(c.client.role(&newcomer), None);
+    assert_eq!(
+        c.client.proposal(&pending).unwrap().status,
+        ProposalStatus::Pending
+    );
+
+    c.client.reject(&c.coordinator, &pending);
+    assert_eq!(
+        c.client.proposal(&pending).unwrap().status,
+        ProposalStatus::Rejected
+    );
+}
+
+#[test]
 fn quorum_cannot_be_lost_by_removal_or_role_change() {
     let c = setup();
     // Two admins: removing or demoting one would leave nobody to approve,
