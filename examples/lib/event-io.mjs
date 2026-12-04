@@ -38,7 +38,7 @@ export function parseEventsText(text, source = '<input>') {
       .map((line, idx) => ({ line: line.trim(), lineno: idx + 1 }))
       .filter((entry) => entry.line.length > 0);
 
-    const isJsonLinesFile = /\\.(?:jsonl|ndjson)$/i.test(source);
+    const isJsonLinesFile = /\.(?:jsonl|ndjson)$/i.test(source);
     if (nonEmpty.length <= 1 && !isJsonLinesFile) {
       throw new Error(`${source}: ${jsonErr.message}`);
     }
