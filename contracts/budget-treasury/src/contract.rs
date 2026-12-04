@@ -470,19 +470,27 @@ impl BudgetTreasury {
     // ---- Reads ----
 
     pub fn token(env: Env) -> Address {
-        storage::token(&env)
+        let token = storage::token(&env);
+        ttl::extend_instance(&env);
+        token
     }
 
     pub fn token_symbol(env: Env) -> Symbol {
-        storage::token_symbol(&env)
+        let symbol = storage::token_symbol(&env);
+        ttl::extend_instance(&env);
+        symbol
     }
 
     pub fn role(env: Env, member: Address) -> Option<Role> {
-        role_of(&env, &member)
+        let role = role_of(&env, &member);
+        ttl::extend_instance(&env);
+        role
     }
 
     pub fn members(env: Env) -> Map<Address, Role> {
-        storage::members(&env)
+        let members = storage::members(&env);
+        ttl::extend_instance(&env);
+        members
     }
 
     pub fn line(
