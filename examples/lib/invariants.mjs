@@ -18,6 +18,10 @@ function fundKey(evt) {
   return JSON.stringify([evt.project, evt.source]);
 }
 
+function hasIdentifier(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
 /**
  * Checks a chronological array of Proof of Spend events against the 8 invariants
  * defined in docs/proof-of-spend.md, section 6.
@@ -45,6 +49,10 @@ export function verifyProofOfSpendInvariants(events) {
 
     switch (evt.type) {
       case 'budget_set': {
+        if (!hasIdentifier(evt.project) || !hasIdentifier(evt.source) || !hasIdentifier(evt.line)) {
+          fail(i, 0, 'missing_identifiers', 'budget_set must specify non-empty project, source and line identifiers.');
+          break;
+        }
         // Invariant 1: every budget change needs two distinct signers.
         if (!evt.proposer || !evt.approver) {
           fail(i, 1, 'missing_signers', 'budget_set must specify both proposer and approver.');
@@ -92,6 +100,10 @@ export function verifyProofOfSpendInvariants(events) {
       }
 
       case 'project_funded': {
+        if (!hasIdentifier(evt.project) || !hasIdentifier(evt.source)) {
+          fail(i, 0, 'missing_identifiers', 'project_funded must specify non-empty project and source identifiers.');
+          break;
+        }
         // Invariant 8: amount > 0
         const amount = toBigInt(evt.amount);
         if (amount === null || amount <= 0n) {
@@ -105,6 +117,10 @@ export function verifyProofOfSpendInvariants(events) {
 
       case 'expense_recorded':
       case 'payment_executed': {
+        if (!hasIdentifier(evt.project) || !hasIdentifier(evt.source) || !hasIdentifier(evt.line)) {
+          fail(i, 0, 'missing_identifiers', `${evt.type} must specify non-empty project, source and line identifiers.`);
+          break;
+        }
         // Invariant 1: two distinct signers
         if (!evt.proposer || !evt.approver) {
           fail(i, 1, 'missing_signers', `${evt.type} must specify both proposer and approver.`);
