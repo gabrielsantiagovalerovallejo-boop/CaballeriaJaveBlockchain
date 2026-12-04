@@ -142,10 +142,13 @@ impl SbtBadge {
         }
 
         let ids = storage::org_badge_ids(&env, organization);
-        if ids.is_empty() || start >= ids.len() {
+        if ids.is_empty() {
             return Vec::new(&env);
         }
         ttl::extend_instance(&env);
+        if start >= ids.len() {
+            return Vec::new(&env);
+        }
 
         let end = core::cmp::min(start.saturating_add(limit), ids.len());
         let mut page = Vec::new(&env);
