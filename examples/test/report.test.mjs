@@ -246,6 +246,28 @@ describe('buildProofOfSpendReport', () => {
     assert.equal(report.duplicateReceipts[0].duplicate_proposal_id, 21);
   });
 
+  it('flags missing, malformed and zero spend receipts without reserving invalid hashes', () => {
+    const report = buildProofOfSpendReport([
+      { type: 'expense_recorded', proposal_id: 40, project: 'p', source: 's', line: 'l', amount: '1' },
+      { type: 'expense_recorded', proposal_id: 41, project: 'p', source: 's', line: 'l', amount: '1', receipt_hash: 'not-a-hash' },
+      { type: 'payment_executed', proposal_id: 42, project: 'p', source: 's', line: 'l', amount: '1', receipt_hash: '00'.repeat(32) },
+      { type: 'expense_recorded', proposal_id: 43, project: 'p', source: 's', line: 'l', amount: '0', receipt_hash: 'cc'.repeat(32) },
+      { type: 'expense_recorded', proposal_id: 44, project: 'p', source: 's', line: 'l', amount: '1', receipt_hash: 'cc'.repeat(32) },
+    ]);
+
+    assert.deepEqual(report.discrepancies.map((item) => ({
+      type: item.type, event: item.event, proposal_id: item.proposal_id, reason: item.reason,
+    })), [
+      { type: 'invalid_receipt', event: 'expense_recorded', proposal_id: 40, reason: 'receipt_hash is required' },
+      { type: 'invalid_receipt', event: 'expense_recorded', proposal_id: 41, reason: 'receipt_hash must be a non-zero 32-byte hexadecimal SHA-256 hash' },
+      { type: 'invalid_receipt', event: 'payment_executed', proposal_id: 42, reason: 'receipt_hash must be a non-zero 32-byte hexadecimal SHA-256 hash' },
+      { type: 'invalid_amount', event: 'expense_recorded', field: 'amount', amount: '0' },
+    ]);
+    assert.deepEqual(report.duplicateReceipts, []);
+    assert.equal(report.journal.length, 1);
+    assert.equal(report.journal[0].proposal_id, 44);
+  });
+
   it('rejects unknown event types instead of omitting them from the report', () => {
     assert.throws(
       () => buildProofOfSpendReport([{ type: 'expense_recordd', amount: '10' }]),
