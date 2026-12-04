@@ -127,6 +127,40 @@ impl SbtBadge {
         active
     }
 
+    /// Returns a bounded page of an organization's badge history.
+    /// Use this for organizations with long histories instead of loading every
+    /// badge in one call. The legacy get_badges method remains available.
+    pub fn get_badges_page(
+        env: Env,
+        organization: Address,
+        start: u32,
+        limit: u32,
+    ) -> Vec<Badge> {
+        const MAX_PAGE_SIZE: u32 = 100;
+        if limit == 0 || limit > MAX_PAGE_SIZE {
+            panic!("invalid_page_limit");
+        }
+
+        let ids = storage::org_badge_ids(&env, organization);
+        if ids.is_empty() || start >= ids.len() {
+            return Vec::new(&env);
+        }
+        ttl::extend_instance(&env);
+
+        let end = core::cmp::min(start.saturating_add(limit), ids.len());
+        let mut page = Vec::new(&env);
+        let mut index = start;
+        while index < end {
+            if let Some(id) = ids.get(index) {
+                if let Some(badge) = storage::get_badge(&env, id) {
+                    page.push_back(badge);
+                }
+            }
+            index += 1;
+        }
+        page
+    }
+
     /// Replaces the contract code in place, keeping its ID and storage. Admin only.
     pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) {
         storage::require_admin(&env);
