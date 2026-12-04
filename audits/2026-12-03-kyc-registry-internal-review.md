@@ -12,13 +12,13 @@
 `SubjectKind` (`Kyc` or `Kyb`), `VerificationStatus` and `expires_at_ledger` are stored on chain,
 with no PII or provider credentials. Authorization requires `verifier.require_auth()` at
 construction and checks primary or active delegated verifier signatures on every status update.
-Five design findings are documented below for tracking before any mainnet deployment.
+Five design findings are documented below; the resolved items reflect the current `main` implementation, not an independent security audit.
 
 ## Findings
 
 | ID | Severity | Status | Finding |
 |---|---|---|---|
-| KR-01 | Medium | Open, planned | Single primary verifier key with no rotation path |
+| KR-01 | Medium | Resolved in `main` | Single primary verifier key with no rotation path |
 | KR-02 | Medium | Open, planned | No on-chain upgrade mechanism |
 | KR-03 | Low | Resolved in `main` | Delegated verifier grant/revoke actions emit no events |
 | KR-04 | Low | Documented | `get_verification` extends persistent TTL during reads |
@@ -32,7 +32,7 @@ Five design findings are documented below for tracking before any mainnet deploy
 verifier key is lost or compromised, delegates cannot be safely re-administered without deploying
 a new registry instance.
 
-**Plan.** Add a two-step primary verifier transfer (or multisig/admin governance) before mainnet.
+**Resolved.** The current primary proposes a successor, and only that exact address can accept with its own authorization. Until acceptance, the current primary remains authoritative. Proposal and acceptance are emitted as indexed events; regression tests cover unauthorized proposals, non-pending acceptors, missing signatures and successful rotation.
 
 ### KR-02: No on-chain upgrade mechanism
 
