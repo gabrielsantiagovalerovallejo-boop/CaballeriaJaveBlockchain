@@ -53,7 +53,8 @@ export function buildComplianceAudit(events, { initialAdmins = [] } = {}) {
     invariants.ok &&
     governance.ok &&
     report.discrepancies.length === 0 &&
-    report.duplicateReceipts.length === 0;
+    report.duplicateReceipts.length === 0 &&
+    report.unknownCharts.length === 0;
 
   return {
     verdict: ok ? 'PASS' : 'FAIL',
