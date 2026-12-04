@@ -53,6 +53,27 @@ describe('buildComplianceAudit', () => {
     assert.match(md, /\| USDC \| 1 \| 200\.0000000 \| 50\.0000000 \| 150\.0000000 \| 25\.00% \|/);
   });
 
+  it('fails compliance when an event uses an unregistered chart of accounts', () => {
+    const audit = buildComplianceAudit([
+      {
+        type: 'budget_set',
+        project: 'p1',
+        line: 'l1',
+        source: 's1',
+        chart: 'UNREGISTERED_CHART',
+        account: '5135',
+        currency: 'COP',
+        budget: '100000000',
+        proposer: 'G1',
+        approver: 'G2',
+      },
+    ]);
+
+    assert.equal(audit.ok, false);
+    assert.equal(audit.verdict, 'FAIL');
+    assert.deepEqual(audit.reportChecks.unknownCharts, ['UNREGISTERED_CHART']);
+  });
+
   it('produces FAIL verdict with grouped invariant and governance findings', () => {
     const audit = buildComplianceAudit(
       [
