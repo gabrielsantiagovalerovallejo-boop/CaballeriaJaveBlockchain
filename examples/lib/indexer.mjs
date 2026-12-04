@@ -1,11 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, truncateSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, truncateSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 
 import { PROOF_OF_SPEND_EVENTS, fetchProofOfSpendEvents } from './proof-of-spend.mjs';
 import { decodeSorobanEvent } from './xdr.mjs';
 
 const MAX_SEEN_IDS = 10_000;
+
+/** Flushes file contents to storage before dependent state advances. */
+function syncFile(filePath) {
+  const fd = openSync(filePath, 'r+');
+  try { fsyncSync(fd); } finally { closeSync(fd); }
+}
 
 /**
  * Binds a checkpoint to the exact RPC endpoint, contract and event filter.
@@ -132,6 +138,7 @@ export function saveCheckpoint(checkpointPath, checkpoint) {
   const tmpPath = `${checkpointPath}.${process.pid}.${randomUUID()}.tmp`;
   try {
     writeFileSync(tmpPath, `${JSON.stringify(checkpoint, null, 2)}\n`, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    syncFile(tmpPath);
     renameSync(tmpPath, checkpointPath);
   } finally {
     try { unlinkSync(tmpPath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -189,6 +196,7 @@ function loadOutputSeenIds(outputPath) {
       // An incomplete final JSON/UTF-8 fragment is safe to discard; complete
       // records above remain untouched. The offset is measured in original bytes.
       truncateSync(outputPath, lastNewline + 1);
+      syncFile(outputPath);
       return seenIds;
     }
     addRecord(trailingText, trailingLineNumber);
@@ -206,6 +214,7 @@ export function appendJsonl(outputPath, records) {
   mkdirSync(dirname(outputPath), { recursive: true });
   const payload = `${records.map((r) => JSON.stringify(r)).join('\n')}\n`;
   appendFileSync(outputPath, payload, 'utf8');
+  syncFile(outputPath);
 }
 
 function eventFingerprint(rpcEvent) {
