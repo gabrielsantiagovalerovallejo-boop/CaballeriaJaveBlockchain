@@ -736,3 +736,39 @@ fn proposing_primary_to_itself_is_rejected() {
     );
     assert!(client.is_verifier(&primary));
 }
+
+
+#[test]
+fn primary_verifier_transfer_emits_proposal_and_acceptance_events() {
+    use soroban_sdk::testutils::Events as _;
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
+
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let successor = Address::generate(&env);
+
+    client.propose_primary_verifier(&primary, &successor);
+    client.accept_primary_verifier(&successor);
+
+    let events = env.events().all().filter_by_contract(&client.address);
+    assert_eq!(events.events().len(), 2);
+
+    let expected_topics: [xdr::VecM<xdr::ScVal>; 2] = [
+        vec![
+            &env,
+            Symbol::new(&env, "primary_verifier_transfer_proposed").into_val(&env),
+            successor.clone().into_val(&env),
+        ]
+        .into(),
+        vec![
+            &env,
+            Symbol::new(&env, "primary_verifier_transfer_accepted").into_val(&env),
+            successor.into_val(&env),
+        ]
+        .into(),
+    ];
+    for index in 0..2 {
+        let xdr::ContractEventBody::V0(body) = &events.events()[index].body;
+        assert_eq!(&body.topics, &expected_topics[index]);
+    }
+}
