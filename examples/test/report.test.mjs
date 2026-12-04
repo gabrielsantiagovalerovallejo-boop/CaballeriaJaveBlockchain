@@ -184,6 +184,39 @@ describe('buildProofOfSpendReport', () => {
     assert.equal(report.discrepancies[0].type, 'line_paid_mismatch');
   });
 
+  it('flags spend events booked to a different chart or currency than their budget line', () => {
+    const report = buildProofOfSpendReport([
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'expense',
+        chart: 'CO_PUC', currency: 'COP', budget: '100',
+      },
+      {
+        type: 'expense_recorded', proposal_id: 31, project: 'p', source: 's', line: 'expense',
+        chart: 'IFRS', currency: 'USDC', amount: '10', receipt_hash: 'aa'.repeat(32),
+      },
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'payment',
+        chart: 'IFRS', currency: 'USDC', budget: '100',
+      },
+      {
+        type: 'payment_executed', proposal_id: 32, project: 'p', source: 's', line: 'payment',
+        chart: 'CO_PUC', currency: 'COP', amount: '20', receipt_hash: 'bb'.repeat(32),
+      },
+    ]);
+
+    assert.deepEqual(report.discrepancies.map(({ type, event, proposal_id, expected, reported }) => ({
+      type, event, proposal_id, expected, reported,
+    })), [
+      { type: 'chart_mismatch', event: 'expense_recorded', proposal_id: 31, expected: 'CO_PUC', reported: 'IFRS' },
+      { type: 'currency_mismatch', event: 'expense_recorded', proposal_id: 31, expected: 'COP', reported: 'USDC' },
+      { type: 'chart_mismatch', event: 'payment_executed', proposal_id: 32, expected: 'IFRS', reported: 'CO_PUC' },
+      { type: 'currency_mismatch', event: 'payment_executed', proposal_id: 32, expected: 'USDC', reported: 'COP' },
+    ]);
+    // Keep the observed events in the journal; discrepancies annotate history rather
+    // than silently rewriting what the ledger emitted.
+    assert.equal(report.journal.length, 2);
+  });
+
   it('normalizes receipt hashes before detecting duplicates', () => {
     const hash = 'ab'.repeat(32);
     const report = buildProofOfSpendReport([
