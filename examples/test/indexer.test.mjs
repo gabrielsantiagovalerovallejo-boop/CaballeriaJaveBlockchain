@@ -115,6 +115,23 @@ describe('Proof of Spend reference indexer', () => {
     );
   });
 
+  it('queries each distinct event filter only once', async () => {
+    let calls = 0;
+    await syncProofOfSpendEvents({
+      rpcUrl: 'https://rpc.example.org',
+      contractId: 'CTEST123',
+      eventNames: ['proposal_created', 'proposal_created'],
+      fetchImpl: async () => {
+        calls += 1;
+        return {
+          ok: true,
+          json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }),
+        };
+      },
+    });
+    assert.equal(calls, 1);
+  });
+
   it('requires an explicit starting ledger before migrating a legacy checkpoint', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-legacy-scope-'));
     try {
@@ -126,7 +143,7 @@ describe('Proof of Spend reference indexer', () => {
         eventNames: ['proposal_created'],
         checkpointPath,
         fetchImpl: async () => { throw new Error('RPC must not be called'); },
-      }), /Legacy indexer checkpoint has no query fingerprint/);
+      }), /Legacy indexer state has no query fingerprint/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

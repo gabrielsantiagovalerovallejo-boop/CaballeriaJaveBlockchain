@@ -247,7 +247,8 @@ export async function syncProofOfSpendEvents({
   if (!Array.isArray(eventNames) || eventNames.length === 0) {
     throw new Error('eventNames must be a non-empty array of Proof of Spend event types.');
   }
-  for (const eventName of eventNames) {
+  const uniqueEventNames = [...new Set(eventNames)];
+  for (const eventName of uniqueEventNames) {
     if (!PROOF_OF_SPEND_EVENTS.includes(eventName)) {
       throw new Error(`Unsupported Proof of Spend event "${eventName}".`);
     }
@@ -260,7 +261,7 @@ export async function syncProofOfSpendEvents({
   const releaseLock = acquireIndexerLocks([outputPath, checkpointPath]);
   try {
     const checkpoint = loadCheckpoint(checkpointPath);
-    const queryFingerprint = createIndexerQueryFingerprint({ rpcUrl, contractId, eventNames });
+    const queryFingerprint = createIndexerQueryFingerprint({ rpcUrl, contractId, eventNames: uniqueEventNames });
     if (checkpoint.queryFingerprint && checkpoint.queryFingerprint !== queryFingerprint) {
       throw new Error('Indexer checkpoint belongs to a different RPC endpoint, contract or event filter. Use a separate output and checkpoint path for this query.');
     }
@@ -290,7 +291,7 @@ export async function syncProofOfSpendEvents({
     // advancing the shared checkpoint past ledgers not yet scanned by earlier filters.
     let safeLedger = null;
   
-    for (const eventName of eventNames) {
+    for (const eventName of uniqueEventNames) {
       let cursor;
       let firstPage = true;
       const pageCursors = new Set();
