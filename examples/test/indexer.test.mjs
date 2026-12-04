@@ -268,7 +268,40 @@ describe('Proof of Spend reference indexer', () => {
     );
   });
 
-  it('persists checkpoints through unique temporary files and leaves no temp file behind', () => {\n    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-atomic-checkpoint-'));\n    try {\n      const checkpointPath = join(dir, 'nested', 'cursor.json');\n      const checkpoint = { lastLedger: 123, seenIds: ['event-123'], updatedAt: '2026-12-04T00:00:00.000Z' };\n      saveCheckpoint(checkpointPath, checkpoint);\n      assert.deepEqual(loadCheckpoint(checkpointPath), checkpoint);\n      assert.deepEqual(requireDirectoryEntries(dirname(checkpointPath)), ['cursor.json']);\n    } finally { rmSync(dir, { recursive: true, force: true }); }\n  });\n\n  it('truncates an interrupted UTF-8 JSONL tail without rewriting earlier records', async () => {\n    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-utf8-recovery-'));\n    try {\n      const outputPath = join(dir, 'events.jsonl');\n      const checkpointPath = join(dir, 'cursor.json');\n      const previous = { eventId: 'prior-event', memo: 'donación café ☕️' };\n      const durablePrefix = JSON.stringify(previous) + '\n';\n      writeFileSync(outputPath, durablePrefix + '{"eventId":"partial-');\n      const rpcEvent = {\n        id: 'prior-event', ledger: 100, txHash: 'tx-prior',\n        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',\n        topic: [encodeScValSymbol('proposal_created'), xdrU64(1).toString('base64')],\n        value: xdrMap([['kind', xdrSymbol('budget')]]).toString('base64'),\n      };\n      await syncProofOfSpendEvents({\n        rpcUrl: 'https://rpc.example.org', contractId: rpcEvent.contractId,\n        eventNames: ['proposal_created'], checkpointPath, outputPath,\n        fetchImpl: async () => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 101, events: [rpcEvent] } }) }),\n      });\n      assert.equal(readFileSync(outputPath, 'utf8'), durablePrefix);\n    } finally { rmSync(dir, { recursive: true, force: true }); }\n  });\n  it('prevents concurrent writers from sharing the same JSONL output', async () => {
+  it('persists checkpoints through unique temporary files and leaves no temp file behind', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-atomic-checkpoint-'));
+    try {
+      const checkpointPath = join(dir, 'nested', 'cursor.json');
+      const checkpoint = { lastLedger: 123, seenIds: ['event-123'], updatedAt: '2026-12-04T00:00:00.000Z' };
+      saveCheckpoint(checkpointPath, checkpoint);
+      assert.deepEqual(loadCheckpoint(checkpointPath), checkpoint);
+      assert.deepEqual(readdirSync(dirname(checkpointPath)), ['cursor.json']);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('truncates an interrupted UTF-8 JSONL tail without rewriting earlier records', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-utf8-recovery-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const checkpointPath = join(dir, 'cursor.json');
+      const previous = { eventId: 'prior-event', memo: 'donación café ☕️' };
+      const durablePrefix = JSON.stringify(previous) + '\n';
+      writeFileSync(outputPath, durablePrefix + '{"eventId":"partial-');
+      const rpcEvent = {
+        id: 'prior-event', ledger: 100, txHash: 'tx-prior',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        topic: [encodeScValSymbol('proposal_created'), xdrU64(1).toString('base64')],
+        value: xdrMap([['kind', xdrSymbol('budget')]]).toString('base64'),
+      };
+      await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org', contractId: rpcEvent.contractId,
+        eventNames: ['proposal_created'], checkpointPath, outputPath,
+        fetchImpl: async () => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 101, events: [rpcEvent] } }) }),
+      });
+      assert.equal(readFileSync(outputPath, 'utf8'), durablePrefix);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('prevents concurrent writers from sharing the same JSONL output', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-lock-'));
     try {
       const outputPath = join(dir, 'events.jsonl');
