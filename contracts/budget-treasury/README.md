@@ -40,7 +40,7 @@ proposed and again when approved.
 | An expense or payment never exceeds what is left in its line for its funder | `BudgetExceeded` (5) |
 | A payment never exceeds the funds its source holds for the project | `InsufficientFunds` (6) |
 | A budget is never set below what was spent | `BudgetBelowPaid` (9) |
-| An expense or payment books to the chart of its line | `ChartMismatch` (10) |
+| An expense or payment books to the chart of its line; a spent line cannot change chart | `ChartMismatch` (10) |
 | The treasury keeps an admin and two members able to approve, from construction and when a role changes | `QuorumLost` (11) |
 | A supporting document backs only one expense or payment | `ReceiptAlreadyUsed` (13) |
 | Every expense and payment has a supporting document | `ReceiptRequired` (14) |

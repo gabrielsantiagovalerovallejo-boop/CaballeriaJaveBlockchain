@@ -124,6 +124,11 @@ fn check_budget(env: &Env, b: &BudgetChange) -> Result<(), Error> {
         if l.paid > 0 && l.currency != b.currency {
             return Err(Error::CurrencyMismatch);
         }
+        // A line with recorded expenditure cannot switch accounting charts:
+        // that would make one line's history span incompatible classifications.
+        if l.paid > 0 && l.chart != b.chart {
+            return Err(Error::ChartMismatch);
+        }
     }
     Ok(())
 }

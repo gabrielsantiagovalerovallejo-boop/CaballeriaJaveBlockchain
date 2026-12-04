@@ -277,6 +277,32 @@ fn budget_cannot_drop_below_what_was_spent() {
 }
 
 #[test]
+fn a_spent_line_cannot_change_accounting_chart() {
+    let c = setup();
+    let src = funder_a(&c.env);
+    pass(
+        &c,
+        &budget(&c, src.clone(), symbol_short!("COP"), 100_0000000),
+    );
+    pass(&c, &expense(&c, src.clone(), 10_0000000, id(&c.env, 125)));
+
+    assert_eq!(
+        c.client.try_propose(
+            &c.coordinator,
+            &budget(&c, src.clone(), symbol_short!("IFRS"), 100_0000000),
+        ),
+        Err(Ok(Error::ChartMismatch))
+    );
+
+    let line = c
+        .client
+        .line(&project(&c.env), &food(&c.env), &src)
+        .unwrap();
+    assert_eq!(line.chart, symbol_short!("CO_PUC"));
+    assert_eq!(line.paid, 10_0000000);
+}
+
+#[test]
 fn a_spent_line_cannot_change_currency() {
     let c = setup();
     cop_lines(&c);
