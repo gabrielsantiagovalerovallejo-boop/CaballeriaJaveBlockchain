@@ -440,7 +440,7 @@ describe('Proof of Spend reference indexer', () => {
       }));
       await assert.rejects(() => syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org',
-        contractId: 'CTEST123',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
         eventNames: ['proposal_created'],
         outputPath,
         checkpointPath,
