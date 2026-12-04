@@ -295,6 +295,37 @@ describe('Proof of Spend reference indexer', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
+  it('also prevents concurrent runs that share only the checkpoint path', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-checkpoint-lock-'));
+    try {
+      const checkpointPath = join(dir, 'cursor.json');
+      const firstOutput = join(dir, 'first.jsonl');
+      const secondOutput = join(dir, 'second.jsonl');
+      const contractId = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
+      let announceFetch;
+      const fetchStarted = new Promise((resolve) => { announceFetch = resolve; });
+      let finishFetch;
+      const fetchGate = new Promise((resolve) => { finishFetch = resolve; });
+      const firstRun = syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
+        checkpointPath, outputPath: firstOutput,
+        fetchImpl: async () => {
+          announceFetch(); await fetchGate;
+          return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }) };
+        },
+      });
+      await fetchStarted;
+      await assert.rejects(() => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
+        checkpointPath, outputPath: secondOutput,
+        fetchImpl: async () => { throw new Error('Second run must not reach RPC'); },
+      }), /Another indexer is already running/);
+      finishFetch();
+      await firstRun;
+      assert.equal(existsSync(firstOutput + '.lock'), false);
+      assert.equal(existsSync(checkpointPath + '.lock'), false);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
   it('reclaims a lock only when its recorded process no longer exists', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-stale-lock-'));
     try {

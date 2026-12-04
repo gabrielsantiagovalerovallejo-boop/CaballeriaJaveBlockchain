@@ -50,6 +50,30 @@ function acquireIndexerLock(targetPath) {
   };
 }
 
+
+/**
+ * Locks every durable path in a stable order to avoid deadlocks when runs
+ * share either the JSONL output or checkpoint independently.
+ */
+function acquireIndexerLocks(targetPaths) {
+  const releases = [];
+  try {
+    for (const targetPath of [...new Set(targetPaths.filter(Boolean))].sort()) {
+      releases.push(acquireIndexerLock(targetPath));
+    }
+  } catch (error) {
+    for (const release of releases.reverse()) release();
+    throw error;
+  }
+  return () => {
+    let firstError;
+    for (const release of releases.reverse()) {
+      try { release(); } catch (error) { firstError ??= error; }
+    }
+    if (firstError) throw firstError;
+  };
+}
+
 /**
  * Loads a persisted indexer checkpoint or returns a clean initial state.
  */
@@ -190,7 +214,7 @@ export async function syncProofOfSpendEvents({
     }
   }
 
-  const releaseLock = acquireIndexerLock(outputPath || checkpointPath);
+  const releaseLock = acquireIndexerLocks([outputPath, checkpointPath]);
   try {
   const checkpoint = loadCheckpoint(checkpointPath);
   const seen = new Set(checkpoint.seenIds);
