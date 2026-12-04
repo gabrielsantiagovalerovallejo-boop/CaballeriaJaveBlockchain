@@ -168,6 +168,36 @@ describe('verifyProofOfSpendInvariants', () => {
     assert.ok(codes.has('budget_exceeded'));
   });
 
+  it('preserves the last valid line state after a rejected budget update', () => {
+    const res = verifyProofOfSpendInvariants([
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'COP', budget: '100',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'COP', amount: '60', receipt_hash: HASH_A,
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'USDC', budget: '50',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'COP', amount: '30', receipt_hash: HASH_B,
+        proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    assert.deepEqual(res.violations.map((violation) => violation.code), [
+      'budget_below_paid',
+      'currency_changed_after_spend',
+    ]);
+  });
+
   it('catches budget_below_paid, currency change after spend, and insufficient funds', () => {
     const res = verifyProofOfSpendInvariants([
       {
