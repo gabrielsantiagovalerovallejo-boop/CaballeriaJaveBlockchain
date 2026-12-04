@@ -772,3 +772,83 @@ fn primary_verifier_transfer_emits_proposal_and_acceptance_events() {
         assert_eq!(&body.topics, &expected_topics[index]);
     }
 }
+
+
+#[test]
+fn primary_can_cancel_pending_verifier_transfer_and_old_successor_cannot_accept() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let first_successor = Address::generate(&env);
+    let replacement = Address::generate(&env);
+
+    client.propose_primary_verifier(&primary, &first_successor);
+    client.cancel_primary_verifier_transfer(&primary);
+
+    assert!(client.is_verifier(&primary));
+    assert!(!client.is_verifier(&first_successor));
+    assert_eq!(
+        client.try_accept_primary_verifier(&first_successor),
+        Err(Ok(Error::InvalidPendingVerifier)),
+    );
+
+    // The primary remains in control and can start a fresh handoff.
+    client.propose_primary_verifier(&primary, &replacement);
+    client.accept_primary_verifier(&replacement);
+    assert!(!client.is_verifier(&primary));
+    assert!(client.is_verifier(&replacement));
+}
+
+#[test]
+fn only_current_primary_can_cancel_pending_verifier_transfer() {
+    let env = Env::default();
+    let (primary, imposter, client) = setup(&env);
+    let successor = Address::generate(&env);
+
+    client.propose_primary_verifier(&primary, &successor);
+    assert_eq!(
+        client.try_cancel_primary_verifier_transfer(&imposter),
+        Err(Ok(Error::UnauthorizedVerifier)),
+    );
+    assert_eq!(
+        client.try_accept_primary_verifier(&successor),
+        Ok(Ok(())),
+    );
+    assert!(client.is_verifier(&successor));
+}
+
+#[test]
+fn cancelling_without_pending_transfer_is_idempotent() {
+    use soroban_sdk::testutils::Events as _;
+
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+
+    client.cancel_primary_verifier_transfer(&primary);
+    client.cancel_primary_verifier_transfer(&primary);
+
+    assert!(client.is_verifier(&primary));
+    assert!(env.events().all().filter_by_contract(&client.address).events().is_empty());
+}
+
+#[test]
+fn cancelling_pending_transfer_emits_the_cancelled_successor() {
+    use soroban_sdk::testutils::Events as _;
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
+
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let successor = Address::generate(&env);
+    client.propose_primary_verifier(&primary, &successor);
+    client.cancel_primary_verifier_transfer(&primary);
+
+    let events = env.events().all().filter_by_contract(&client.address);
+    assert_eq!(events.events().len(), 2);
+    let xdr::ContractEventBody::V0(body) = &events.events()[1].body;
+    let expected: xdr::VecM<xdr::ScVal> = vec![
+        &env,
+        Symbol::new(&env, "primary_verifier_transfer_cancelled").into_val(&env),
+        successor.into_val(&env),
+    ]
+    .into();
+    assert_eq!(body.topics, expected);
+}
