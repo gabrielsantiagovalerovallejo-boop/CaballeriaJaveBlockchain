@@ -88,7 +88,10 @@ node examples/audit-governance.mjs path/to/events.json --admin <G...> --admin <G
 ### Run the resumable JSONL reference indexer
 
 Persist decoded Proof of Spend events to NDJSON/JSONL with cursor-based pagination and an atomic
-checkpoint so large result sets are not silently truncated at the RPC page limit:
+checkpoint so large result sets are not silently truncated at the RPC page limit. A per-output lock
+prevents concurrent runs from racing on the JSONL stream or checkpoint. After abrupt termination,
+a stale lock is reclaimed only when its recorded PID no longer exists; malformed locks fail closed
+and require manual inspection:
 
 ```bash
 node examples/index-events.mjs --out events.jsonl --network testnet

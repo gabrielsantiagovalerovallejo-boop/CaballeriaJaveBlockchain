@@ -1,11 +1,54 @@
-import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 
 import { PROOF_OF_SPEND_EVENTS, fetchProofOfSpendEvents } from './proof-of-spend.mjs';
 import { decodeSorobanEvent } from './xdr.mjs';
 
 const MAX_SEEN_IDS = 10_000;
+
+/**
+ * Acquires an exclusive lock for the durable indexer output.
+ * Live owners are never removed automatically; stale PIDs may be reclaimed.
+ * Malformed locks fail closed so an active writer is never guessed away.
+ */
+function acquireIndexerLock(targetPath) {
+  if (!targetPath) return () => {};
+  const lockPath = resolve(targetPath) + '.lock';
+  const token = randomUUID();
+  const owner = { pid: process.pid, token, startedAt: new Date().toISOString() };
+  mkdirSync(dirname(lockPath), { recursive: true });
+  const createLock = () => writeFileSync(lockPath, JSON.stringify(owner) + '\n', { flag: 'wx', mode: 0o600 });
+  try {
+    createLock();
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    let existing;
+    try { existing = JSON.parse(readFileSync(lockPath, 'utf8')); }
+    catch { throw new Error('Indexer lock ' + lockPath + ' is unreadable; inspect it manually before removal.'); }
+    if (!existing || !Number.isSafeInteger(existing.pid) || existing.pid <= 0 || typeof existing.token !== 'string') {
+      throw new Error('Indexer lock ' + lockPath + ' is malformed; inspect it manually before removal.');
+    }
+    let alive = true;
+    try { process.kill(existing.pid, 0); }
+    catch (probeError) {
+      if (probeError.code === 'ESRCH') alive = false;
+      else if (probeError.code !== 'EPERM') throw probeError;
+    }
+    if (alive) throw new Error('Another indexer is already running for ' + targetPath + ' (PID ' + existing.pid + ').');
+    try { unlinkSync(lockPath); createLock(); }
+    catch (retryError) {
+      if (retryError.code === 'EEXIST') throw new Error('Another indexer acquired the lock while recovering a stale lock for ' + targetPath + '.');
+      throw retryError;
+    }
+  }
+  return () => {
+    try {
+      const current = JSON.parse(readFileSync(lockPath, 'utf8'));
+      if (current.token === token) unlinkSync(lockPath);
+    } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  };
+}
 
 /**
  * Loads a persisted indexer checkpoint or returns a clean initial state.
@@ -147,6 +190,8 @@ export async function syncProofOfSpendEvents({
     }
   }
 
+  const releaseLock = acquireIndexerLock(outputPath || checkpointPath);
+  try {
   const checkpoint = loadCheckpoint(checkpointPath);
   const seen = new Set(checkpoint.seenIds);
   for (const eventId of loadOutputSeenIds(outputPath)) seen.add(eventId);
@@ -224,4 +269,7 @@ export async function syncProofOfSpendEvents({
     lastLedger: nextCheckpoint.lastLedger,
     events: collected,
   };
+  } finally {
+    releaseLock();
+  }
 }
