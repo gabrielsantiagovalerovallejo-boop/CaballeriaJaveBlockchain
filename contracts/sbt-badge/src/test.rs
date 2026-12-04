@@ -118,6 +118,53 @@ fn test_get_badges_empty_for_unknown_org() {
 }
 
 #[test]
+fn get_badges_page_returns_only_the_requested_slice() {
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    let first = client.mint_badge(&org, &Symbol::new(&env, "kyb_verified"));
+    let second = client.mint_badge(&org, &Symbol::new(&env, "transparency_bronze"));
+    let third = client.mint_badge(&org, &Symbol::new(&env, "transparency_silver"));
+
+    let page = client.get_badges_page(&org, &1, &1);
+    assert_eq!(page.len(), 1);
+    assert_eq!(page.get(0).unwrap().token_id, second);
+
+    let tail = client.get_badges_page(&org, &2, &10);
+    assert_eq!(tail.len(), 1);
+    assert_eq!(tail.get(0).unwrap().token_id, third);
+
+    let all = client.get_badges_page(&org, &0, &3);
+    assert_eq!(all.len(), 3);
+    assert_eq!(all.get(0).unwrap().token_id, first);
+}
+
+#[test]
+fn get_badges_page_returns_empty_when_offset_is_past_history() {
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    client.mint_badge(&org, &Symbol::new(&env, "kyb_verified"));
+
+    assert!(client.get_badges_page(&org, &1, &10).is_empty());
+    assert!(client.get_badges_page(&org, &u32::MAX, &10).is_empty());
+}
+
+#[test]
+#[should_panic(expected = "invalid_page_limit")]
+fn get_badges_page_rejects_zero_limit() {
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    client.get_badges_page(&org, &0, &0);
+}
+
+#[test]
+#[should_panic(expected = "invalid_page_limit")]
+fn get_badges_page_rejects_oversized_limit() {
+    let (env, client, _admin) = setup();
+    let org = Address::generate(&env);
+    client.get_badges_page(&org, &0, &101);
+}
+
+#[test]
 fn test_get_active_badges_excludes_revoked() {
     let (env, client, _admin) = setup();
     let org = Address::generate(&env);
