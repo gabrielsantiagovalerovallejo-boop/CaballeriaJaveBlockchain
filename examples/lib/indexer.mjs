@@ -97,7 +97,7 @@ function acquireIndexerLocks(targetPaths) {
  */
 export function loadCheckpoint(checkpointPath) {
   if (!checkpointPath || !existsSync(checkpointPath)) {
-    return { lastLedger: null, seenIds: [], updatedAt: null };
+    return { lastLedger: null, seenIds: [], updatedAt: null, queryFingerprint: null };
   }
   const raw = JSON.parse(readFileSync(checkpointPath, 'utf8'));
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
