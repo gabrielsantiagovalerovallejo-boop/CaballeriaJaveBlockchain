@@ -116,8 +116,17 @@ export function buildProofOfSpendReport(events) {
   };
 
   const recordReceipt = (evt) => {
-    if (typeof evt.receipt_hash !== 'string' || evt.receipt_hash.trim() === '') return;
-    const receiptHash = evt.receipt_hash.trim().toLowerCase().replace(/^0x/, '');
+    const raw = typeof evt.receipt_hash === 'string' ? evt.receipt_hash.trim() : '';
+    const receiptHash = raw.toLowerCase().replace(/^0x/, '');
+    if (!/^[0-9a-f]{64}$/.test(receiptHash) || /^0+$/.test(receiptHash)) {
+      discrepancies.push({
+        type: 'invalid_receipt',
+        event: evt.type,
+        proposal_id: evt.proposal_id ?? null,
+        reason: raw ? 'receipt_hash must be a non-zero 32-byte hexadecimal SHA-256 hash' : 'receipt_hash is required',
+      });
+      return;
+    }
     const prev = seenReceipts.get(receiptHash);
     if (prev !== undefined) {
       duplicateReceipts.push({
@@ -196,6 +205,7 @@ export function buildProofOfSpendReport(events) {
       }
 
       case 'expense_recorded': {
+        recordReceipt(evt);
         checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
         if (amount <= 0n) {
@@ -213,7 +223,6 @@ export function buildProofOfSpendReport(events) {
         entry.expenseCount += 1;
         if (!entry.currency && evt.currency) entry.currency = evt.currency;
         if (!entry.chart && evt.chart) entry.chart = evt.chart;
-        recordReceipt(evt);
 
         if (evt.line_paid !== undefined && toBigInt(evt.line_paid, 'line_paid') !== entry.paid) {
           discrepancies.push({
@@ -254,6 +263,7 @@ export function buildProofOfSpendReport(events) {
       }
 
       case 'payment_executed': {
+        recordReceipt(evt);
         checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
         if (amount <= 0n) {
@@ -271,7 +281,6 @@ export function buildProofOfSpendReport(events) {
         entry.paymentCount += 1;
         if (!entry.currency && evt.currency) entry.currency = evt.currency;
         if (!entry.chart && evt.chart) entry.chart = evt.chart;
-        recordReceipt(evt);
 
         const src = getOrCreateSource(evt);
         src.paidOnLedger += amount;
