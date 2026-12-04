@@ -71,6 +71,19 @@ node examples/audit-report.mjs events.jsonl --format markdown
 node examples/trial-balance.mjs events.jsonl --format markdown
 ```
 
+The compliance verdict also fails when an event references an account chart that is not in
+the registered chart-of-accounts list. If you know the treasury's initial administrators,
+supply each distinct address with `--admin`; the governance audit validates that the
+starting snapshot already has an administrator and at least two members able to decide:
+
+```bash
+node examples/audit-report.mjs events.jsonl --format markdown \
+  --admin G... --admin G...
+```
+
+Without `--admin`, the tool can replay governance events but cannot independently establish
+the initial quorum from the event stream alone.
+
 ### Step 6 — Seal the audit archive or compare against a prior snapshot
 
 Create a tamper-evident manifest so any post-audit edit to events or invoices is detected
