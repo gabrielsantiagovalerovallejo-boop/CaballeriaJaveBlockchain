@@ -327,6 +327,26 @@ describe('getEvents RPC helpers', () => {
     }
   });
 
+  it('rejects malformed JSON-RPC error objects and ambiguous result/error responses', async () => {
+    const payloads = [
+      { jsonrpc: '2.0', id: 1, error: 'server failed' },
+      { jsonrpc: '2.0', id: 1, error: { code: 'bad', message: 'server failed' } },
+      { jsonrpc: '2.0', id: 1, result: {}, error: { code: -1, message: 'server failed' } },
+      { jsonrpc: '2.0', id: 1, result: [] },
+    ];
+    for (const payload of payloads) {
+      await assert.rejects(
+        () => fetchProofOfSpendEvents({
+          rpcUrl: 'https://rpc.example.org',
+          contractId: 'CTEST123',
+          startLedger: 1,
+          fetchImpl: async () => ({ ok: true, json: async () => payload }),
+        }),
+        /malformed error object|exactly one of result or error|valid result object/,
+      );
+    }
+  });
+
   it('rejects non-object JSON-RPC payloads', async () => {
     const mockFetch = async () => ({
       ok: true,

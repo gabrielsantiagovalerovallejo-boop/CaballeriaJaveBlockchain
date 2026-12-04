@@ -165,11 +165,27 @@ async function rpcCall(rpcUrl, body, fetchImpl) {
   if (payload.id !== body.id) {
     throw new Error('Soroban RPC response id does not match request.');
   }
-  if (payload.error) {
-    throw new Error(`Soroban RPC error (${payload.error.code}): ${payload.error.message}`);
+  const hasError = Object.hasOwn(payload, 'error');
+  const hasResult = Object.hasOwn(payload, 'result');
+  if (hasError === hasResult) {
+    throw new Error('Soroban RPC response must contain exactly one of result or error; a result object is required on success.');
   }
-  if (!payload.result || typeof payload.result !== 'object') {
-    throw new Error('Soroban RPC response is missing a result object.');
+  if (hasError) {
+    const rpcError = payload.error;
+    if (
+      !rpcError
+      || typeof rpcError !== 'object'
+      || Array.isArray(rpcError)
+      || !Number.isInteger(rpcError.code)
+      || typeof rpcError.message !== 'string'
+      || rpcError.message.trim() === ''
+    ) {
+      throw new Error('Soroban RPC response contains a malformed error object.');
+    }
+    throw new Error(`Soroban RPC error (${rpcError.code}): ${rpcError.message}`);
+  }
+  if (!payload.result || typeof payload.result !== 'object' || Array.isArray(payload.result)) {
+    throw new Error('Soroban RPC response is missing a valid result object.');
   }
   return payload.result;
 }
