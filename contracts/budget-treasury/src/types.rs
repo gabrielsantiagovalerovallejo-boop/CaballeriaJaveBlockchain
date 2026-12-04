@@ -167,4 +167,6 @@ pub enum Error {
     /// Members live in instance storage, loaded on every call, so their
     /// number is capped at `MAX_MEMBERS`.
     TooManyMembers = 16,
+    /// A payment cannot be sent back to the treasury itself.
+    InvalidRecipient = 17,
 }

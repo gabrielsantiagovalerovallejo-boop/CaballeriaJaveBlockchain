@@ -11,10 +11,12 @@ contract:
 | `BUMP_TO` | 120 days (2,073,600 ledgers) |
 
 Every write extends the entry it touches and the contract instance, which also extends the
-contract code. `kyc-registry::get_verification` refreshes the contract instance on every call,
-including when no record exists; it refreshes the persistent record only when one exists.
-`fund-tracker::get_allocation` and `expense-anchor::get_expense` refresh both the persistent record and
-contract instance only when the requested record exists. Other read endpoints do not extend TTL.
+contract code. All `budget-treasury` read endpoints refresh the instance TTL; reads of existing
+persistent proposals, lines, funds and receipt records also refresh those entries.
+`kyc-registry::get_verification` refreshes the contract instance on every call, including when no
+record exists; it refreshes the persistent record only when one exists.
+`fund-tracker::get_allocation` and `expense-anchor::get_expense` refresh both the persistent
+record and contract instance only when the requested record exists.
 
 ## Layout of `budget-treasury`
 

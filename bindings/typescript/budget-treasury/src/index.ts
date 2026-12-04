@@ -79,7 +79,11 @@ export const Errors = {
    * Members live in instance storage, loaded on every call, so their
    * number is capped at `MAX_MEMBERS`.
    */
-  16: {message:"TooManyMembers"}
+  16: {message:"TooManyMembers"},
+  /**
+   * A payment cannot be sent back to the treasury itself.
+   */
+  17: {message:"InvalidRecipient"}
 }
 
 /**

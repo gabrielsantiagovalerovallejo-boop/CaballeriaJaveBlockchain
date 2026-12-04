@@ -45,6 +45,7 @@ proposed and again when approved.
 | A supporting document backs only one expense or payment | `ReceiptAlreadyUsed` (13) |
 | Every expense and payment has a supporting document | `ReceiptRequired` (14) |
 | Payments use lines in the treasury asset | `CurrencyMismatch` (15) |
+| Payments cannot target the treasury itself | `InvalidRecipient` (17) |
 | At most 32 members (`MAX_MEMBERS`) | `TooManyMembers` (16) |
 
 Error codes are part of the interface and are never renumbered.

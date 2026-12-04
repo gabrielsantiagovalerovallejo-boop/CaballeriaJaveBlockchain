@@ -95,6 +95,9 @@ fn check_expense(env: &Env, x: &Expense) -> Result<BudgetLine, Error> {
 /// A payment also needs its line to be in the treasury asset and enough funds
 /// from its source for this project.
 fn check_payment(env: &Env, p: &Payment) -> Result<BudgetLine, Error> {
+    if p.to == env.current_contract_address() {
+        return Err(Error::InvalidRecipient);
+    }
     let key = line_key(&p.project, &p.line, &p.source);
     let line = check_spend(env, &key, p.amount, &p.chart, &p.receipt_hash)?;
     if line.currency != storage::token_symbol(env) {

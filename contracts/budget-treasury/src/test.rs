@@ -449,6 +449,26 @@ fn payment_within_budget_reaches_the_supplier() {
 }
 
 #[test]
+fn payment_cannot_send_funds_back_to_the_treasury_itself() {
+    let c = setup();
+    usdc_line(&c);
+    let mut action = pay(&c, funder_a(&c.env), 100_0000000, id(&c.env, 124));
+    if let Action::Pay(ref mut payment) = action {
+        payment.to = c.client.address.clone();
+    }
+
+    let treasury_balance = c.token.balance(&c.client.address);
+    let source_funds = c.client.funds(&project(&c.env), &funder_a(&c.env));
+
+    assert_eq!(
+        c.client.try_propose(&c.coordinator, &action),
+        Err(Ok(Error::InvalidRecipient))
+    );
+    assert_eq!(c.token.balance(&c.client.address), treasury_balance);
+    assert_eq!(c.client.funds(&project(&c.env), &funder_a(&c.env)), source_funds);
+}
+
+#[test]
 fn payment_needs_a_line_in_the_treasury_asset() {
     let c = setup();
     cop_lines(&c);

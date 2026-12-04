@@ -88,7 +88,7 @@ A conforming contract MUST guarantee:
 3. For every line `(project, line, source)`, `paid <= budget` at all times, and a budget is never set below what was paid.
 4. An expense or payment is charged to exactly one line, so money from one source never pays for another.
 5. Every expense and payment carries a non-zero `receipt_hash`, and a `receipt_hash` backs at most one executed expense or payment per contract.
-6. An expense or payment books to the `chart` of its line; a payment's line is in the treasury asset, and never exceeds the funds its source holds for the project.
+6. An expense or payment books to the `chart` of its line; a payment's line is in the treasury asset, never exceeds the funds its source holds for the project, and cannot target the treasury itself.
 7. The treasury always keeps at least one admin and two members able to approve.
 8. Every amount is greater than zero.
 
