@@ -20,6 +20,17 @@ describe('auditGovernanceEvents', () => {
     assert.throws(() => auditGovernanceEvents([], { initialAdmins: ['GA1', ''] }), /initialAdmins must be an array/);
   });
 
+  it('fails the initial snapshot when fewer than two distinct admins exist', () => {
+    for (const initialAdmins of [['GA1'], ['GA1', 'GA1']]) {
+      const res = auditGovernanceEvents([], { initialAdmins });
+
+      assert.equal(res.ok, false);
+      assert.equal(res.quorumHeld, false);
+      assert.ok(res.findings.some((finding) => finding.code === 'quorum_lost'));
+      assert.equal(res.findings[0].index, -1);
+    }
+  });
+
   it('tracks member roles, quorum, proposals and post-upgrade event count cleanly', () => {
     const res = auditGovernanceEvents(
       [
