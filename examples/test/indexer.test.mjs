@@ -132,6 +132,55 @@ describe('Proof of Spend reference indexer', () => {
     }
   });
 
+  it('does not trust legacy checkpoint event IDs when migrating with a fresh output', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-legacy-ids-'));
+    try {
+      const checkpointPath = join(dir, 'legacy-cursor.json');
+      const outputPath = join(dir, 'fresh-events.jsonl');
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: 500,
+        seenIds: ['event-from-unknown-query'],
+        updatedAt: null,
+      }));
+      await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        startLedger: 100,
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 101, events: [] } }),
+        }),
+      });
+      assert.deepEqual(loadCheckpoint(checkpointPath).seenIds, []);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses to migrate a legacy checkpoint alongside an existing unscoped JSONL output', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-legacy-output-'));
+    try {
+      const checkpointPath = join(dir, 'legacy-cursor.json');
+      const outputPath = join(dir, 'old-events.jsonl');
+      writeFileSync(checkpointPath, JSON.stringify({ lastLedger: 500, seenIds: [], updatedAt: null }));
+      writeFileSync(outputPath, '{"eventId":"unknown-scope"}\n');
+      await assert.rejects(() => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        startLedger: 100,
+        fetchImpl: async () => { throw new Error('RPC must not be called'); },
+      }), /cannot safely reuse an existing JSONL output/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('refuses to resume a checkpoint under a different contract or event filter', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-scope-'));
     try {

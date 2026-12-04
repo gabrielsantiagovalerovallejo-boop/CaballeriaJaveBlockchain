@@ -260,13 +260,18 @@ export async function syncProofOfSpendEvents({
     if (checkpoint.queryFingerprint && checkpoint.queryFingerprint !== queryFingerprint) {
       throw new Error('Indexer checkpoint belongs to a different RPC endpoint, contract or event filter. Use a separate output and checkpoint path for this query.');
     }
-    if (checkpoint.lastLedger !== null && !checkpoint.queryFingerprint) {
+    const isLegacyCheckpoint = checkpoint.lastLedger !== null && !checkpoint.queryFingerprint;
+    if (isLegacyCheckpoint) {
       if (startLedger === undefined) {
-        throw new Error('Legacy indexer checkpoint has no query fingerprint. Re-run with an explicit --start-ledger and verify the output, or use a fresh output and checkpoint path.');
+        throw new Error('Legacy indexer checkpoint has no query fingerprint. Re-run with an explicit --start-ledger and a fresh output file, or use fresh output and checkpoint paths.');
+      }
+      if (outputPath && existsSync(outputPath)) {
+        throw new Error('Legacy indexer checkpoint cannot safely reuse an existing JSONL output without a query fingerprint. Use a fresh output file and an explicit --start-ledger.');
       }
     }
     const resumeLedger = checkpoint.queryFingerprint === queryFingerprint ? checkpoint.lastLedger : null;
-    const seen = new Set(checkpoint.seenIds);
+    // IDs from an unscoped legacy checkpoint cannot safely deduplicate another query.
+    const seen = new Set(checkpoint.queryFingerprint === queryFingerprint ? checkpoint.seenIds : []);
     for (const eventId of loadOutputSeenIds(outputPath)) seen.add(eventId);
     const effectiveStart =
       startLedger ?? (resumeLedger !== null ? resumeLedger + 1 : undefined);
