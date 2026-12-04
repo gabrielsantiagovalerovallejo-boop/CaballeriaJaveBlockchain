@@ -47,3 +47,12 @@ pub struct PrimaryVerifierTransferAccepted {
     #[topic]
     pub new_verifier: Address,
 }
+
+
+/// Topics: `("primary_verifier_transfer_cancelled", cancelled_verifier)`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PrimaryVerifierTransferCancelled {
+    #[topic]
+    pub cancelled_verifier: Address,
+}
