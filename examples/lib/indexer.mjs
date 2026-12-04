@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, truncateSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { PROOF_OF_SPEND_EVENTS, fetchProofOfSpendEvents } from './proof-of-spend.mjs';
@@ -106,9 +106,13 @@ export function loadCheckpoint(checkpointPath) {
  */
 export function saveCheckpoint(checkpointPath, checkpoint) {
   mkdirSync(dirname(checkpointPath), { recursive: true });
-  const tmpPath = `${checkpointPath}.tmp`;
-  writeFileSync(tmpPath, `${JSON.stringify(checkpoint, null, 2)}\n`, 'utf8');
-  renameSync(tmpPath, checkpointPath);
+  const tmpPath = `${checkpointPath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(tmpPath, `${JSON.stringify(checkpoint, null, 2)}\n`, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    renameSync(tmpPath, checkpointPath);
+  } finally {
+    try { unlinkSync(tmpPath); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
 }
 
 /**
@@ -149,12 +153,12 @@ function loadOutputSeenIds(outputPath) {
     } catch {
       // An incomplete final JSON fragment is safe to discard; complete records
       // above remain untouched.
-      writeFileSync(outputPath, completeContent, 'utf8');
+      truncateSync(outputPath, Buffer.byteLength(completeContent, 'utf8'));
       return seenIds;
     }
     addRecord(trailing, completeContent.split('\n').length);
     // The record is complete; only its terminating newline was interrupted.
-    writeFileSync(outputPath, content + '\n', 'utf8');
+    appendFileSync(outputPath, '\n', 'utf8');
   }
   return seenIds;
 }
