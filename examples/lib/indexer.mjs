@@ -58,7 +58,7 @@ function acquireIndexerLock(targetPath) {
 function acquireIndexerLocks(targetPaths) {
   const releases = [];
   try {
-    for (const targetPath of [...new Set(targetPaths.filter(Boolean).map(resolve))].sort()) {
+    for (const targetPath of [...new Set(targetPaths.filter(Boolean).map((targetPath) => resolve(targetPath)))].sort()) {
       releases.push(acquireIndexerLock(targetPath));
     }
   } catch (error) {
