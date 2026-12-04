@@ -142,12 +142,14 @@ export function verifyProofOfSpendInvariants(events) {
           fail(i, 4, 'line_not_found', `${evt.type} references unknown budget line ${key}.`);
           break;
         }
-        // Invariant 5: non-zero 32-byte receipt_hash, used at most once
+        // Validate receipt and chart before committing any replay state.
+        let receiptAccepted = true;
         const hash = typeof evt.receipt_hash === 'string'
           ? evt.receipt_hash.trim().toLowerCase().replace(/^0x/, '')
           : '';
         if (!HEX_SHA256_RE.test(hash) || hash === ZERO_HASH) {
           fail(i, 5, 'receipt_required', `${evt.type} requires a non-zero 32-byte SHA-256 receipt_hash.`);
+          receiptAccepted = false;
         } else if (usedReceipts.has(hash)) {
           fail(
             i,
@@ -155,10 +157,10 @@ export function verifyProofOfSpendInvariants(events) {
             'receipt_already_used',
             `receipt_hash ${hash} was already used by event index ${usedReceipts.get(hash)}.`,
           );
-        } else {
-          usedReceipts.set(hash, i);
+          receiptAccepted = false;
         }
 
+        let chartAccepted = true;
         if (line.chart && evt.chart && line.chart !== evt.chart) {
           fail(
             i,
@@ -166,6 +168,7 @@ export function verifyProofOfSpendInvariants(events) {
             'chart_mismatch',
             `${evt.type} chart (${evt.chart}) does not match line chart (${line.chart}) for ${key}.`,
           );
+          chartAccepted = false;
         }
         const nextPaid = line.paid + amount;
         const withinBudget = nextPaid <= line.budget;
@@ -178,7 +181,7 @@ export function verifyProofOfSpendInvariants(events) {
           );
         }
 
-        // Commit replay state only when every financial constraint is satisfied.
+        // Commit replay state only when every constraint is satisfied.
         let fundsAccepted = true;
         let nextFunds;
         const fk = fundKey(evt);
@@ -196,8 +199,9 @@ export function verifyProofOfSpendInvariants(events) {
             nextFunds = available - amount;
           }
         }
-        if (withinBudget && fundsAccepted) {
+        if (receiptAccepted && chartAccepted && withinBudget && fundsAccepted) {
           line.paid = nextPaid;
+          usedReceipts.set(hash, i);
           if (evt.type === 'payment_executed') funds.set(fk, nextFunds);
         }
         break;
