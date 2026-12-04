@@ -565,6 +565,52 @@ describe('Proof of Spend reference indexer', () => {
       assert.equal(existsSync(lockPath), true);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+  it('does not persist a checkpoint or output when a later RPC page fails', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-page-failure-'));
+    try {
+      const checkpointPath = join(dir, 'cursor.json');
+      const outputPath = join(dir, 'events.jsonl');
+      const contractId = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: 100,
+        seenIds: [],
+        updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({
+          rpcUrl: 'https://rpc.example.org',
+          contractId,
+          eventNames: ['proposal_created'],
+        }),
+      }));
+      let calls = 0;
+      await assert.rejects(() => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId,
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        fetchImpl: async () => {
+          calls += 1;
+          if (calls === 1) {
+            return {
+              ok: true,
+              json: async () => ({
+                jsonrpc: '2.0',
+                id: 1,
+                result: { latestLedger: 120, events: [], cursor: 'next-page' },
+              }),
+            };
+          }
+          return { ok: false, status: 503 };
+        },
+      }), /HTTP 503/);
+      assert.equal(calls, 2);
+      assert.equal(loadCheckpoint(checkpointPath).lastLedger, 100);
+      assert.equal(existsSync(outputPath), false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('uses the minimum ledger watermark across event filters before advancing the checkpoint', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-watermark-'));
     try {
