@@ -87,6 +87,9 @@ export function buildDonorStatement(events, { source, project = null } = {}) {
 
   const expenditures = scoped
     .filter((evt) => evt.type === 'expense_recorded' || evt.type === 'payment_executed')
+    // The report builder records non-positive amounts as discrepancies and excludes
+    // them from balances and the journal. Keep the donor-facing detail consistent.
+    .filter((evt) => BigInt(evt.amount) > 0n)
     .map((evt) => {
       const amount = BigInt(evt.amount);
       return {
