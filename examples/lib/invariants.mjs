@@ -176,6 +176,16 @@ export function verifyProofOfSpendInvariants(events) {
           );
           chartAccepted = false;
         }
+        let currencyAccepted = true;
+        if (line.currency && evt.currency && line.currency !== evt.currency) {
+          fail(
+            i,
+            6,
+            'currency_mismatch',
+            evt.type + ' currency (' + evt.currency + ') does not match line currency (' + line.currency + ') for ' + key + '.',
+          );
+          currencyAccepted = false;
+        }
         const nextPaid = line.paid + amount;
         const withinBudget = nextPaid <= line.budget;
         if (!withinBudget) {
@@ -205,7 +215,7 @@ export function verifyProofOfSpendInvariants(events) {
             nextFunds = available - amount;
           }
         }
-        if (signersAccepted && receiptAccepted && chartAccepted && withinBudget && fundsAccepted) {
+        if (signersAccepted && receiptAccepted && chartAccepted && currencyAccepted && withinBudget && fundsAccepted) {
           line.paid = nextPaid;
           usedReceipts.set(hash, i);
           if (evt.type === 'payment_executed') funds.set(fk, nextFunds);
