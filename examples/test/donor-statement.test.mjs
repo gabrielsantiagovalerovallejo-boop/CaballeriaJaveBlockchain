@@ -72,6 +72,20 @@ test('Markdown and CSV exporters format donor statements and escape special char
   assert.ok(lines[1].includes('payment_executed,4,soacha-community-kitchen,corporate-donor-b'));
 });
 
+test('donor CSV neutralizes formula-like text without changing numeric amounts', () => {
+  const sample = loadEventsFile(SAMPLE_PATH);
+  const stmt = buildDonorStatement(sample, { source: 'corporate-donor-b' });
+  stmt.expenditures[0].project = '=HYPERLINK("https://attacker.example")';
+  stmt.expenditures[0].source = '  +SUM(1,1)';
+  stmt.expenditures[0].to = '@malicious';
+
+  const csv = formatDonorStatementCsv(stmt);
+  assert.ok(csv.includes("'=HYPERLINK(""https://attacker.example"")"));
+  assert.ok(csv.includes("  '+SUM(1,1)"));
+  assert.ok(csv.includes("'@malicious"));
+  assert.ok(csv.includes(',3500000000,350.0000000,'));
+});
+
 test('buildDonorStatement flags invariant violations inside a donor slice', () => {
   const sample = loadEventsFile(SAMPLE_PATH);
   const tampered = structuredClone(sample);
