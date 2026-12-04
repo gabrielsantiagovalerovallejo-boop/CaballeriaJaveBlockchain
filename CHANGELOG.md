@@ -73,6 +73,12 @@ All notable changes to this project are documented here. The format follows
 - Repository scripts and CI hygiene verifier (`scripts/check_scripts_hygiene.py`,
   `make check-hygiene`) wired into CI with unit tests, plus the external auditor playbook
   (`docs/donor-auditing.md`).
+- Shared `#![no_std]` validation primitives (`truway_common::validation`), `proof-of-spend/1`
+  chart-of-accounts registry constants (`truway_common::charts`), and `extend_persistent_if_exists`
+  TTL helper with unit tests in `packages/common`.
+- Read-path persistent and instance TTL refresh in `budget-treasury` and `sbt-badge`, checked
+  spend/token-ID arithmetic, all-zero receipt-hash rejection and instance TTL refresh on
+  idempotent retries in `expense-anchor`, plus regression tests across all 6 Rust crates.
 
 ### Fixed
 

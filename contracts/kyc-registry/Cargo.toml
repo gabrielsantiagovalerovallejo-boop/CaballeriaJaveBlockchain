@@ -1,14 +1,21 @@
 [package]
 name = "kyc-registry"
-version = "0.1.0"
-edition = "2021"
+description = "On-ledger KYC and KYB verification status registry with delegated verifiers and ledger-based expiry."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-truway-common = { path = "../../packages/common" }
+truway-common = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
