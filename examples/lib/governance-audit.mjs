@@ -52,6 +52,12 @@ export function auditGovernanceEvents(events, { initialAdmins = [] } = {}) {
     }
   };
 
+  // Validate the supplied snapshot before replaying events. Without this,
+  // a one-admin starting state could return ok=true when the stream is empty.
+  if (initialAdmins.length > 0) {
+    checkQuorum(-1);
+  }
+
   for (let i = 0; i < events.length; i += 1) {
     const evt = events[i];
     if (!evt || typeof evt !== 'object' || Array.isArray(evt)) {
