@@ -168,7 +168,7 @@ async function rpcCall(rpcUrl, body, fetchImpl) {
   const hasError = Object.hasOwn(payload, 'error');
   const hasResult = Object.hasOwn(payload, 'result');
   if (hasError === hasResult) {
-    throw new Error('Soroban RPC response must contain exactly one of result or error; a result object is required on success.');
+    throw new Error('Soroban RPC response must contain exactly one of result or error; missing a result object on success.');
   }
   if (hasError) {
     const rpcError = payload.error;
