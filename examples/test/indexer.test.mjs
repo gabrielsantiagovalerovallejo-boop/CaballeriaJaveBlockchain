@@ -234,7 +234,7 @@ describe('Proof of Spend reference indexer', () => {
       assert.ok(result.events.every((event) => event.eventId.startsWith('sha256:')));
       assert.ok(result.events.every((event) => event.eventId !== 'spoofed'));
       assert.deepEqual(result.events.map((event) => event.kind), ['budget', 'expense']);
-      const persisted = readFileSync(outputPath, 'utf8').trim().split('\\n').map((line) => JSON.parse(line));
+      const persisted = readFileSync(outputPath, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
       assert.equal(persisted.length, 2);
       assert.deepEqual(persisted.map((event) => event.eventId), result.events.map((event) => event.eventId));
     } finally {
