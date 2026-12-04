@@ -854,3 +854,21 @@ fn cancelling_pending_transfer_emits_the_cancelled_successor() {
     .into();
     assert_eq!(body.topics, expected);
 }
+
+
+#[test]
+fn cancelling_pending_transfer_requires_primary_signature() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let successor = Address::generate(&env);
+    client.propose_primary_verifier(&primary, &successor);
+
+    env.set_auths(&[]);
+    assert!(client.try_cancel_primary_verifier_transfer(&primary).is_err());
+    assert_eq!(
+        client.try_accept_primary_verifier(&successor),
+        Ok(Ok(())),
+        "failed cancellation must leave the pending successor intact"
+    );
+    assert!(client.is_verifier(&successor));
+}
