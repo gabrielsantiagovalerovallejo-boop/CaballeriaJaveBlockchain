@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -9,6 +9,7 @@ import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
 
 const bundleScript = resolve(REPO_ROOT, 'examples/verify-bundle.mjs');
 const sampleFixture = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
+const requireFixture = () => readFileSync(sampleFixture, 'utf8');
 
 describe('verify-bundle CLI', () => {
   it('exits 0 when every receipt file matches and invariants hold', () => {
@@ -54,6 +55,37 @@ describe('verify-bundle CLI', () => {
       assert.equal(out.ok, false);
       assert.equal(out.matchedReceipts.length, 1);
       assert.equal(out.missingReceipts.length, 1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports duplicate receipt details instead of returning an unexplained failure', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-bundle-'));
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      const eventsPath = join(dir, 'events.json');
+      mkdirSync(receiptsDir);
+      writeFileSync(join(receiptsDir, 'invoice-1.txt'), 'abc');
+      writeFileSync(join(receiptsDir, 'invoice-2.txt'), 'hello');
+
+      const fixture = JSON.parse(requireFixture());
+      const events = fixture.events ?? fixture;
+      const original = events.find((event) => event.type === 'expense_recorded' || event.type === 'payment_executed');
+      assert.ok(original, 'fixture must contain a spend event');
+      events.push({ ...original, proposal_id: 999 });
+      writeFileSync(eventsPath, JSON.stringify({ events }));
+
+      const res = spawnSync(
+        process.execPath,
+        [bundleScript, eventsPath, '--receipts-dir', receiptsDir],
+        { encoding: 'utf8' },
+      );
+      assert.equal(res.status, 2);
+      const out = JSON.parse(res.stdout);
+      assert.equal(out.ok, false);
+      assert.equal(out.duplicateReceipts.length, 1);
+      assert.equal(out.duplicateReceipts[0].duplicate_proposal_id, 999);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
