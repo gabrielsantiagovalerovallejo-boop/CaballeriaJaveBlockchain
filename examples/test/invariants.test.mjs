@@ -172,7 +172,7 @@ describe('verifyProofOfSpendInvariants', () => {
         line: 'l1',
         source: 's1',
         chart: 'CO_PUC',
-        amount: '30000000',
+        amount: '50000000',
         receipt_hash: HASH_A,
         proposer: 'G1',
         approver: 'G2',
