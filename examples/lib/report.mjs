@@ -446,7 +446,7 @@ export function formatReportMarkdown(report) {
 
   out.push('## Audit checks', '');
   out.push(`- Duplicate receipts: ${(report.duplicateReceipts ?? []).length}`);
-  out.push(`- Running-total discrepancies: ${(report.discrepancies ?? []).length}`);
+  out.push(`- Audit discrepancies: ${(report.discrepancies ?? []).length}`);
   out.push(
     `- Unregistered charts: ${
       (report.unknownCharts ?? []).length > 0 ? report.unknownCharts.join(', ') : 'none'
