@@ -93,7 +93,11 @@ impl KycRegistryContract {
             return Err(Error::UnauthorizedVerifier);
         }
         caller.require_auth();
-        if let Some(pending) = env.storage().instance().get::<_, Address>(&DataKey::PendingVerifier) {
+        if let Some(pending) = env
+            .storage()
+            .instance()
+            .get::<_, Address>(&DataKey::PendingVerifier)
+        {
             env.storage().instance().remove(&DataKey::PendingVerifier);
             PrimaryVerifierTransferCancelled {
                 cancelled_verifier: pending,
