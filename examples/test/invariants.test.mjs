@@ -32,6 +32,26 @@ describe('verifyProofOfSpendInvariants', () => {
     }]);
   });
 
+  it('rejects missing project, source and line identifiers before building state keys', () => {
+    const res = verifyProofOfSpendInvariants([
+      { type: 'project_funded', project: 'p1', amount: '100' },
+      {
+        type: 'budget_set', project: 'p1', source: 's1', chart: 'CO_PUC',
+        currency: 'COP', budget: '100', proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', project: 'p1', source: 's1', line: ' ',
+        amount: '10', receipt_hash: HASH_A, proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    assert.deepEqual(res.violations.map((violation) => violation.code), [
+      'missing_identifiers',
+      'missing_identifiers',
+      'missing_identifiers',
+    ]);
+  });
+
   it('rejects unknown event types instead of silently ignoring them', () => {
     const res = verifyProofOfSpendInvariants([{ type: 'expense_recordd', amount: '10' }]);
     assert.equal(res.ok, false);
