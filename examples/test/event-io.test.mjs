@@ -20,6 +20,17 @@ describe('JSON and JSONL event loader', () => {
     assert.equal(parsed[1].type, 'project_funded');
   });
 
+  it('reports line numbers for malformed single-record JSONL files', () => {
+    assert.throws(
+      () => parseEventsText('{not-json}', 'single-event.jsonl'),
+      /single-event\\.jsonl:1: invalid JSONL record/,
+    );
+    assert.throws(
+      () => parseEventsText('{not-json}', 'single-event.ndjson'),
+      /single-event\\.ndjson:1: invalid JSONL record/,
+    );
+  });
+
   it('loads JSONL files from disk and reports line numbers on malformed records', () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-io-'));
     try {
