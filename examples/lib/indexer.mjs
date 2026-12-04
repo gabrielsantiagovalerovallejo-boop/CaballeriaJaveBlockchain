@@ -272,7 +272,10 @@ export async function syncProofOfSpendEvents({
       startLedger ?? (resumeLedger !== null ? resumeLedger + 1 : undefined);
 
     const collected = [];
-    let maxLedger = resumeLedger ?? 0;
+    // Every event filter must be queried through the same safe ledger watermark.
+    // The minimum RPC watermark prevents a later filter's newer snapshot from
+    // advancing the shared checkpoint past ledgers not yet scanned by earlier filters.
+    let safeLedger = null;
   
     for (const eventName of eventNames) {
       let cursor;
@@ -289,9 +292,9 @@ export async function syncProofOfSpendEvents({
           lookbackLedgers,
           fetchImpl,
         });
-        if (Number.isInteger(res.latestLedger) && res.latestLedger > maxLedger) {
-          maxLedger = res.latestLedger;
-        }
+        safeLedger = safeLedger === null
+          ? res.latestLedger
+          : Math.min(safeLedger, res.latestLedger);
         for (const rawEvt of res.events) {
           const decoded = decodeSorobanEvent(rawEvt);
           const fp = eventFingerprint(rawEvt);
@@ -301,9 +304,6 @@ export async function syncProofOfSpendEvents({
             ...decoded,
             eventId: fp,
           });
-          if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
-            maxLedger = decoded.ledger;
-          }
         }
         firstPage = false;
         if (!res.cursor) break;
@@ -327,7 +327,7 @@ export async function syncProofOfSpendEvents({
   
     const boundedSeen = [...seen].slice(-MAX_SEEN_IDS);
     const nextCheckpoint = {
-      lastLedger: maxLedger > 0 ? maxLedger : resumeLedger,
+      lastLedger: Math.max(resumeLedger ?? 0, safeLedger ?? 0) || null,
       seenIds: boundedSeen,
       updatedAt: new Date().toISOString(),
       queryFingerprint,

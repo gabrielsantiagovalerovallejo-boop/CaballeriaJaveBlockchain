@@ -500,6 +500,60 @@ describe('Proof of Spend reference indexer', () => {
       assert.equal(existsSync(lockPath), true);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+  it('uses the minimum ledger watermark across event filters before advancing the checkpoint', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-watermark-'));
+    try {
+      const checkpointPath = join(dir, 'cursor.json');
+      const outputPath = join(dir, 'events.jsonl');
+      const contractId = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
+      let firstRunCalls = 0;
+      await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId,
+        eventNames: ['proposal_created', 'expense_recorded'],
+        checkpointPath,
+        outputPath,
+        startLedger: 100,
+        fetchImpl: async () => {
+          firstRunCalls += 1;
+          return {
+            ok: true,
+            json: async () => ({
+              jsonrpc: '2.0',
+              id: 1,
+              result: { latestLedger: firstRunCalls === 1 ? 100 : 105, events: [] },
+            }),
+          };
+        },
+      });
+      assert.equal(loadCheckpoint(checkpointPath).lastLedger, 100);
+
+      const resumedStarts = [];
+      await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId,
+        eventNames: ['proposal_created', 'expense_recorded'],
+        checkpointPath,
+        outputPath,
+        fetchImpl: async (_url, options) => {
+          resumedStarts.push(JSON.parse(options.body).params.startLedger);
+          return {
+            ok: true,
+            json: async () => ({
+              jsonrpc: '2.0',
+              id: 1,
+              result: { latestLedger: 110, events: [] },
+            }),
+          };
+        },
+      });
+      assert.deepEqual(resumedStarts, [101, 101]);
+      assert.equal(loadCheckpoint(checkpointPath).lastLedger, 110);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('indexes decoded events to JSONL, saves checkpoint, and deduplicates on resume', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-'));
     try {
