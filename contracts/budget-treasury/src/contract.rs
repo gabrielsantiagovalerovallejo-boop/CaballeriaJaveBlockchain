@@ -228,18 +228,21 @@ impl BudgetTreasury {
         if amount <= 0 {
             return Err(Error::InvalidAmount);
         }
+        let key = FundKey {
+            project: project.clone(),
+            source: source.clone(),
+        };
+        // Validate accounting overflow before moving tokens. This keeps a
+        // rejected funding operation from transferring assets without
+        // recording the corresponding source balance.
+        let funds = storage::funds(&env, &key)
+            .checked_add(amount)
+            .ok_or(Error::InvalidAmount)?;
         token::TokenClient::new(&env, &storage::token(&env)).transfer(
             &from,
             env.current_contract_address(),
             &amount,
         );
-        let key = FundKey {
-            project: project.clone(),
-            source: source.clone(),
-        };
-        let funds = storage::funds(&env, &key)
-            .checked_add(amount)
-            .ok_or(Error::InvalidAmount)?;
         storage::set_funds(&env, &key, funds);
         ttl::extend_instance(&env);
         ProjectFunded {
