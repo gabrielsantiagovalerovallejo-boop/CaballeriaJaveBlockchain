@@ -8,6 +8,24 @@ import { decodeSorobanEvent } from './xdr.mjs';
 const MAX_SEEN_IDS = 10_000;
 
 /**
+ * Binds a checkpoint to the exact RPC endpoint, contract and event filter.
+ * The endpoint is hashed so credentials embedded in its URL are never persisted.
+ */
+export function createIndexerQueryFingerprint({ rpcUrl, contractId, eventNames }) {
+  if (typeof rpcUrl !== 'string' || rpcUrl.trim() === '' ||
+      typeof contractId !== 'string' || contractId.trim() === '' ||
+      !Array.isArray(eventNames) || eventNames.length === 0) {
+    throw new Error('A valid rpcUrl, contractId and non-empty eventNames array are required to fingerprint an indexer query.');
+  }
+  const scope = JSON.stringify({
+    rpcUrl,
+    contractId,
+    eventNames: [...new Set(eventNames)].sort(),
+  });
+  return createHash('sha256').update(scope).digest('hex');
+}
+
+/**
  * Acquires an exclusive lock for the durable indexer output.
  * Existing locks are never removed automatically. This avoids races while
  * reclaiming stale files; operators must verify and remove abandoned locks.
@@ -83,10 +101,15 @@ export function loadCheckpoint(checkpointPath) {
   if (raw.updatedAt !== null && typeof raw.updatedAt !== 'string') {
     throw new Error(`Invalid checkpoint JSON at "${checkpointPath}": updatedAt must be a string or null.`);
   }
+  if (raw.queryFingerprint !== undefined &&
+      (typeof raw.queryFingerprint !== 'string' || !/^[0-9a-f]{64}$/.test(raw.queryFingerprint))) {
+    throw new Error(`Invalid checkpoint JSON at "${checkpointPath}": queryFingerprint must be a SHA-256 hex digest.`);
+  }
   return {
     lastLedger: raw.lastLedger,
     seenIds: raw.seenIds,
     updatedAt: raw.updatedAt,
+    queryFingerprint: raw.queryFingerprint ?? null,
   };
 }
 
@@ -210,13 +233,23 @@ export async function syncProofOfSpendEvents({
   const releaseLock = acquireIndexerLocks([outputPath, checkpointPath]);
   try {
     const checkpoint = loadCheckpoint(checkpointPath);
+    const queryFingerprint = createIndexerQueryFingerprint({ rpcUrl, contractId, eventNames });
+    if (checkpoint.lastLedger !== null && checkpoint.queryFingerprint !== queryFingerprint) {
+      if (checkpoint.queryFingerprint) {
+        throw new Error('Indexer checkpoint belongs to a different RPC endpoint, contract or event filter. Use a separate output and checkpoint path for this query.');
+      }
+      if (startLedger === undefined) {
+        throw new Error('Legacy indexer checkpoint has no query fingerprint. Re-run with an explicit --start-ledger and verify the output, or use a fresh output and checkpoint path.');
+      }
+    }
+    const resumeLedger = checkpoint.queryFingerprint === queryFingerprint ? checkpoint.lastLedger : null;
     const seen = new Set(checkpoint.seenIds);
     for (const eventId of loadOutputSeenIds(outputPath)) seen.add(eventId);
     const effectiveStart =
-      startLedger ?? (checkpoint.lastLedger !== null ? checkpoint.lastLedger + 1 : undefined);
-  
+      startLedger ?? (resumeLedger !== null ? resumeLedger + 1 : undefined);
+
     const collected = [];
-    let maxLedger = checkpoint.lastLedger ?? 0;
+    let maxLedger = resumeLedger ?? 0;
   
     for (const eventName of eventNames) {
       let cursor;
@@ -271,9 +304,10 @@ export async function syncProofOfSpendEvents({
   
     const boundedSeen = [...seen].slice(-MAX_SEEN_IDS);
     const nextCheckpoint = {
-      lastLedger: maxLedger > 0 ? maxLedger : checkpoint.lastLedger,
+      lastLedger: maxLedger > 0 ? maxLedger : resumeLedger,
       seenIds: boundedSeen,
       updatedAt: new Date().toISOString(),
+      queryFingerprint,
     };
   
     if (checkpointPath) {

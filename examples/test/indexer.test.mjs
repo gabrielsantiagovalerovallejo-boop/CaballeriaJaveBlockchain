@@ -6,7 +6,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 
-import { loadCheckpoint, saveCheckpoint, syncProofOfSpendEvents } from '../lib/indexer.mjs';
+import { createIndexerQueryFingerprint, loadCheckpoint, saveCheckpoint, syncProofOfSpendEvents } from '../lib/indexer.mjs';
 import { encodeScValSymbol } from '../lib/proof-of-spend.mjs';
 
 function requireDirectoryEntries(path) { return readdirSync(path).sort(); }
@@ -103,6 +103,49 @@ describe('Proof of Spend reference indexer', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  it('fingerprints the query scope independent of event filter ordering', () => {
+    const base = { rpcUrl: 'https://rpc.example.org', contractId: 'CTEST123' };
+    assert.equal(
+      createIndexerQueryFingerprint({ ...base, eventNames: ['budget_set', 'expense_recorded'] }),
+      createIndexerQueryFingerprint({ ...base, eventNames: ['expense_recorded', 'budget_set'] }),
+    );
+    assert.notEqual(
+      createIndexerQueryFingerprint({ ...base, eventNames: ['budget_set'] }),
+      createIndexerQueryFingerprint({ ...base, eventNames: ['expense_recorded'] }),
+    );
+  });
+
+  it('refuses to resume a checkpoint under a different contract or event filter', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-scope-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const checkpointPath = join(dir, 'cursor.json');
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: 500,
+        seenIds: [],
+        updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({
+          rpcUrl: 'https://rpc.example.org',
+          contractId: 'CTEST123',
+          eventNames: ['proposal_created'],
+        }),
+      }));
+      let calls = 0;
+      await assert.rejects(() => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        eventNames: ['expense_recorded'],
+        checkpointPath,
+        outputPath,
+        fetchImpl: async () => { calls += 1; throw new Error('RPC must not be called'); },
+      }), /different RPC endpoint, contract or event filter/);
+      assert.equal(calls, 0);
+      assert.equal(loadCheckpoint(checkpointPath).lastLedger, 500);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('recovers deduplication state from JSONL after a checkpoint write is interrupted', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-recovery-'));
     try {
@@ -143,6 +186,7 @@ describe('Proof of Spend reference indexer', () => {
         eventNames: ['proposal_created'],
         checkpointPath,
         outputPath,
+        startLedger: 100,
         fetchImpl,
       });
 
@@ -189,6 +233,7 @@ describe('Proof of Spend reference indexer', () => {
         eventNames: ['proposal_created'],
         checkpointPath,
         outputPath,
+        startLedger: 100,
         fetchImpl,
       });
 
@@ -295,7 +340,7 @@ describe('Proof of Spend reference indexer', () => {
       };
       await syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId: rpcEvent.contractId,
-        eventNames: ['proposal_created'], checkpointPath, outputPath,
+        eventNames: ['proposal_created'], checkpointPath, outputPath, startLedger: 100,
         fetchImpl: async () => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 101, events: [rpcEvent] } }) }),
       });
       assert.equal(readFileSync(outputPath, 'utf8'), durablePrefix);
