@@ -321,7 +321,7 @@ describe('report exporters', () => {
     const csv = formatJournalCsv({
       journal: [{
         event: 'expense_recorded',
-        proposal_id: 8,
+        proposal_id: '=1+1',
         project: '=HYPERLINK("https://example.invalid","open")',
         source: '  +SUM(1,1)',
         line: '@cmd',
@@ -338,6 +338,7 @@ describe('report exporters', () => {
     });
 
     const row = csv.trimEnd().split('\n')[1];
+    assert.ok(row.includes(",'=1+1,"));
     assert.ok(row.includes("'=HYPERLINK"));
     assert.ok(row.includes("\"'  +SUM(1,1)\""));
     assert.ok(row.includes(",'@cmd,"));
