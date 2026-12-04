@@ -218,6 +218,13 @@ describe('verifyProofOfSpendInvariants', () => {
     ]);
   });
 
+  it('does not establish a budget line from a self-approved budget event', () => {
+    const res = verifyProofOfSpendInvariants([
+      { type: 'budget_set', project: 'p', source: 's', line: 'l', chart: 'CO_PUC', currency: 'COP', budget: '100', proposer: 'G1', approver: 'G1' },
+      { type: 'expense_recorded', project: 'p', source: 's', line: 'l', chart: 'CO_PUC', amount: '10', receipt_hash: HASH_A, proposer: 'G1', approver: 'G2' },
+    ]);
+    assert.deepEqual(res.violations.map((violation) => violation.code), ['self_approval', 'line_not_found']);
+  });
   it('does not count rejected over-budget expenses toward later totals', () => {
     const res = verifyProofOfSpendInvariants([
       { type: 'budget_set', project: 'p', source: 's', line: 'l', chart: 'CO_PUC', currency: 'COP', budget: '100', proposer: 'G1', approver: 'G2' },
