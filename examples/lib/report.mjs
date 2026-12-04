@@ -328,10 +328,10 @@ function escapeCsvCell(value, protectFormula = false) {
   const raw = value === null || value === undefined ? '' : String(value);
   // Spreadsheet applications may execute untrusted text beginning with a formula
   // marker, including when whitespace or control characters precede it.
-  const str = protectFormula && /^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw)
+  const str = protectFormula && /^[\s\u0000-\u001f]*[=+\-@]/.test(raw)
     ? `'${raw}`
     : raw;
-  if (/[",\\r\\n]/.test(str)) {
+  if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
