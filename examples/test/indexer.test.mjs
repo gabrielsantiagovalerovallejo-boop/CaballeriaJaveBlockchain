@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 
@@ -316,7 +316,8 @@ describe('Proof of Spend reference indexer', () => {
         await fetchGate;
         return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }) };
       };
-      const firstRun = syncProofOfSpendEvents({ rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'], checkpointPath, outputPath, fetchImpl });
+      const relativeOutputPath = relative(process.cwd(), outputPath);
+      const firstRun = syncProofOfSpendEvents({ rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'], checkpointPath, outputPath: relativeOutputPath, fetchImpl });
       await fetchStarted;
       await assert.rejects(() => syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'], checkpointPath, outputPath,
