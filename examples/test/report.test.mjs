@@ -317,6 +317,33 @@ describe('report exporters', () => {
     assert.ok(md.includes('source<br>second'));
   });
 
+  it('neutralizes spreadsheet formulas in untrusted text but preserves numeric amounts', () => {
+    const csv = formatJournalCsv({
+      journal: [{
+        event: 'expense_recorded',
+        proposal_id: 8,
+        project: '=HYPERLINK("https://example.invalid","open")',
+        source: '  +SUM(1,1)',
+        line: '@cmd',
+        chart: 'IFRS',
+        debit: '5135',
+        credit: 'off_ledger_payment',
+        amount: '-100',
+        amountFormatted: '-0.0000100',
+        currency: 'COP',
+        receipt_hash: 'aa'.repeat(32),
+        proposer: 'G1',
+        approver: 'G2',
+      }],
+    });
+
+    const row = csv.trimEnd().split('\\n')[1];
+    assert.ok(row.includes("'=HYPERLINK"));
+    assert.ok(row.includes('"'  +SUM(1,1)"'));
+    assert.ok(row.includes(",'@cmd,"));
+    assert.ok(row.includes(',-100,-0.0000100,'));
+  });
+
   it('escapes commas and quotes in RFC 4180 CSV journal exports', () => {
     const csv = formatJournalCsv({
       journal: [
