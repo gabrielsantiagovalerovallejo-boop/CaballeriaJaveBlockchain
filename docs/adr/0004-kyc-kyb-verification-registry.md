@@ -21,9 +21,12 @@ independent verification lifecycles and expiry times.
    a Stellar `Address`, a `SubjectKind` (`Kyc` or `Kyb`), a `VerificationStatus` (`Unverified`,
    `Approved`, `Rejected`, `Revoked`) and an `expires_at_ledger` sequence number. Customer IDs,
    provider tokens and identity documents never touch the ledger.
-2. **Primary verifier with revocable delegates.** The primary verifier is set in `__constructor`
+2. **Primary verifier with revocable delegates and controlled rotation.** The primary verifier is set in `__constructor`
    with its own authorization and may grant or revoke delegated verifier addresses stored in
-   persistent storage. Revoking a delegate stops future updates without invalidating prior active
+   persistent storage. A primary-key rotation requires the current primary to propose a successor
+   and that exact successor to accept with its own signature. The current primary can cancel a
+   pending transfer; until acceptance, it remains authoritative. Existing delegates remain active
+   across rotation. Revoking a delegate stops future updates without invalidating prior active
    decisions until they expire or are updated.
 3. **Ledger-based expiration.** `is_verified` returns `true` only when `status == Approved` and
    `env.ledger().sequence() < expires_at_ledger`. Non-approved states always store expiry `0`.
@@ -41,5 +44,6 @@ independent verification lifecycles and expiry times.
 - No personally identifiable information (PII) is written to Stellar.
 - Linking a SEP-12 customer ID to a Stellar address remains an off-chain responsibility of an
   authorised verifier.
-- Rotating the primary verifier or upgrading `kyc-registry` code is not yet implemented and will
-  need to be revisited before mainnet deployment.
+- Primary-verifier rotation is implemented as an auditable propose/accept handshake with a
+  primary-authorized cancellation path. Contract upgrades remain unsupported and require a
+  separate immutability-versus-governance decision before mainnet deployment.
