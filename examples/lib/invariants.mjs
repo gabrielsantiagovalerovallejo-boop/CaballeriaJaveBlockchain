@@ -189,8 +189,11 @@ export function verifyProofOfSpendInvariants(events) {
               'insufficient_funds',
               `payment_executed (${amount}) exceeds available source funds (${available}) for ${fk}.`,
             );
+          } else {
+            // A rejected overdraw must not create a negative balance that
+            // incorrectly makes later, otherwise affordable payments fail.
+            funds.set(fk, available - amount);
           }
-          funds.set(fk, available - amount);
         }
         break;
       }
