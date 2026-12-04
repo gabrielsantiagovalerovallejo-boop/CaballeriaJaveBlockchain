@@ -322,6 +322,36 @@ describe('getEvents RPC helpers', () => {
     );
   });
 
+  it('rejects getEvents responses that omit events instead of treating them as empty', async () => {
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        startLedger: 1,
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100 } }),
+        }),
+      }),
+      /must contain an events array/,
+    );
+  });
+
+  it('rejects empty pagination cursors instead of treating them as end-of-stream', async () => {
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        startLedger: 1,
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [], cursor: '  ' } }),
+        }),
+      }),
+      /invalid cursor/,
+    );
+  });
+
   it('rejects invalid latestLedger values in getEvents responses', async () => {
     const mockFetch = async () => ({
       ok: true,

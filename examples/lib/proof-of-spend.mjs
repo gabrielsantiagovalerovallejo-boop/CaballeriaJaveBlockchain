@@ -236,17 +236,15 @@ export async function fetchProofOfSpendEvents({
     cursor,
   });
   const result = await rpcCall(rpcUrl, req, fetchImpl);
-  const events = result.events ?? [];
-  if (!Array.isArray(events)) {
+  if (!Object.hasOwn(result, 'events') || !Array.isArray(result.events)) {
     throw new Error('Soroban RPC getEvents response must contain an events array.');
   }
-  if (result.cursor !== undefined && typeof result.cursor !== 'string') {
+  const events = result.events;
+  if (result.cursor !== undefined &&
+      (typeof result.cursor !== 'string' || result.cursor.trim() === '')) {
     throw new Error('Soroban RPC getEvents response contains an invalid cursor.');
   }
-  if (
-    result.latestLedger !== undefined
-    && (!Number.isSafeInteger(result.latestLedger) || result.latestLedger <= 0)
-  ) {
+  if (!Number.isSafeInteger(result.latestLedger) || result.latestLedger <= 0) {
     throw new Error('Soroban RPC getEvents response contains an invalid latestLedger.');
   }
   return {
