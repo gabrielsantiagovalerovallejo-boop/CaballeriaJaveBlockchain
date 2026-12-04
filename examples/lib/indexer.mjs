@@ -58,7 +58,7 @@ function acquireIndexerLock(targetPath) {
 function acquireIndexerLocks(targetPaths) {
   const releases = [];
   try {
-    for (const targetPath of [...new Set(targetPaths.filter(Boolean))].sort()) {
+    for (const targetPath of [...new Set(targetPaths.filter(Boolean).map(resolve))].sort()) {
       releases.push(acquireIndexerLock(targetPath));
     }
   } catch (error) {
@@ -216,83 +216,84 @@ export async function syncProofOfSpendEvents({
 
   const releaseLock = acquireIndexerLocks([outputPath, checkpointPath]);
   try {
-  const checkpoint = loadCheckpoint(checkpointPath);
-  const seen = new Set(checkpoint.seenIds);
-  for (const eventId of loadOutputSeenIds(outputPath)) seen.add(eventId);
-  const effectiveStart =
-    startLedger ?? (checkpoint.lastLedger !== null ? checkpoint.lastLedger + 1 : undefined);
-
-  const collected = [];
-  let maxLedger = checkpoint.lastLedger ?? 0;
-
-  for (const eventName of eventNames) {
-    let cursor;
-    let firstPage = true;
-    const pageCursors = new Set();
-    while (true) {
-      const res = await fetchProofOfSpendEvents({
-        rpcUrl,
-        contractId,
-        startLedger: firstPage ? effectiveStart : undefined,
-        cursor,
-        eventName,
-        limit,
-        lookbackLedgers,
-        fetchImpl,
-      });
-      if (Number.isInteger(res.latestLedger) && res.latestLedger > maxLedger) {
-        maxLedger = res.latestLedger;
-      }
-      for (const rawEvt of res.events) {
-        const decoded = decodeSorobanEvent(rawEvt);
-        const fp = eventFingerprint(rawEvt);
-        if (seen.has(fp)) continue;
-        seen.add(fp);
-        collected.push({
-          ...decoded,
-          eventId: fp,
+    const checkpoint = loadCheckpoint(checkpointPath);
+    const seen = new Set(checkpoint.seenIds);
+    for (const eventId of loadOutputSeenIds(outputPath)) seen.add(eventId);
+    const effectiveStart =
+      startLedger ?? (checkpoint.lastLedger !== null ? checkpoint.lastLedger + 1 : undefined);
+  
+    const collected = [];
+    let maxLedger = checkpoint.lastLedger ?? 0;
+  
+    for (const eventName of eventNames) {
+      let cursor;
+      let firstPage = true;
+      const pageCursors = new Set();
+      while (true) {
+        const res = await fetchProofOfSpendEvents({
+          rpcUrl,
+          contractId,
+          startLedger: firstPage ? effectiveStart : undefined,
+          cursor,
+          eventName,
+          limit,
+          lookbackLedgers,
+          fetchImpl,
         });
-        if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
-          maxLedger = decoded.ledger;
+        if (Number.isInteger(res.latestLedger) && res.latestLedger > maxLedger) {
+          maxLedger = res.latestLedger;
         }
+        for (const rawEvt of res.events) {
+          const decoded = decodeSorobanEvent(rawEvt);
+          const fp = eventFingerprint(rawEvt);
+          if (seen.has(fp)) continue;
+          seen.add(fp);
+          collected.push({
+            ...decoded,
+            eventId: fp,
+          });
+          if (Number.isInteger(decoded.ledger) && decoded.ledger > maxLedger) {
+            maxLedger = decoded.ledger;
+          }
+        }
+        firstPage = false;
+        if (!res.cursor) break;
+        if (pageCursors.has(res.cursor)) {
+          throw new Error(`Soroban RPC repeated an event pagination cursor for "${eventName}".`);
+        }
+        pageCursors.add(res.cursor);
+        cursor = res.cursor;
       }
-      firstPage = false;
-      if (!res.cursor) break;
-      if (pageCursors.has(res.cursor)) {
-        throw new Error(`Soroban RPC repeated an event pagination cursor for "${eventName}".`);
-      }
-      pageCursors.add(res.cursor);
-      cursor = res.cursor;
     }
-  }
-
-  collected.sort((a, b) => {
-    const ledgerDiff = (a.ledger ?? 0) - (b.ledger ?? 0);
-    if (ledgerDiff !== 0) return ledgerDiff;
-    return String(a.eventId).localeCompare(String(b.eventId));
-  });
-
-  if (outputPath) {
-    appendJsonl(outputPath, collected);
-  }
-
-  const boundedSeen = [...seen].slice(-MAX_SEEN_IDS);
-  const nextCheckpoint = {
-    lastLedger: maxLedger > 0 ? maxLedger : checkpoint.lastLedger,
-    seenIds: boundedSeen,
-    updatedAt: new Date().toISOString(),
-  };
-
-  if (checkpointPath) {
-    saveCheckpoint(checkpointPath, nextCheckpoint);
-  }
-
-  return {
-    indexedCount: collected.length,
-    totalSeen: boundedSeen.length,
-    lastLedger: nextCheckpoint.lastLedger,
-    events: collected,
-  };
+  
+    collected.sort((a, b) => {
+      const ledgerDiff = (a.ledger ?? 0) - (b.ledger ?? 0);
+      if (ledgerDiff !== 0) return ledgerDiff;
+      return String(a.eventId).localeCompare(String(b.eventId));
+    });
+  
+    if (outputPath) {
+      appendJsonl(outputPath, collected);
+    }
+  
+    const boundedSeen = [...seen].slice(-MAX_SEEN_IDS);
+    const nextCheckpoint = {
+      lastLedger: maxLedger > 0 ? maxLedger : checkpoint.lastLedger,
+      seenIds: boundedSeen,
+      updatedAt: new Date().toISOString(),
+    };
+  
+    if (checkpointPath) {
+      saveCheckpoint(checkpointPath, nextCheckpoint);
+    }
+  
+    return {
+      indexedCount: collected.length,
+      totalSeen: boundedSeen.length,
+      lastLedger: nextCheckpoint.lastLedger,
+      events: collected,
+    };
+  
   } finally {
     releaseLock();
   }
