@@ -31,6 +31,17 @@ describe('JSON and JSONL event loader', () => {
     );
   });
 
+  it('recognizes JSONL extensions case-insensitively and ignores dots in parent paths', () => {
+    assert.throws(
+      () => parseEventsText('{broken}', '/tmp/archive.v2/events.JSONL'),
+      /events.JSONL:1: invalid JSONL record/,
+    );
+    assert.throws(
+      () => parseEventsText('{broken}', 'C:\\data\\events.NDJSON'),
+      /events.NDJSON:1: invalid JSONL record/,
+    );
+  });
+
   it('loads JSONL files from disk and reports line numbers on malformed records', () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-io-'));
     try {
