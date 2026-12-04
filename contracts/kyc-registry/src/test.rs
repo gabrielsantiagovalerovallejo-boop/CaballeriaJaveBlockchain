@@ -320,6 +320,44 @@ fn delegate_management_requires_primary_authentication() {
 }
 
 #[test]
+fn delegate_permission_changes_emit_events_only_when_state_changes() {
+    use soroban_sdk::testutils::Events as _;
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val, Vec};
+
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let delegate = Address::generate(&env);
+
+    client.grant_verifier(&delegate);
+    client.grant_verifier(&delegate);
+    client.revoke_verifier(&delegate);
+    client.revoke_verifier(&delegate);
+
+    let events = env.events().all().filter_by_contract(&client.address);
+    assert_eq!(events.events().len(), 2);
+
+    let expected_topics: [xdr::VecM<xdr::ScVal>; 2] = [
+        vec![
+            &env,
+            Symbol::new(&env, "verifier_granted").into_val(&env),
+            delegate.clone().into_val(&env),
+        ]
+        .into(),
+        vec![
+            &env,
+            Symbol::new(&env, "verifier_revoked").into_val(&env),
+            delegate.into_val(&env),
+        ]
+        .into(),
+    ];
+    for (event, expected) in events.events().iter().zip(expected_topics.iter()) {
+        let xdr::ContractEventBody::V0(body) = &event.body;
+        assert_eq!(&body.topics, expected);
+    }
+    assert!(client.is_verifier(&primary));
+}
+
+#[test]
 fn verification_updates_index_the_subject_and_kind() {
     use soroban_sdk::testutils::Events as _;
     use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val, Vec};

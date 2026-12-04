@@ -6,7 +6,7 @@ use truway_common::ttl;
 
 mod events;
 
-pub use events::VerificationUpdated;
+pub use events::{VerificationUpdated, VerifierGranted, VerifierRevoked};
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -62,9 +62,13 @@ impl KycRegistryContract {
         if delegate == primary {
             return Ok(());
         }
-        let key = DataKey::DelegatedVerifier(delegate);
+        let key = DataKey::DelegatedVerifier(delegate.clone());
+        let already_granted = env.storage().persistent().has(&key);
         env.storage().persistent().set(&key, &true);
         ttl::extend_persistent(&env, &key);
+        if !already_granted {
+            VerifierGranted { delegate }.publish(&env);
+        }
         ttl::extend_instance(&env);
         Ok(())
     }
@@ -76,9 +80,12 @@ impl KycRegistryContract {
         if delegate == primary {
             return Err(Error::CannotRevokePrimaryVerifier);
         }
-        env.storage()
-            .persistent()
-            .remove(&DataKey::DelegatedVerifier(delegate));
+        let key = DataKey::DelegatedVerifier(delegate.clone());
+        let was_granted = env.storage().persistent().has(&key);
+        env.storage().persistent().remove(&key);
+        if was_granted {
+            VerifierRevoked { delegate }.publish(&env);
+        }
         ttl::extend_instance(&env);
         Ok(())
     }

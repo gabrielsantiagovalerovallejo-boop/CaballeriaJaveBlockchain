@@ -18,13 +18,16 @@ Readers must ignore events from contracts whose meta does not declare
 
 ## `kyc-registry`
 
-Defined in [`contracts/kyc-registry/src/events.rs`](../contracts/kyc-registry/src/events.rs) and
-emitted on every `set_status` call. Customer IDs, credentials and identity documents stay off
-the ledger.
+Defined in [`contracts/kyc-registry/src/events.rs`](../contracts/kyc-registry/src/events.rs).
+Verification updates are emitted on every `set_status` call; delegate-management events are
+emitted only when the permission state changes. Customer IDs, credentials and identity
+documents stay off the ledger.
 
 | Event | Topics | Data |
 |---|---|---|
 | `VerificationUpdated` | `("verification_updated", subject, kind)` | `status`, `expires_at_ledger` |
+| `VerifierGranted` | `("verifier_granted", delegate)` | — |
+| `VerifierRevoked` | `("verifier_revoked", delegate)` | — |
 
 ## Legacy contracts
 

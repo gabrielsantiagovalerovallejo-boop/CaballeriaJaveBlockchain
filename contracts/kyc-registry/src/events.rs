@@ -14,3 +14,18 @@ pub struct VerificationUpdated {
     pub status: VerificationStatus,
     pub expires_at_ledger: u32,
 }
+/// Topics: `("verifier_granted", delegate)`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct VerifierGranted {
+    #[topic]
+    pub delegate: Address,
+}
+
+/// Topics: `("verifier_revoked", delegate)`.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct VerifierRevoked {
+    #[topic]
+    pub delegate: Address,
+}
