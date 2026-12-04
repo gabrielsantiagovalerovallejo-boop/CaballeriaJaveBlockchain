@@ -21,9 +21,9 @@ function escapeCsv(value) {
   const numeric =
     (typeof value === 'number' && Number.isFinite(value)) ||
     typeof value === 'bigint' ||
-    (typeof value === 'string' && /^-?\d+(?:\\.\d+)?$/.test(value.trim()));
+    (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value.trim()));
   // Keep real numeric cells numeric while neutralizing formula-like untrusted text.
-  const str = !numeric && /^[\s\u0000-\u001f]*[=+\\-@]/.test(raw)
+  const str = !numeric && /^[\s\u0000-\u001f]*[=+\-@]/.test(raw)
     ? `'${raw}`
     : raw;
   if (/[",\\r\\n]/.test(str)) {
