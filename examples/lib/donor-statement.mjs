@@ -26,7 +26,7 @@ function escapeCsv(value) {
   const str = !numeric && /^[\s\u0000-\u001f]*[=+\-@]/.test(raw)
     ? `'${raw}`
     : raw;
-  if (/[",\\r\\n]/.test(str)) {
+  if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
