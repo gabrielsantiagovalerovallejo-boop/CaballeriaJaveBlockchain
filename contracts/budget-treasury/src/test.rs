@@ -463,6 +463,28 @@ fn fund_moves_tokens_into_the_treasury_by_source() {
 }
 
 #[test]
+fn funding_overflow_is_rejected_before_tokens_are_transferred() {
+    let c = setup();
+    let key = crate::types::FundKey {
+        project: project(&c.env),
+        source: funder_a(&c.env),
+    };
+    c.env.as_contract(&c.client.address, || {
+        crate::storage::set_funds(&c.env, &key, i128::MAX);
+    });
+
+    let funder_balance_before = c.token.balance(&c.funder);
+    let treasury_balance_before = c.token.balance(&c.client.address);
+    assert_eq!(
+        c.client.try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1),
+        Err(Ok(Error::InvalidAmount))
+    );
+    assert_eq!(c.token.balance(&c.funder), funder_balance_before);
+    assert_eq!(c.token.balance(&c.client.address), treasury_balance_before);
+    assert_eq!(c.client.funds(&project(&c.env), &funder_a(&c.env)), i128::MAX);
+}
+
+#[test]
 fn payment_within_budget_reaches_the_supplier() {
     let c = setup();
     usdc_line(&c);
