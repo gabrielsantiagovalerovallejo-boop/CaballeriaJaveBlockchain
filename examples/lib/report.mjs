@@ -324,14 +324,18 @@ function escapeMarkdownTableCell(value) {
     .replace(/\r\n|\r|\n/g, '<br>');
 }
 
-function escapeCsvCell(value, protectFormula = false) {
+function escapeCsvCell(value) {
   const raw = value === null || value === undefined ? '' : String(value);
+  const numeric = typeof value === 'number' && Number.isFinite(value)
+    || typeof value === 'bigint'
+    || typeof value === 'string' && /^-?\\d+(?:\\.\\d+)?$/.test(value.trim());
   // Spreadsheet applications may execute untrusted text beginning with a formula
-  // marker, including when whitespace or control characters precede it.
-  const str = protectFormula && /^[\s\u0000-\u001f]*[=+\-@]/.test(raw)
+  // marker, including when whitespace or control characters precede it. Preserve
+  // genuine numeric cells (including negative amounts) as numbers.
+  const str = !numeric && /^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw)
     ? `'${raw}`
     : raw;
-  if (/[",\r\n]/.test(str)) {
+  if (/[",\\r\\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
@@ -357,13 +361,9 @@ export function formatJournalCsv(report) {
     'proposer',
     'approver',
   ];
-  const formulaSensitiveColumns = new Set([
-    'event', 'project', 'source', 'line', 'chart', 'debit', 'credit',
-    'currency', 'receipt_hash', 'proposer', 'approver',
-  ]);
   const header = columns.join(',');
   const rows = (report.journal ?? []).map((entry) =>
-    columns.map((col) => escapeCsvCell(entry[col], formulaSensitiveColumns.has(col))).join(','),
+    columns.map((col) => escapeCsvCell(entry[col])).join(','),
   );
   return `${[header, ...rows].join('\n')}\n`;
 }
