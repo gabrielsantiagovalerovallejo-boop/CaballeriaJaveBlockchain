@@ -205,7 +205,6 @@ export function buildProofOfSpendReport(events) {
       }
 
       case 'expense_recorded': {
-        recordReceipt(evt);
         checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
         if (amount <= 0n) {
@@ -217,6 +216,7 @@ export function buildProofOfSpendReport(events) {
           });
           break;
         }
+        recordReceipt(evt);
         const entry = getOrCreateLine(evt);
         checkLineClassification(evt, entry);
         entry.paid += amount;
@@ -263,7 +263,6 @@ export function buildProofOfSpendReport(events) {
       }
 
       case 'payment_executed': {
-        recordReceipt(evt);
         checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
         if (amount <= 0n) {
@@ -275,6 +274,7 @@ export function buildProofOfSpendReport(events) {
           });
           break;
         }
+        recordReceipt(evt);
         const entry = getOrCreateLine(evt);
         checkLineClassification(evt, entry);
         entry.paid += amount;
