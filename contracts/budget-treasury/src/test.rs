@@ -778,6 +778,45 @@ fn pending_proposal_cannot_be_approved_after_proposer_is_removed() {
 }
 
 #[test]
+fn pending_expense_cannot_be_approved_after_proposer_is_demoted() {
+    let c = setup();
+    cop_lines(&c);
+
+    // The coordinator creates a valid expense while still an admin.
+    let pending = c
+        .client
+        .propose(&c.coordinator, &expense(&c, funder_a(&c.env), 10, id(&c.env, 145)));
+
+    // A second admin demotes the proposer to Approver. Approvers cannot
+    // originate expenses, so the pending proposal must lose its authority.
+    pass(
+        &c,
+        &Action::AddMember(MemberChange {
+            member: c.coordinator.clone(),
+            role: Role::Approver,
+        }),
+    );
+    assert_eq!(c.client.role(&c.coordinator), Some(Role::Approver));
+
+    assert_eq!(
+        c.client.try_approve(&c.approver, &pending),
+        Err(Ok(Error::Unauthorized))
+    );
+    assert_eq!(
+        c.client.proposal(&pending).unwrap().status,
+        ProposalStatus::Pending
+    );
+    assert_eq!(c.client.receipt_use(&id(&c.env, 145)), None);
+
+    // The former proposer still owns the proposal and can withdraw it.
+    c.client.reject(&c.coordinator, &pending);
+    assert_eq!(
+        c.client.proposal(&pending).unwrap().status,
+        ProposalStatus::Rejected
+    );
+}
+
+#[test]
 fn quorum_cannot_be_lost_by_removal_or_role_change() {
     let c = setup();
     // Two admins: removing or demoting one would leave nobody to approve,
