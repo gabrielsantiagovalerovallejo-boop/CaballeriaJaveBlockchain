@@ -135,6 +135,13 @@ export function verifyProofOfSpendInvariants(events) {
           break;
         }
 
+        // Invariants 3, 4, 6: line exists, chart matches, paid <= budget
+        const key = lineKey(evt);
+        const line = lines.get(key);
+        if (!line) {
+          fail(i, 4, 'line_not_found', `${evt.type} references unknown budget line ${key}.`);
+          break;
+        }
         // Invariant 5: non-zero 32-byte receipt_hash, used at most once
         const hash = typeof evt.receipt_hash === 'string'
           ? evt.receipt_hash.trim().toLowerCase().replace(/^0x/, '')
@@ -152,13 +159,6 @@ export function verifyProofOfSpendInvariants(events) {
           usedReceipts.set(hash, i);
         }
 
-        // Invariants 3, 4, 6: line exists, chart matches, paid <= budget
-        const key = lineKey(evt);
-        const line = lines.get(key);
-        if (!line) {
-          fail(i, 4, 'line_not_found', `${evt.type} references unknown budget line ${key}.`);
-          break;
-        }
         if (line.chart && evt.chart && line.chart !== evt.chart) {
           fail(
             i,
