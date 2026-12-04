@@ -234,10 +234,10 @@ export async function syncProofOfSpendEvents({
   try {
     const checkpoint = loadCheckpoint(checkpointPath);
     const queryFingerprint = createIndexerQueryFingerprint({ rpcUrl, contractId, eventNames });
-    if (checkpoint.lastLedger !== null && checkpoint.queryFingerprint !== queryFingerprint) {
-      if (checkpoint.queryFingerprint) {
-        throw new Error('Indexer checkpoint belongs to a different RPC endpoint, contract or event filter. Use a separate output and checkpoint path for this query.');
-      }
+    if (checkpoint.queryFingerprint && checkpoint.queryFingerprint !== queryFingerprint) {
+      throw new Error('Indexer checkpoint belongs to a different RPC endpoint, contract or event filter. Use a separate output and checkpoint path for this query.');
+    }
+    if (checkpoint.lastLedger !== null && !checkpoint.queryFingerprint) {
       if (startLedger === undefined) {
         throw new Error('Legacy indexer checkpoint has no query fingerprint. Re-run with an explicit --start-ledger and verify the output, or use a fresh output and checkpoint path.');
       }
