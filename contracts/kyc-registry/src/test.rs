@@ -865,6 +865,7 @@ fn cancelling_pending_transfer_requires_primary_signature() {
 
     env.set_auths(&[]);
     assert!(client.try_cancel_primary_verifier_transfer(&primary).is_err());
+    env.mock_all_auths();
     assert_eq!(
         client.try_accept_primary_verifier(&successor),
         Ok(Ok(())),
