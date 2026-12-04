@@ -363,6 +363,31 @@ describe('Proof of Spend reference indexer', () => {
       assert.equal(readFileSync(outputPath, 'utf8'), durablePrefix);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+  it('fails closed on invalid UTF-8 inside a complete JSONL record', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-invalid-utf8-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const validPrefix = Buffer.from('{"eventId":"first"}\n');
+      const invalidRecord = Buffer.concat([
+        Buffer.from('{"eventId":"second","memo":"'),
+        Buffer.from([0xc3, 0x28]),
+        Buffer.from('"}\n'),
+      ]);
+      writeFileSync(outputPath, Buffer.concat([validPrefix, invalidRecord]));
+      await assert.rejects(() => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        eventNames: ['proposal_created'],
+        outputPath,
+        startLedger: 100,
+        fetchImpl: async () => { throw new Error('RPC must not be called for a corrupt JSONL file'); },
+      }), /Invalid UTF-8 in JSONL record/);
+      assert.equal(readFileSync(outputPath).equals(Buffer.concat([validPrefix, invalidRecord])), true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('prevents concurrent writers from sharing the same JSONL output', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-lock-'));
     try {

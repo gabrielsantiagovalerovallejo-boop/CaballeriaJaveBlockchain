@@ -135,11 +135,19 @@ export function saveCheckpoint(checkpointPath, checkpoint) {
 function loadOutputSeenIds(outputPath) {
   if (!outputPath || !existsSync(outputPath)) return new Set();
 
-  const content = readFileSync(outputPath, 'utf8');
-  const lastNewline = content.lastIndexOf('\n');
-  const completeContent = lastNewline === -1 ? '' : content.slice(0, lastNewline + 1);
-  const trailing = content.slice(lastNewline + 1);
+  const content = readFileSync(outputPath);
+  const lastNewline = content.lastIndexOf(0x0a);
+  const completeContent = lastNewline === -1 ? Buffer.alloc(0) : content.subarray(0, lastNewline + 1);
+  const trailing = content.subarray(lastNewline + 1);
   const seenIds = new Set();
+
+  const decodeLine = (bytes, lineNumber) => {
+    const line = bytes.toString('utf8');
+    if (!Buffer.from(line, 'utf8').equals(bytes)) {
+      throw new Error('Invalid UTF-8 in JSONL record at ' + outputPath + ':' + lineNumber + '.');
+    }
+    return line;
+  };
 
   const addRecord = (line, lineNumber) => {
     let record;
@@ -155,20 +163,24 @@ function loadOutputSeenIds(outputPath) {
     seenIds.add(record.eventId);
   };
 
-  for (const [index, line] of completeContent.split('\n').entries()) {
+  const completeText = decodeLine(completeContent, 1);
+  for (const [index, line] of completeText.split('\n').entries()) {
     if (line !== '') addRecord(line, index + 1);
   }
 
-  if (trailing !== '') {
+  if (trailing.length > 0) {
+    const trailingLineNumber = completeText.split('\n').length;
+    let trailingText;
     try {
-      JSON.parse(trailing);
+      trailingText = decodeLine(trailing, trailingLineNumber);
+      JSON.parse(trailingText);
     } catch {
-      // An incomplete final JSON fragment is safe to discard; complete records
-      // above remain untouched.
-      truncateSync(outputPath, Buffer.byteLength(completeContent, 'utf8'));
+      // An incomplete final JSON/UTF-8 fragment is safe to discard; complete
+      // records above remain untouched. The offset is measured in original bytes.
+      truncateSync(outputPath, lastNewline + 1);
       return seenIds;
     }
-    addRecord(trailing, completeContent.split('\n').length);
+    addRecord(trailingText, trailingLineNumber);
     // The record is complete; only its terminating newline was interrupted.
     appendFileSync(outputPath, '\n', 'utf8');
   }
