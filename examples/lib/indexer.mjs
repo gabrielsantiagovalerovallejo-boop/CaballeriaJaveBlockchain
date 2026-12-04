@@ -47,7 +47,7 @@ function acquireIndexerLock(targetPath) {
     if (!existing || !Number.isSafeInteger(existing.pid) || existing.pid <= 0 || typeof existing.token !== 'string') {
       throw new Error('Indexer lock ' + lockPath + ' is malformed; inspect it manually before removal.');
     }
-    throw new Error('Indexer lock ' + lockPath + ' already exists (recorded PID ' + existing.pid + '). Verify that no indexer is running, then remove the lock manually if it is stale.');
+    throw new Error('Another indexer is already running: lock ' + lockPath + ' already exists (recorded PID ' + existing.pid + '). Verify that no indexer is running, then remove the lock manually if it is stale.');
   }
   return () => {
     try {
