@@ -20,7 +20,7 @@ Five design findings are documented below for tracking before any mainnet deploy
 |---|---|---|---|
 | KR-01 | Medium | Open, planned | Single primary verifier key with no rotation path |
 | KR-02 | Medium | Open, planned | No on-chain upgrade mechanism |
-| KR-03 | Low | Open | Delegated verifier grant/revoke actions emit no events |
+| KR-03 | Low | Resolved in `main` | Delegated verifier grant/revoke actions emit no events |
 | KR-04 | Low | Documented | `get_verification` extends persistent TTL during reads |
 | KR-05 | Info | Accepted | Off-chain binding between SEP-12 customer ID and Stellar address |
 
@@ -44,11 +44,14 @@ upgrades with a pre-upgrade event before mainnet.
 
 ### KR-03: Delegated verifier grant/revoke actions emit no events
 
-`set_status` publishes `VerificationUpdated`, but `grant_verifier` and `revoke_verifier` emit no
-events. Indexers and auditors cannot reconstruct the history of who held verifier permissions
-from events alone.
+**Resolved.** `grant_verifier` now emits `verifier_granted` when a delegate is newly
+authorized, and `revoke_verifier` emits `verifier_revoked` when an active delegate is removed.
+Both events index the delegate address. Repeated grants and revocations emit no duplicate
+events. The contract tests assert the event topics and idempotent behavior; the event catalog
+is maintained in [`docs/events.md`](../docs/events.md).
 
-**Plan.** Emit `verifier_granted` and `verifier_revoked` events on delegation changes.
+This closes the event-history gap for permission changes going forward; it does not retroactively
+reconstruct delegation changes made before the new events were deployed.
 
 ### KR-04: `get_verification` extends persistent TTL during reads
 
