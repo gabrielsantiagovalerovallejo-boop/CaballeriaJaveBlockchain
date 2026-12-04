@@ -453,6 +453,25 @@ describe('Proof of Spend reference indexer', () => {
     }
   });
 
+  it('rejects output and checkpoint paths that resolve to the same file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-same-path-'));
+    try {
+      const sharedPath = join(dir, 'shared.jsonl');
+      await assert.rejects(() => syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+        eventNames: ['proposal_created'],
+        outputPath: sharedPath,
+        checkpointPath: sharedPath,
+        startLedger: 100,
+        fetchImpl: async () => { throw new Error('RPC must not be called for aliased persistence paths'); },
+      }), /outputPath and checkpointPath must refer to different files/);
+      assert.equal(existsSync(sharedPath), false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('prevents concurrent writers from sharing the same JSONL output', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-lock-'));
     try {

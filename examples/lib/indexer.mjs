@@ -253,6 +253,10 @@ export async function syncProofOfSpendEvents({
     }
   }
 
+  if (outputPath && checkpointPath &&
+      canonicalizeLockTarget(outputPath) === canonicalizeLockTarget(checkpointPath)) {
+    throw new Error('Indexer outputPath and checkpointPath must refer to different files.');
+  }
   const releaseLock = acquireIndexerLocks([outputPath, checkpointPath]);
   try {
     const checkpoint = loadCheckpoint(checkpointPath);
