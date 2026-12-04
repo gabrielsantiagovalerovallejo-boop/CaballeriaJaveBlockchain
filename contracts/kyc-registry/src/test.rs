@@ -322,7 +322,7 @@ fn delegate_management_requires_primary_authentication() {
 #[test]
 fn delegate_permission_changes_emit_events_only_when_state_changes() {
     use soroban_sdk::testutils::Events as _;
-    use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val, Vec};
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
 
     let env = Env::default();
     let (primary, _, client) = setup(&env);
@@ -350,9 +350,9 @@ fn delegate_permission_changes_emit_events_only_when_state_changes() {
         ]
         .into(),
     ];
-    for (event, expected) in events.events().iter().zip(expected_topics.iter()) {
-        let xdr::ContractEventBody::V0(body) = &event.body;
-        assert_eq!(&body.topics, expected);
+    for index in 0..2 {
+        let xdr::ContractEventBody::V0(body) = &events.events()[index].body;
+        assert_eq!(&body.topics, &expected_topics[index]);
     }
     assert!(client.is_verifier(&primary));
 }
