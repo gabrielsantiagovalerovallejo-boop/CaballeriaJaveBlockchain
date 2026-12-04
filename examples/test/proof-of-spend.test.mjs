@@ -152,6 +152,21 @@ describe('getEvents RPC helpers', () => {
     assert.deepEqual(req.params.pagination, { cursor: 'opaque-next-page-token', limit: 10 });
   });
 
+  it('rejects unsafe ledger and pagination integers in the library API', () => {
+    for (const startLedger of [1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      assert.throws(
+        () => buildGetEventsRequest({ contractId: 'CTEST123', startLedger }),
+        /startLedger must be a positive safe integer/,
+      );
+    }
+    for (const limit of [1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      assert.throws(
+        () => buildGetEventsRequest({ contractId: 'CTEST123', startLedger: 1, limit }),
+        /limit must be an integer between 1 and 1000/,
+      );
+    }
+  });
+
   it('rejects event names outside the published Proof of Spend schema', () => {
     for (const eventName of ['unknown_event', '', 'ExpenseRecorded']) {
       assert.throws(
@@ -222,7 +237,7 @@ describe('getEvents RPC helpers', () => {
           lookbackLedgers,
           fetchImpl: mockFetch,
         }),
-        /lookbackLedgers must be a positive integer/,
+        /lookbackLedgers must be a positive safe integer/,
       );
     }
     assert.equal(calls, 0);
@@ -239,6 +254,24 @@ describe('getEvents RPC helpers', () => {
         rpcUrl: 'https://rpc.example.org',
         contractId: 'CTEST123',
         fetchImpl: mockFetch,
+      }),
+      /missing a valid sequence/,
+    );
+  });
+
+  it('rejects unsafe latest-ledger sequence values', async () => {
+    await assert.rejects(
+      () => fetchProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        fetchImpl: async () => ({
+          ok: true,
+          json: async () => ({
+            jsonrpc: '2.0',
+            id: 1,
+            result: { sequence: Number.MAX_SAFE_INTEGER + 1 },
+          }),
+        }),
       }),
       /missing a valid sequence/,
     );

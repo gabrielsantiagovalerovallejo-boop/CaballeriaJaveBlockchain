@@ -122,10 +122,10 @@ export function buildGetEventsRequest({
   if (cursor !== undefined && startLedger !== undefined) {
     throw new Error('cursor pagination cannot be combined with startLedger.');
   }
-  if (cursor === undefined && (!Number.isInteger(startLedger) || startLedger <= 0)) {
-    throw new Error('startLedger must be a positive integer.');
+  if (cursor === undefined && (!Number.isSafeInteger(startLedger) || startLedger <= 0)) {
+    throw new Error('startLedger must be a positive safe integer.');
   }
-  if (!Number.isInteger(limit) || limit <= 0 || limit > 1000) {
+  if (!Number.isSafeInteger(limit) || limit <= 0 || limit > 1000) {
     throw new Error('limit must be an integer between 1 and 1000.');
   }
   return {
@@ -209,8 +209,8 @@ export async function fetchProofOfSpendEvents({
   if (typeof fetchImpl !== 'function') {
     throw new Error('fetchImpl must be a function.');
   }
-  if (!Number.isInteger(lookbackLedgers) || lookbackLedgers <= 0) {
-    throw new Error('lookbackLedgers must be a positive integer.');
+  if (!Number.isSafeInteger(lookbackLedgers) || lookbackLedgers <= 0) {
+    throw new Error('lookbackLedgers must be a positive safe integer.');
   }
 
   if (cursor !== undefined && startLedger !== undefined) {
@@ -223,7 +223,7 @@ export async function fetchProofOfSpendEvents({
       { jsonrpc: '2.0', id: 1, method: 'getLatestLedger' },
       fetchImpl,
     );
-    if (!Number.isInteger(latest?.sequence) || latest.sequence <= 0) {
+    if (!Number.isSafeInteger(latest?.sequence) || latest.sequence <= 0) {
       throw new Error('Soroban RPC getLatestLedger response is missing a valid sequence.');
     }
     effectiveStart = Math.max(1, latest.sequence - lookbackLedgers);
