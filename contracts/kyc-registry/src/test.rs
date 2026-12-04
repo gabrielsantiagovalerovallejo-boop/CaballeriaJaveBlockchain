@@ -647,3 +647,92 @@ fn granting_primary_is_noop_and_multiple_delegates_are_isolated() {
     );
     assert!(client.is_verified(&subject, &SubjectKind::Kyb));
 }
+
+
+#[test]
+fn primary_verifier_transfer_requires_proposal_and_acceptance() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let delegate = Address::generate(&env);
+    let successor = Address::generate(&env);
+    client.grant_verifier(&delegate);
+
+    client.propose_primary_verifier(&primary, &successor);
+    assert!(client.is_verifier(&primary));
+    assert!(client.is_verifier(&delegate));
+    assert!(!client.is_verifier(&successor));
+
+    client.accept_primary_verifier(&successor);
+    assert!(!client.is_verifier(&primary));
+    assert!(client.is_verifier(&successor));
+    assert!(client.is_verifier(&delegate));
+
+    // The new primary can administer delegates after accepting the transfer.
+    let next_delegate = Address::generate(&env);
+    client.grant_verifier(&next_delegate);
+    assert!(client.is_verifier(&next_delegate));
+}
+
+#[test]
+fn only_current_primary_can_propose_a_verifier_transfer() {
+    let env = Env::default();
+    let (primary, imposter, client) = setup(&env);
+    let successor = Address::generate(&env);
+
+    assert_eq!(
+        client.try_propose_primary_verifier(&imposter, &successor),
+        Err(Ok(Error::UnauthorizedVerifier)),
+    );
+    assert!(client.is_verifier(&primary));
+    assert!(!client.is_verifier(&successor));
+}
+
+#[test]
+fn only_the_pending_successor_can_accept_a_verifier_transfer() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let successor = Address::generate(&env);
+    let imposter = Address::generate(&env);
+
+    assert_eq!(
+        client.try_accept_primary_verifier(&successor),
+        Err(Ok(Error::InvalidPendingVerifier)),
+    );
+    client.propose_primary_verifier(&primary, &successor);
+    assert_eq!(
+        client.try_accept_primary_verifier(&imposter),
+        Err(Ok(Error::InvalidPendingVerifier)),
+    );
+    assert!(client.is_verifier(&primary));
+    assert!(!client.is_verifier(&successor));
+    client.accept_primary_verifier(&successor);
+    assert!(client.is_verifier(&successor));
+}
+
+#[test]
+fn verifier_transfer_requires_both_signatures() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let successor = Address::generate(&env);
+
+    env.set_auths(&[]);
+    assert!(client.try_propose_primary_verifier(&primary, &successor).is_err());
+    env.mock_all_auths();
+    client.propose_primary_verifier(&primary, &successor);
+
+    env.set_auths(&[]);
+    assert!(client.try_accept_primary_verifier(&successor).is_err());
+    assert!(client.is_verifier(&primary));
+    assert!(!client.is_verifier(&successor));
+}
+
+#[test]
+fn proposing_primary_to_itself_is_rejected() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    assert_eq!(
+        client.try_propose_primary_verifier(&primary, &primary),
+        Err(Ok(Error::InvalidPendingVerifier)),
+    );
+    assert!(client.is_verifier(&primary));
+}
