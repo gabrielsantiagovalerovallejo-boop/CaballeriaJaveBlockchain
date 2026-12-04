@@ -202,6 +202,7 @@ function loadOutputSeenIds(outputPath) {
     addRecord(trailingText, trailingLineNumber);
     // The record is complete; only its terminating newline was interrupted.
     appendFileSync(outputPath, '\n', 'utf8');
+    syncFile(outputPath);
   }
   return seenIds;
 }
