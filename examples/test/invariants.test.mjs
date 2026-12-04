@@ -218,6 +218,33 @@ describe('verifyProofOfSpendInvariants', () => {
     ]);
   });
 
+  it('does not let an overdrawn payment create a negative source balance', () => {
+    const res = verifyProofOfSpendInvariants([
+      {
+        type: 'project_funded', project: 'p', source: 's', amount: '100',
+      },
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'COP', budget: '1000',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'payment_executed', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', amount: '150', receipt_hash: HASH_A,
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'payment_executed', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', amount: '50', receipt_hash: HASH_B,
+        proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    assert.deepEqual(res.violations.map((violation) => violation.code), [
+      'insufficient_funds',
+    ]);
+  });
+
   it('catches budget_below_paid, currency change after spend, and insufficient funds', () => {
     const res = verifyProofOfSpendInvariants([
       {
