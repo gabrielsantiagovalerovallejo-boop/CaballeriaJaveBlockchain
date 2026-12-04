@@ -7,8 +7,8 @@ use truway_common::ttl;
 mod events;
 
 pub use events::{
-    PrimaryVerifierTransferAccepted, PrimaryVerifierTransferProposed, VerificationUpdated,
-    VerifierGranted, VerifierRevoked,
+    PrimaryVerifierTransferAccepted, PrimaryVerifierTransferCancelled,
+    PrimaryVerifierTransferProposed, VerificationUpdated, VerifierGranted, VerifierRevoked,
 };
 
 #[contracterror]
@@ -82,6 +82,25 @@ impl KycRegistryContract {
             proposed_verifier: proposed,
         }
         .publish(&env);
+        Ok(())
+    }
+
+    /// Cancels a pending primary verifier transfer. Only the current primary can cancel.
+    /// Repeated cancellation is a no-op and emits no duplicate event.
+    pub fn cancel_primary_verifier_transfer(env: Env, caller: Address) -> Result<(), Error> {
+        let primary = primary_verifier(&env)?;
+        if caller != primary {
+            return Err(Error::UnauthorizedVerifier);
+        }
+        caller.require_auth();
+        if let Some(pending) = env.storage().instance().get::<_, Address>(&DataKey::PendingVerifier) {
+            env.storage().instance().remove(&DataKey::PendingVerifier);
+            PrimaryVerifierTransferCancelled {
+                cancelled_verifier: pending,
+            }
+            .publish(&env);
+        }
+        ttl::extend_instance(&env);
         Ok(())
     }
 
