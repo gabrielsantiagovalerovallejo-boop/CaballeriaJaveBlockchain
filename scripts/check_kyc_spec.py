@@ -11,7 +11,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 CONTRACT_IMPL_RE = re.compile(r"#\[contractimpl\]\s*impl[^{]*\{([\s\S]*?)\n\}", re.MULTILINE)
 FN_NAME_RE = re.compile(r"^\s*(?:pub\s+)?fn\s+([a-z_][a-z0-9_]*)\s*\(", re.MULTILINE)
-README_FN_RE = re.compile(r"^\|\s*`([a-z_][a-z0-9_]*)\([^`]*\)`\s*\|", re.MULTILINE)
+README_FN_RE = re.compile(r"^\|\s*`([a-z_][a-z0-9_]*)\([^\`]*\)`\s*\|", re.MULTILINE)
+EVENT_NAME_RE = re.compile(r"^pub\s+struct\s+([A-Z][A-Za-z0-9_]*)\s*\{", re.MULTILINE)
+EVENT_DOC_RE = re.compile(r"^\|\s*`([A-Z][A-Za-z0-9_]*)`\s*\|", re.MULTILINE)
 EVENT_FIELD_RE = re.compile(r"^\s*pub\s+([a-z][a-z0-9_]*)\s*:", re.MULTILINE)
 
 
@@ -45,7 +47,9 @@ def check_kyc_parity(repo_root: Path = REPO_ROOT) -> list[str]:
             f"stale_in_readme={sorted(readme_fns - rust_fns)}"
         )
 
-    events_text = events_path.read_text(encoding="utf-8")\n    event_names = set(EVENT_NAME_RE.findall(events_text))\n    event_fields = set(EVENT_FIELD_RE.findall(events_text))
+    events_text = events_path.read_text(encoding="utf-8")
+    event_names = set(EVENT_NAME_RE.findall(events_text))
+    event_fields = set(EVENT_FIELD_RE.findall(events_text))
     docs_events = docs_events_path.read_text(encoding="utf-8")
     marker = "## `kyc-registry`"
     start = docs_events.find(marker)
@@ -55,10 +59,16 @@ def check_kyc_parity(repo_root: Path = REPO_ROOT) -> list[str]:
         rest = docs_events[start + len(marker) :]
         nxt = rest.find("\n## ")
         section = rest if nxt == -1 else rest[:nxt]
-        documented_events = set(EVENT_DOC_RE.findall(section))\n        missing_events = sorted(event_names - documented_events)\n        if missing_events:\n            errors.append(\n                f"docs/events.md kyc-registry section missing event(s): {missing_events}"\n            )\n        missing_fields = sorted(f for f in event_fields if f not in section)
+        documented_events = set(EVENT_DOC_RE.findall(section))
+        missing_events = sorted(event_names - documented_events)
+        if missing_events:
+            errors.append(
+                f"docs/events.md kyc-registry section missing event(s): {missing_events}"
+            )
+        missing_fields = sorted(f for f in event_fields if f not in section)
         if missing_fields:
             errors.append(
-                f"docs/events.md kyc-registry section missing VerificationUpdated field(s): {missing_fields}"
+                f"docs/events.md kyc-registry section missing event field(s): {missing_fields}"
             )
 
     return errors
@@ -72,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)
         return 1
-    print("kyc-registry functions and VerificationUpdated event match README and docs/events.md.")
+    print("kyc-registry functions and events match README and docs/events.md.")
     return 0
 
 

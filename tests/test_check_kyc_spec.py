@@ -10,7 +10,7 @@ class CheckKycSpecTests(unittest.TestCase):
         repo_root = Path(__file__).resolve().parent.parent
         self.assertEqual(check_kyc_spec.check_kyc_parity(repo_root), [])
 
-    def test_detects_undocumented_kyc_function_and_missing_event_field(self):
+    def test_detects_undocumented_function_event_and_field(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "contracts" / "kyc-registry" / "src").mkdir(parents=True, exist_ok=True)
@@ -24,7 +24,9 @@ class CheckKycSpecTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "contracts" / "kyc-registry" / "src" / "events.rs").write_text(
-                "pub struct VerificationUpdated {\n    pub subject: Address,\n    pub expires_at_ledger: u32,\n}\n",
+                "pub struct VerificationUpdated {\n    pub subject: Address,\n"
+                "    pub expires_at_ledger: u32,\n}\n"
+                "pub struct VerifierGranted {\n    pub delegate: Address,\n}\n",
                 encoding="utf-8",
             )
             (root / "contracts" / "kyc-registry" / "README.md").write_text(
@@ -32,14 +34,16 @@ class CheckKycSpecTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "docs" / "events.md").write_text(
-                "## `kyc-registry`\n| `VerificationUpdated` | `(\"verification_updated\", subject)` | `status` |\n",
+                "## `kyc-registry`\n"
+                "| `VerificationUpdated` | `(\"verification_updated\", subject)` | `status` |\n",
                 encoding="utf-8",
             )
 
             errors = check_kyc_spec.check_kyc_parity(root)
             joined = "\n".join(errors)
             self.assertIn("undocumented=['rotate_verifier']", joined)
-            self.assertIn("expires_at_ledger", joined)\n            self.assertIn("VerifierGranted", joined)
+            self.assertIn("expires_at_ledger", joined)
+            self.assertIn("VerifierGranted", joined)
 
 
 if __name__ == "__main__":
