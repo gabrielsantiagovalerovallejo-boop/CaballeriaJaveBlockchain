@@ -6,7 +6,7 @@ use truway_common::ttl;
 
 mod events;
 
-pub use events::{VerificationUpdated, VerifierGranted, VerifierRevoked};
+pub use events::{PrimaryVerifierTransferAccepted, PrimaryVerifierTransferProposed, VerificationUpdated, VerifierGranted, VerifierRevoked};
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -16,6 +16,7 @@ pub enum Error {
     InvalidExpiry = 3,
     UnauthorizedVerifier = 4,
     CannotRevokePrimaryVerifier = 5,
+    InvalidPendingVerifier = 6,
 }
 
 #[contracttype]
@@ -41,6 +42,7 @@ pub enum DataKey {
     Verifier,
     Record(Address, SubjectKind),
     DelegatedVerifier(Address),
+    PendingVerifier,
 }
 
 #[contract]
@@ -53,6 +55,38 @@ impl KycRegistryContract {
         verifier.require_auth();
         env.storage().instance().set(&DataKey::Verifier, &verifier);
         ttl::extend_instance(&env);
+    }
+
+    /// Starts a two-step transfer of primary verifier authority.
+    /// The proposed verifier must explicitly accept before authority changes.
+    pub fn propose_primary_verifier(env: Env, caller: Address, proposed: Address) -> Result<(), Error> {
+        let primary = primary_verifier(&env)?;
+        if caller != primary {
+            return Err(Error::UnauthorizedVerifier);
+        }
+        caller.require_auth();
+        if proposed == primary {
+            return Err(Error::InvalidPendingVerifier);
+        }
+        env.storage().instance().set(&DataKey::PendingVerifier, &proposed);
+        ttl::extend_instance(&env);
+        PrimaryVerifierTransferProposed { current_verifier: primary, proposed_verifier: proposed }.publish(&env);
+        Ok(())
+    }
+
+    /// Accepts a pending primary verifier transfer. Only the proposed address can accept.
+    pub fn accept_primary_verifier(env: Env, proposed: Address) -> Result<(), Error> {
+        let pending: Address = env.storage().instance().get(&DataKey::PendingVerifier)
+            .ok_or(Error::InvalidPendingVerifier)?;
+        if proposed != pending {
+            return Err(Error::InvalidPendingVerifier);
+        }
+        proposed.require_auth();
+        env.storage().instance().set(&DataKey::Verifier, &proposed);
+        env.storage().instance().remove(&DataKey::PendingVerifier);
+        ttl::extend_instance(&env);
+        PrimaryVerifierTransferAccepted { new_verifier: proposed }.publish(&env);
+        Ok(())
     }
 
     /// Authorizes another address to update verification records.
