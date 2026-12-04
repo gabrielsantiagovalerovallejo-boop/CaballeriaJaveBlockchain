@@ -337,9 +337,9 @@ describe('report exporters', () => {
       }],
     });
 
-    const row = csv.trimEnd().split('\\n')[1];
+    const row = csv.trimEnd().split('\n')[1];
     assert.ok(row.includes("'=HYPERLINK"));
-    assert.ok(row.includes('"'  +SUM(1,1)"'));
+    assert.ok(row.includes("\"'  +SUM(1,1)\""));
     assert.ok(row.includes(",'@cmd,"));
     assert.ok(row.includes(',-100,-0.0000100,'));
   });
