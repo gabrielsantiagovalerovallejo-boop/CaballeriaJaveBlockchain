@@ -118,7 +118,9 @@ replaying history.
 
 The reference report also compares each spend event's `chart` and `currency` with its budget line.
 Mismatches are listed as audit discrepancies. The journal still preserves the observed event and
-its reported classification; it does not silently rewrite or discard historical evidence.
+its reported classification; it does not silently rewrite or discard historical evidence. It also flags missing, malformed or all-zero `receipt_hash` values; only valid non-zero
+32-byte hexadecimal hashes participate in duplicate-receipt detection. Invalid-amount events do not
+reserve a receipt in the report's replay.
 
 ### General ledger
 
