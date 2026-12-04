@@ -39,6 +39,23 @@ test('buildDonorStatement isolates on-ledger and off-ledger donors with exact Bi
   assert.equal(donorA.expenditures.length, 1);
 });
 
+test('donor statement excludes non-positive spend events from itemized expenditures', () => {
+  const sample = loadEventsFile(SAMPLE_PATH);
+  const validPayment = sample[4];
+
+  sample.push(
+    { ...validPayment, proposal_id: 40, amount: '0' },
+    { ...validPayment, proposal_id: 41, amount: '-25000000' },
+  );
+
+  const stmt = buildDonorStatement(sample, { source: 'corporate-donor-b' });
+
+  assert.equal(stmt.ok, false);
+  assert.equal(stmt.expenditures.length, 1);
+  assert.ok(stmt.expenditures.every((item) => BigInt(item.amount) > 0n));
+  assert.equal(stmt.discrepancies.filter((item) => item.type === 'invalid_amount').length, 2);
+});
+
 test('Markdown and CSV exporters format donor statements and escape special characters', () => {
   const sample = loadEventsFile(SAMPLE_PATH);
   const stmt = buildDonorStatement(sample, { source: 'corporate-donor-b' });
