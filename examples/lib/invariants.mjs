@@ -53,11 +53,14 @@ export function verifyProofOfSpendInvariants(events) {
           fail(i, 0, 'missing_identifiers', 'budget_set must specify non-empty project, source and line identifiers.');
           break;
         }
-        // Invariant 1: every budget change needs two distinct signers.
+        // Invalid signer combinations must not establish or replace budget state.
+        let signersAccepted = true;
         if (!evt.proposer || !evt.approver) {
           fail(i, 1, 'missing_signers', 'budget_set must specify both proposer and approver.');
+          signersAccepted = false;
         } else if (evt.proposer === evt.approver) {
           fail(i, 1, 'self_approval', 'budget_set proposer and approver must be distinct.');
+          signersAccepted = false;
         }
         // Invariant 8: amount/budget > 0
         const budget = toBigInt(evt.budget);
@@ -69,7 +72,7 @@ export function verifyProofOfSpendInvariants(events) {
         const existing = lines.get(key);
         // Reject invalid updates without mutating the last valid line state. This
         // keeps later checks anchored to the accepted budget and currency.
-        let updateAllowed = true;
+        let updateAllowed = signersAccepted;
         if (existing && budget < existing.paid) {
           fail(
             i,
@@ -121,11 +124,14 @@ export function verifyProofOfSpendInvariants(events) {
           fail(i, 0, 'missing_identifiers', `${evt.type} must specify non-empty project, source and line identifiers.`);
           break;
         }
-        // Invariant 1: two distinct signers
+        // A spend event with invalid authorization must not alter replay state.
+        let signersAccepted = true;
         if (!evt.proposer || !evt.approver) {
           fail(i, 1, 'missing_signers', `${evt.type} must specify both proposer and approver.`);
+          signersAccepted = false;
         } else if (evt.proposer === evt.approver) {
           fail(i, 1, 'self_approval', `${evt.type} proposer and approver must be distinct.`);
+          signersAccepted = false;
         }
 
         // Invariant 8: amount > 0
@@ -199,7 +205,7 @@ export function verifyProofOfSpendInvariants(events) {
             nextFunds = available - amount;
           }
         }
-        if (receiptAccepted && chartAccepted && withinBudget && fundsAccepted) {
+        if (signersAccepted && receiptAccepted && chartAccepted && withinBudget && fundsAccepted) {
           line.paid = nextPaid;
           usedReceipts.set(hash, i);
           if (evt.type === 'payment_executed') funds.set(fk, nextFunds);
