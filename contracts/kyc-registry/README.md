@@ -17,7 +17,9 @@ decision whose expiry ledger is strictly greater than the current ledger.
 | `get_verification(subject, kind)` | Returns the stored status and expiry, defaulting to `Unverified` and `0`. |
 | `is_verified(subject, kind)` | Checks whether an approval is currently valid. |
 
-Primary-verifier rotation is a two-step handshake: the current primary proposes a successor, and that exact address must sign the acceptance. Until acceptance, the current primary remains authoritative. Proposal and acceptance emit `primary_verifier_transfer_proposed` and `primary_verifier_transfer_accepted` events. Existing delegates remain active across rotation; the new primary can manage them after acceptance.\n\nGranting and revoking a delegate emits `verifier_granted` and `verifier_revoked`
+Primary-verifier rotation is a two-step handshake: the current primary proposes a successor, and that exact address must sign the acceptance. Until acceptance, the current primary remains authoritative. Proposal and acceptance emit `primary_verifier_transfer_proposed` and `primary_verifier_transfer_accepted` events. Existing delegates remain active across rotation; the new primary can manage them after acceptance.
+
+Granting and revoking a delegate emits `verifier_granted` and `verifier_revoked`
 events, respectively. Repeating an existing grant or revocation is idempotent and emits no
 duplicate event. Removing a delegate keeps that delegate's previous decisions in effect until
 they expire or an authorized verifier updates them. A revoked, rejected or unverified record has an expiry
