@@ -41,6 +41,7 @@ Keys are the variants of `DataKey` in
 | Key | Storage | Value | Why there |
 |---|---|---|---|
 | `Verifier` | instance | Primary verifier `Address` | Read on every authorization check |
+| `PendingVerifier` | instance | Proposed successor `Address` (only during a transfer) | Short-lived handoff state, removed on acceptance |
 | `DelegatedVerifier(address)` | persistent | `bool` (`true` while active) | One entry per delegate, avoiding unbounded instance growth |
 | `Record(subject, kind)` | persistent | `VerificationRecord { status, expires_at_ledger }` | Independent `Kyc` (donor) and `Kyb` (organisation) records per address |
 
