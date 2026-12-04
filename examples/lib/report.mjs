@@ -328,14 +328,14 @@ function escapeCsvCell(value) {
   const raw = value === null || value === undefined ? '' : String(value);
   const numeric = typeof value === 'number' && Number.isFinite(value)
     || typeof value === 'bigint'
-    || typeof value === 'string' && /^-?\\d+(?:\\.\\d+)?$/.test(value.trim());
+    || typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value.trim());
   // Spreadsheet applications may execute untrusted text beginning with a formula
   // marker, including when whitespace or control characters precede it. Preserve
   // genuine numeric cells (including negative amounts) as numbers.
-  const str = !numeric && /^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw)
+  const str = !numeric && /^[\s\u0000-\u001f]*[=+\-@]/.test(raw)
     ? `'${raw}`
     : raw;
-  if (/[",\\r\\n]/.test(str)) {
+  if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
