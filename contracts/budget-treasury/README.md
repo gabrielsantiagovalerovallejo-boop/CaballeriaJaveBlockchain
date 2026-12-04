@@ -28,7 +28,7 @@ proposed and again when approved.
 | `fund(from, project, source, amount)` | Moves funds in, earmarked for a project by a funding source |
 | `propose(proposer, action)` | `SetBudget`, `RecordExpense`, `Pay`, `AddMember`, `RemoveMember`, `Upgrade` |
 | `approve(approver, id)` | Approves and executes a proposal |
-| `reject(member, id)` | Rejects a pending proposal or withdraws one's own |
+| `reject(member, id)` | Rejects a pending proposal or withdraws one's own, even after removal or demotion |
 | `line(project, line, source)`, `funds(project, source)`, `receipt_use`, `proposal`, `role`, `members`, `token`, `token_symbol` | Reads |
 
 ## Rules enforced on chain

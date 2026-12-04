@@ -696,6 +696,24 @@ fn operator_cannot_reject_another_members_proposal_but_can_withdraw_their_own() 
 }
 
 #[test]
+fn removed_member_can_withdraw_their_own_pending_proposal() {
+    let c = setup();
+    cop_lines(&c);
+    let operator = Address::generate(&c.env);
+    add(&c, &operator, Role::Operator);
+
+    let pending = c
+        .client
+        .propose(&operator, &expense(&c, funder_a(&c.env), 10, id(&c.env, 144)));
+    pass(&c, &Action::RemoveMember(operator.clone()));
+
+    c.client.reject(&operator, &pending);
+    let proposal = c.client.proposal(&pending).unwrap();
+    assert_eq!(proposal.status, ProposalStatus::Rejected);
+    assert_eq!(proposal.decided_by, Some(operator));
+}
+
+#[test]
 fn only_an_admin_approves_membership_and_code_changes() {
     let c = setup();
     let checker = Address::generate(&c.env);

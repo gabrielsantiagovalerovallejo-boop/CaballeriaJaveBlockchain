@@ -333,19 +333,23 @@ impl BudgetTreasury {
     /// could approve; anyone may withdraw their own proposal.
     pub fn reject(env: Env, member: Address, id: u64) -> Result<(), Error> {
         member.require_auth();
-        let role = role_of(&env, &member).ok_or(Error::Unauthorized)?;
         let mut proposal = storage::proposal(&env, id).ok_or(Error::NotFound)?;
         if proposal.status != ProposalStatus::Pending {
             return Err(Error::InvalidState);
         }
         let own = proposal.proposer == member;
-        let may_decide = match role {
-            Role::Admin => true,
-            Role::Approver => !is_sensitive(&proposal.action),
-            Role::Operator => false,
-        };
-        if !own && !may_decide {
-            return Err(Error::Unauthorized);
+        // Withdrawing one's own proposal is an ownership action, not a
+        // governance privilege; it remains available after removal/demotion.
+        if !own {
+            let role = role_of(&env, &member).ok_or(Error::Unauthorized)?;
+            let may_decide = match role {
+                Role::Admin => true,
+                Role::Approver => !is_sensitive(&proposal.action),
+                Role::Operator => false,
+            };
+            if !may_decide {
+                return Err(Error::Unauthorized);
+            }
         }
         proposal.status = ProposalStatus::Rejected;
         proposal.decided_by = Some(member.clone());
