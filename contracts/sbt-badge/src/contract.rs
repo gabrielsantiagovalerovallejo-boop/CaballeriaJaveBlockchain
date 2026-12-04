@@ -130,6 +130,7 @@ impl SbtBadge {
     /// Replaces the contract code in place, keeping its ID and storage. Admin only.
     pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) {
         storage::require_admin(&env);
+        ttl::extend_instance(&env);
         env.deployer()
             .update_current_contract(ContractExecutable::Wasm(new_wasm_hash));
     }

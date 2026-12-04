@@ -60,6 +60,7 @@ impl FundTracker {
     /// Replaces the contract code in place, keeping its ID and storage. Admin only.
     pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) {
         storage::admin(&env).require_auth();
+        ttl::extend_instance(&env);
         env.deployer()
             .update_current_contract(ContractExecutable::Wasm(new_wasm_hash));
     }
