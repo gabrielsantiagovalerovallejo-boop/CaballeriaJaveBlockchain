@@ -297,6 +297,16 @@ impl BudgetTreasury {
         if proposal.status != ProposalStatus::Pending {
             return Err(Error::InvalidState);
         }
+        // A proposal does not preserve authority after its creator is removed
+        // or demoted. Re-check the creator's current role before execution.
+        let proposer_role = role_of(&env, &proposal.proposer).ok_or(Error::Unauthorized)?;
+        let proposer_allowed = match &proposal.action {
+            Action::RecordExpense(_) | Action::Pay(_) => proposer_role != Role::Approver,
+            _ => proposer_role == Role::Admin,
+        };
+        if !proposer_allowed {
+            return Err(Error::Unauthorized);
+        }
         if proposal.proposer == approver {
             return Err(Error::SelfApproval);
         }

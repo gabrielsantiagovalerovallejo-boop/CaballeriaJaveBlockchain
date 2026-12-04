@@ -735,6 +735,31 @@ fn only_an_admin_approves_membership_and_code_changes() {
 }
 
 #[test]
+fn pending_proposal_cannot_be_approved_after_proposer_is_removed() {
+    let c = setup();
+    cop_lines(&c);
+    let operator = Address::generate(&c.env);
+    add(&c, &operator, Role::Operator);
+
+    let pending = c
+        .client
+        .propose(&operator, &expense(&c, funder_a(&c.env), 10, id(&c.env, 143)));
+
+    // Removing the operator does not automatically erase their pending
+    // proposal, but it must revoke their authority to have it executed.
+    pass(&c, &Action::RemoveMember(operator));
+    assert_eq!(c.client.role(&operator), None);
+    assert_eq!(
+        c.client.try_approve(&c.approver, &pending),
+        Err(Ok(Error::Unauthorized))
+    );
+    assert_eq!(
+        c.client.proposal(&pending).unwrap().status,
+        ProposalStatus::Pending
+    );
+}
+
+#[test]
 fn quorum_cannot_be_lost_by_removal_or_role_change() {
     let c = setup();
     // Two admins: removing or demoting one would leave nobody to approve,

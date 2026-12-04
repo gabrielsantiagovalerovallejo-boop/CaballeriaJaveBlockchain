@@ -36,6 +36,7 @@ proposed and again when approved.
 | Rule | Error |
 |---|---|
 | Only members act, each within their role | `Unauthorized` (1) |
+| A proposal's creator must still hold the role required to propose when it is approved | `Unauthorized` (1) |
 | The approver is not the proposer | `SelfApproval` (2) |
 | An expense or payment never exceeds what is left in its line for its funder | `BudgetExceeded` (5) |
 | A payment never exceeds the funds its source holds for the project | `InsufficientFunds` (6) |
