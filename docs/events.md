@@ -30,6 +30,7 @@ documents stay off the ledger.
 | `VerifierRevoked` | `("verifier_revoked", delegate)` | — |
 | `PrimaryVerifierTransferProposed` | `("primary_verifier_transfer_proposed", proposed_verifier)` | `current_verifier` |
 | `PrimaryVerifierTransferAccepted` | `("primary_verifier_transfer_accepted", new_verifier)` | — |
+| `PrimaryVerifierTransferCancelled` | `("primary_verifier_transfer_cancelled", cancelled_verifier)` | — |
 
 ## Legacy contracts
 
