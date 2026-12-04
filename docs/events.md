@@ -28,6 +28,8 @@ documents stay off the ledger.
 | `VerificationUpdated` | `("verification_updated", subject, kind)` | `status`, `expires_at_ledger` |
 | `VerifierGranted` | `("verifier_granted", delegate)` | — |
 | `VerifierRevoked` | `("verifier_revoked", delegate)` | — |
+| `PrimaryVerifierTransferProposed` | `("primary_verifier_transfer_proposed", proposed_verifier)` | `current_verifier` |
+| `PrimaryVerifierTransferAccepted` | `("primary_verifier_transfer_accepted", new_verifier)` | — |
 
 ## Legacy contracts
 
