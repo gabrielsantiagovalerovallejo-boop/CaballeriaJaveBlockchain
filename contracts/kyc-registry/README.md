@@ -10,6 +10,7 @@ decision whose expiry ledger is strictly greater than the current ledger.
 | `__constructor(verifier)` | Sets the primary verifier at deployment with that address's authorization. |
 | `propose_primary_verifier(caller, proposed)` | Starts a primary-verifier transfer; the current primary must authorize it. |
 | `accept_primary_verifier(proposed)` | Completes a pending transfer; only the proposed verifier can authorize acceptance. |
+| `cancel_primary_verifier_transfer(caller)` | Cancels a pending transfer; only the current primary can authorize cancellation. |
 | `grant_verifier(delegate)` | Lets the primary verifier authorize a delegate. |
 | `revoke_verifier(delegate)` | Removes the delegate's authority to make future updates. |
 | `is_verifier(address)` | Checks whether an address can update decisions. |
@@ -17,7 +18,7 @@ decision whose expiry ledger is strictly greater than the current ledger.
 | `get_verification(subject, kind)` | Returns the stored status and expiry, defaulting to `Unverified` and `0`. |
 | `is_verified(subject, kind)` | Checks whether an approval is currently valid. |
 
-Primary-verifier rotation is a two-step handshake: the current primary proposes a successor, and that exact address must sign the acceptance. Until acceptance, the current primary remains authoritative. Proposal and acceptance emit `primary_verifier_transfer_proposed` and `primary_verifier_transfer_accepted` events. Existing delegates remain active across rotation; the new primary can manage them after acceptance.
+Primary-verifier rotation is a two-step handshake: the current primary proposes a successor, and that exact address must sign the acceptance. Until acceptance, the current primary remains authoritative. Proposal, acceptance and cancellation emit `primary_verifier_transfer_proposed`, `primary_verifier_transfer_accepted` and `primary_verifier_transfer_cancelled` events. The current primary can cancel a pending handoff; cancelling when none exists is an idempotent no-op. Existing delegates remain active across rotation; the new primary can manage them after acceptance.
 
 Granting and revoking a delegate emits `verifier_granted` and `verifier_revoked`
 events, respectively. Repeating an existing grant or revocation is idempotent and emits no
