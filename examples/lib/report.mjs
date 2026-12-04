@@ -121,16 +121,35 @@ export function buildProofOfSpendReport(events) {
     switch (evt.type) {
       case 'budget_set': {
         checkChart(evt.chart);
+        const budget = toBigInt(evt.budget, 'budget');
+        if (budget <= 0n) {
+          discrepancies.push({
+            type: 'invalid_amount',
+            event: evt.type,
+            field: 'budget',
+            amount: budget.toString(),
+          });
+          break;
+        }
         const entry = getOrCreateLine(evt);
         entry.chart = evt.chart;
         entry.account = evt.account;
         entry.currency = evt.currency;
-        entry.budget = toBigInt(evt.budget, 'budget');
+        entry.budget = budget;
         break;
       }
 
       case 'project_funded': {
         const amount = toBigInt(evt.amount, 'amount');
+        if (amount <= 0n) {
+          discrepancies.push({
+            type: 'invalid_amount',
+            event: evt.type,
+            field: 'amount',
+            amount: amount.toString(),
+          });
+          break;
+        }
         const src = getOrCreateSource(evt);
         src.funded += amount;
         if (evt.funds !== undefined) {
@@ -162,6 +181,15 @@ export function buildProofOfSpendReport(events) {
       case 'expense_recorded': {
         checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
+        if (amount <= 0n) {
+          discrepancies.push({
+            type: 'invalid_amount',
+            event: evt.type,
+            field: 'amount',
+            amount: amount.toString(),
+          });
+          break;
+        }
         const entry = getOrCreateLine(evt);
         entry.paid += amount;
         entry.expenseCount += 1;
@@ -210,6 +238,15 @@ export function buildProofOfSpendReport(events) {
       case 'payment_executed': {
         checkChart(evt.chart);
         const amount = toBigInt(evt.amount, 'amount');
+        if (amount <= 0n) {
+          discrepancies.push({
+            type: 'invalid_amount',
+            event: evt.type,
+            field: 'amount',
+            amount: amount.toString(),
+          });
+          break;
+        }
         const entry = getOrCreateLine(evt);
         entry.paid += amount;
         entry.paymentCount += 1;
