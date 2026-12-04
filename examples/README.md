@@ -91,7 +91,7 @@ Persist decoded Proof of Spend events to NDJSON/JSONL with cursor-based paginati
 checkpoint so large result sets are not silently truncated at the RPC page limit. The checkpoint is
 bound to a hash of the RPC endpoint, contract ID and event filter, so changing the query cannot silently
 skip events. Its resume ledger advances only to the lowest RPC ledger watermark observed across every
-requested event filter and page, preventing a newer snapshot for one filter from skipping events in another.
+requested event filter and page, preventing a newer snapshot for one filter from skipping events in another. When the starting ledger is inferred from the network, the first filter's lookback start is reused for every filter in that run. JSONL appends and checkpoint temporary files are flushed with `fsync` before the checkpoint advances, preserving the intended output-before-checkpoint write order.
 Legacy checkpoints and unscoped JSONL files require a fresh output file and an explicit `--start-ledger`. Locks on both canonical output and checkpoint paths prevent concurrent runs from racing on either file. After abrupt termination, the lock remains in place intentionally: the indexer never guesses
 whether a process is dead, avoiding races that could let two writers proceed. Verify that no
 indexer is running before manually removing an abandoned lock:
