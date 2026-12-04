@@ -116,6 +116,10 @@ For a project and period: the latest `budget_set` per `(line, source)` gives the
 `line_paid` and `line_budget` in every expense and payment let a reader check running totals without
 replaying history.
 
+The reference report also compares each spend event's `chart` and `currency` with its budget line.
+Mismatches are listed as audit discrepancies. The journal still preserves the observed event and
+its reported classification; it does not silently rewrite or discard historical evidence.
+
 ### General ledger
 
 Each `expense_recorded` and `payment_executed` is one journal entry: debit `account` in `chart`;
