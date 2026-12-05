@@ -77,7 +77,9 @@ export function buildComplianceAudit(events, { initialAdmins = [] } = {}) {
     },
     reportChecks: {
       discrepancyCount: report.discrepancies.length,
+      discrepancies: report.discrepancies,
       duplicateReceiptCount: report.duplicateReceipts.length,
+      duplicateReceipts: report.duplicateReceipts,
       unknownCharts: report.unknownCharts,
     },
   };
@@ -115,13 +117,34 @@ export function formatComplianceMarkdown(audit) {
     lines.push('');
   }
 
-  if (audit.invariants.violations.length > 0 || audit.governance.findings.length > 0) {
+  const hasReportFindings =
+    audit.reportChecks.discrepancies.length > 0 ||
+    audit.reportChecks.duplicateReceipts.length > 0 ||
+    audit.reportChecks.unknownCharts.length > 0;
+  if (audit.invariants.violations.length > 0 || audit.governance.findings.length > 0 || hasReportFindings) {
     lines.push('## Findings', '');
     for (const v of audit.invariants.violations) {
       lines.push(`- [Invariant ${v.invariant} / ${v.code}] (event #${v.index}): ${v.message}`);
     }
     for (const f of audit.governance.findings) {
       lines.push(`- [Governance / ${f.code}] (event #${f.index}): ${f.message}`);
+    }
+    for (const d of audit.reportChecks.discrepancies) {
+      const event = d.proposal_id === null || d.proposal_id === undefined
+        ? d.event
+        : `${d.event}, proposal #${d.proposal_id}`;
+      const detail = d.expected !== undefined
+        ? ` (expected ${d.expected}; reported ${d.reported})`
+        : d.reason ? ` (${d.reason})` : '';
+      lines.push(`- [Report / ${d.type}] ${event}${detail}`);
+    }
+    for (const duplicate of audit.reportChecks.duplicateReceipts) {
+      lines.push(
+        `- [Report / duplicate_receipt] Receipt ${duplicate.receipt_hash} is used by proposals #${duplicate.first_proposal_id} and #${duplicate.duplicate_proposal_id}.`,
+      );
+    }
+    for (const chart of audit.reportChecks.unknownCharts) {
+      lines.push(`- [Report / unknown_chart] Unregistered chart: ${chart}`);
     }
     lines.push('');
   }
