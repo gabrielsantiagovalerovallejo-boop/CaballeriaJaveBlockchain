@@ -74,6 +74,38 @@ describe('buildComplianceAudit', () => {
     assert.deepEqual(audit.reportChecks.unknownCharts, ['UNREGISTERED_CHART']);
   });
 
+  it('renders report discrepancies and duplicate receipts in Markdown findings', () => {
+    const hash = 'ab'.repeat(32);
+    const audit = buildComplianceAudit([
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', account: '5135', currency: 'COP', budget: '100',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', proposal_id: 10, project: 'p', source: 's', line: 'l',
+        chart: 'IFRS', account: '5135', currency: 'COP', amount: '10',
+        receipt_hash: hash, proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', proposal_id: 11, project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', account: '5135', currency: 'COP', amount: '10',
+        receipt_hash: hash, proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    assert.equal(audit.verdict, 'FAIL');
+    assert.equal(audit.reportChecks.discrepancyCount, 1);
+    assert.equal(audit.reportChecks.duplicateReceiptCount, 1);
+    assert.equal(audit.reportChecks.discrepancies[0].type, 'chart_mismatch');
+    assert.equal(audit.reportChecks.duplicateReceipts[0].duplicate_proposal_id, 11);
+    const md = formatComplianceMarkdown(audit);
+    assert.match(md, /\[Report \/ chart_mismatch\]/);
+    assert.match(md, /\[Report \/ duplicate_receipt\]/);
+    assert.match(md, /proposal #10/);
+    assert.match(md, /proposal #11/);
+  });
+
   it('produces FAIL verdict with grouped invariant and governance findings', () => {
     const audit = buildComplianceAudit(
       [
