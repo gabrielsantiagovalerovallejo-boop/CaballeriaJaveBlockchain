@@ -22,7 +22,7 @@ or newline-delimited JSON (`.jsonl` written by `index-events.mjs`).
 | `examples/trial-balance.mjs` | Aggregate journal entries into a double-entry trial balance per currency/chart/account | `<events> [--format json\|markdown] [--treasury-currency USDC]` | `0` balanced, `1` unbalanced, `2` error |
 | `examples/verify-bundle.mjs` | Verify section 6 invariants and match every expense/payment `receipt_hash` to files on disk | `<events> --receipts-dir <dir>` | `0` clean, `2` findings/error |
 | `examples/audit-governance.mjs` | Replay member changes, quorum, proposal lifecycles, and contract upgrades | `<events> [--admin <G...> ...]` | `0` clean, `1` findings, `2` error |
-| `examples/audit-report.mjs` | Produce a combined executive compliance report (budget utilization + invariants + governance) | `<events> [--admin <G...> ...] [--format json\|markdown]` | `0` pass, `1` findings, `2` error |
+| `examples/audit-report.mjs` | Produce a combined executive compliance report (budget utilization + invariants + governance + report discrepancies, duplicate receipts, and unregistered charts) | `<events> [--admin <G...> ...] [--format json\|markdown]` | `0` pass, `1` findings, `2` error |
 | `examples/diff-events.mjs` | Compare two chronological snapshots and flag appended events or retroactive tampering | `<baseline> <current> [--format json\|markdown]` | `0` clean, `1` tampered, `2` error |
 | `examples/seal-bundle.mjs` | Seal an audit package with SHA-256 integrity digests and verify it offline | `seal <events> --receipts-dir <dir> --out <manifest.json>` / `verify <manifest.json>` | `0` valid, `1` tampered, `2` error |
 | `examples/bench-pipeline.mjs` | Generate deterministic synthetic datasets and benchmark the full offline audit pipeline | `[--projects N] [--lines N] [--expenses N] [--payments N] [--json]` | `0` pass, `1` fail, `2` error |
@@ -55,6 +55,10 @@ Run all 12 verifiers together with `make check-all`, or individually via `Makefi
 | `make check-ttl` | `scripts/check_ttl_spec.py` | Shared TTL constants match across `packages/common/src/ttl.rs`, docs, and JS |
 | `make check-workspace` | `scripts/check_cargo_workspace.py` | Cargo workspace safety profile, `soroban-sdk` inheritance, `cdylib` targets, and contract READMEs |
 | `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, and JSON/Makefile hygiene |
+
+The Markdown compliance report includes invariant, governance, and report-level findings in one
+`Findings` section. The JSON output also exposes the underlying report discrepancies and duplicate
+receipt records in `reportChecks`, alongside the aggregate counts.
 
 ## 4. Composable End-to-End Audit Pipeline
 
