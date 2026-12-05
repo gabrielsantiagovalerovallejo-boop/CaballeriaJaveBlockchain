@@ -128,6 +128,21 @@ describe('buildComplianceAudit', () => {
     assert.ok(md.includes('project community\\|kitchen / source donor-a / line food supplies'));
   });
 
+  it('escapes unregistered chart names in Markdown output', () => {
+    const audit = buildComplianceAudit([
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'l',
+        chart: 'UNKNOWN|CHART', account: '1', currency: 'COP',
+        budget: '100', proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    const md = formatComplianceMarkdown(audit);
+    assert.match(md, /Report discrepancies:\*\* 0/);
+    assert.match(md, /Unregistered charts:\*\* 1/);
+    assert.ok(md.includes('UNKNOWN\\|CHART'));
+  });
+
   it('produces FAIL verdict with grouped invariant and governance findings', () => {
     const audit = buildComplianceAudit(
       [
