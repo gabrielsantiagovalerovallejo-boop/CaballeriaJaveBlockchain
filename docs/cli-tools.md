@@ -57,8 +57,10 @@ Run all 12 verifiers together with `make check-all`, or individually via `Makefi
 | `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, and JSON/Makefile hygiene |
 
 The Markdown compliance report includes invariant, governance, and report-level findings in one
-`Findings` section. The JSON output also exposes the underlying report discrepancies and duplicate
-receipt records in `reportChecks`, alongside the aggregate counts.
+`Findings` section. Report findings include the affected project/source/line when available, and
+untrusted labels are escaped for Markdown output. The executive summary counts report discrepancies,
+duplicate receipts, and unregistered charts. The JSON output also exposes the underlying report
+discrepancies and duplicate receipt records in `reportChecks`, alongside the aggregate counts.
 
 ## 4. Composable End-to-End Audit Pipeline
 
