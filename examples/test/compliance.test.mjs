@@ -125,7 +125,7 @@ describe('buildComplianceAudit', () => {
 
     const md = formatComplianceMarkdown(audit);
     assert.match(md, /line_paid_mismatch/);
-    assert.match(md, /project community\\\\\|kitchen \/ source donor-a \/ line food supplies/);
+    assert.ok(md.includes('project community\\|kitchen / source donor-a / line food supplies'));
   });
 
   it('produces FAIL verdict with grouped invariant and governance findings', () => {
