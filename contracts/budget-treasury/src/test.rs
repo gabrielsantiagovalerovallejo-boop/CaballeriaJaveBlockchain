@@ -885,10 +885,10 @@ fn fund_works_without_kyc_registry_configured() {
 #[test]
 fn fund_rejects_unverified_donor_when_registry_is_set() {
     let c = setup();
+    c.env.mock_all_auths();
     let verifier = <soroban_sdk::Address as soroban_sdk::testutils::Address>::generate(&c.env);
-    let reg_id = c.env.register(kyc_registry::KycRegistryContract, ());
+    let reg_id = c.env.register(kyc_registry::KycRegistryContract, (&verifier,));
     let reg = kyc_registry::KycRegistryContractClient::new(&c.env, &reg_id);
-    reg.initialize(&verifier);
 
     // KYB on treasury is active, but donor (`c.funder`) has no KYC.
     let exp = c.env.ledger().sequence() + 100;
@@ -915,10 +915,10 @@ fn fund_rejects_unverified_donor_when_registry_is_set() {
 #[test]
 fn fund_rejects_unverified_org_when_registry_is_set() {
     let c = setup();
+    c.env.mock_all_auths();
     let verifier = <soroban_sdk::Address as soroban_sdk::testutils::Address>::generate(&c.env);
-    let reg_id = c.env.register(kyc_registry::KycRegistryContract, ());
+    let reg_id = c.env.register(kyc_registry::KycRegistryContract, (&verifier,));
     let reg = kyc_registry::KycRegistryContractClient::new(&c.env, &reg_id);
-    reg.initialize(&verifier);
 
     // Donor (`c.funder`) has active KYC, but treasury (`c.client.address`) has no KYB.
     let exp = c.env.ledger().sequence() + 100;
@@ -944,11 +944,11 @@ fn fund_rejects_unverified_org_when_registry_is_set() {
 
 #[test]
 fn fund_succeeds_when_donor_kyc_and_org_kyb_are_approved() {
-    let c = setup();
+   let c = setup();
+    c.env.mock_all_auths();
     let verifier = <soroban_sdk::Address as soroban_sdk::testutils::Address>::generate(&c.env);
-    let reg_id = c.env.register(kyc_registry::KycRegistryContract, ());
+    let reg_id = c.env.register(kyc_registry::KycRegistryContract, (&verifier,));
     let reg = kyc_registry::KycRegistryContractClient::new(&c.env, &reg_id);
-    reg.initialize(&verifier);
 
     let exp = c.env.ledger().sequence() + 100;
     reg.set_status(
