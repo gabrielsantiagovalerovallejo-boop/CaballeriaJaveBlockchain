@@ -126,6 +126,9 @@ export function formatComplianceMarkdown(audit) {
     `- **Events audited:** ${audit.eventCount}`,
     `- **Invariant violations:** ${audit.invariants.violationCount}`,
     `- **Governance findings:** ${audit.governance.findings.length}`,
+    `- **Report discrepancies:** ${audit.reportChecks.discrepancyCount}`,
+    `- **Duplicate receipts:** ${audit.reportChecks.duplicateReceiptCount}`,
+    `- **Unregistered charts:** ${audit.reportChecks.unknownCharts.length}`,
     `- **Contract upgrades recorded:** ${audit.governance.upgradeCount}`,
     '',
     '## Execution totals by currency',
@@ -175,7 +178,7 @@ export function formatComplianceMarkdown(audit) {
       );
     }
     for (const chart of audit.reportChecks.unknownCharts) {
-      lines.push(`- [Report / unknown_chart] Unregistered chart: ${chart}`);
+      lines.push(`- [Report / unknown_chart] Unregistered chart: ${markdownText(chart)}`);
     }
     lines.push('');
   }
