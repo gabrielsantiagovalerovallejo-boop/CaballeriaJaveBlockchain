@@ -85,6 +85,36 @@ export function buildComplianceAudit(events, { initialAdmins = [] } = {}) {
   };
 }
 
+function markdownText(value) {
+  return String(value ?? '-')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ');
+}
+
+function discrepancyLocation(discrepancy) {
+  let project = discrepancy.project;
+  let source = discrepancy.source;
+  let line = discrepancy.line;
+
+  if (discrepancy.key) {
+    try {
+      const key = JSON.parse(discrepancy.key);
+      if (Array.isArray(key)) {
+        [project, source, line] = key;
+      }
+    } catch {
+      // Keep explicit fields when the key is not a serialized line identifier.
+    }
+  }
+
+  const parts = [];
+  if (project !== undefined) parts.push(`project ${markdownText(project)}`);
+  if (source !== undefined) parts.push(`source ${markdownText(source)}`);
+  if (line !== undefined) parts.push(`line ${markdownText(line)}`);
+  return parts.length ? ` — ${parts.join(' / ')}` : '';
+}
+
 /**
  * Renders a compliance audit result as an executive Markdown report.
  */
@@ -131,12 +161,13 @@ export function formatComplianceMarkdown(audit) {
     }
     for (const d of audit.reportChecks.discrepancies) {
       const event = d.proposal_id === null || d.proposal_id === undefined
-        ? d.event
-        : `${d.event}, proposal #${d.proposal_id}`;
+        ? markdownText(d.event)
+        : `${markdownText(d.event)}, proposal #${markdownText(d.proposal_id)}`;
       const detail = d.expected !== undefined
-        ? ` (expected ${d.expected}; reported ${d.reported})`
-        : d.reason ? ` (${d.reason})` : '';
-      lines.push(`- [Report / ${d.type}] ${event}${detail}`);
+        ? ` (expected ${markdownText(d.expected)}; reported ${markdownText(d.reported)})`
+        : d.reason ? ` (${markdownText(d.reason)})`
+          : d.amount !== undefined ? ` (amount ${markdownText(d.amount)}; field ${markdownText(d.field)})` : '';
+      lines.push(`- [Report / ${markdownText(d.type)}] ${event}${discrepancyLocation(d)}${detail}`);
     }
     for (const duplicate of audit.reportChecks.duplicateReceipts) {
       lines.push(
