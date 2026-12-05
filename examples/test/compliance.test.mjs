@@ -104,6 +104,28 @@ describe('buildComplianceAudit', () => {
     assert.match(md, /\[Report \/ duplicate_receipt\]/);
     assert.match(md, /proposal #10/);
     assert.match(md, /proposal #11/);
+    assert.match(md, /project p \/ source s \/ line l/);
+  });
+
+  it('identifies the affected project, source and line for running-total findings', () => {
+    const audit = buildComplianceAudit([
+      {
+        type: 'budget_set', project: 'community|kitchen', source: 'donor-a',
+        line: 'food supplies', chart: 'CO_PUC', account: '5135',
+        currency: 'COP', budget: '100', proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', proposal_id: 20, project: 'community|kitchen',
+        source: 'donor-a', line: 'food supplies', chart: 'CO_PUC',
+        account: '5135', currency: 'COP', amount: '10',
+        receipt_hash: 'cd'.repeat(32), line_paid: '9',
+        proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    const md = formatComplianceMarkdown(audit);
+    assert.match(md, /line_paid_mismatch/);
+    assert.match(md, /project community\\\\\|kitchen \/ source donor-a \/ line food supplies/);
   });
 
   it('produces FAIL verdict with grouped invariant and governance findings', () => {
