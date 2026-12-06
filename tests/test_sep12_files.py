@@ -90,6 +90,33 @@ class Sep12FileTests(unittest.TestCase):
                     )
                 self.assertEqual(opener.requests, [])
 
+    def test_preflights_full_customer_put_size_before_upload(self):
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
+            source.write(b"\xff\xd8\xffdemo")
+            source.flush()
+            opener = RecordingOpener([])
+            with self.assertRaisesRegex(sep12_files.StatusCheckError, "size limit"):
+                sep12_files.upload_and_submit(
+                    "https://anchor.example.test/kyc", "donor", "jwt", source.name,
+                    "photo_id_front",
+                    {"notes": "x" * (sep12_files.MAX_RESPONSE_BYTES - 100)},
+                    opener=opener,
+                )
+            self.assertEqual(opener.requests, [])
+
+    def test_rejects_oversized_provider_file_id(self):
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
+            source.write(b"\xff\xd8\xffdemo")
+            source.flush()
+            payload = {
+                "file_id": "x" * 1025, "content_type": "image/jpeg", "size": 7,
+            }
+            with self.assertRaisesRegex(sep12_files.StatusCheckError, "valid file_id"):
+                sep12_files.upload_file(
+                    "https://anchor.example.test/kyc", "jwt", source.name,
+                    opener=RecordingOpener([FakeResponse(json.dumps(payload).encode())]),
+                )
+
     def test_rejects_extension_spoofing(self):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
             source.write(b"not-a-jpeg")
