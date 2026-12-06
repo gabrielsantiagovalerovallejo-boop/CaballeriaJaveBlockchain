@@ -19,6 +19,8 @@ RELEASE_TAG="vX.Y.Z"
 mkdir -p dist
 gh release download "$RELEASE_TAG" --repo santimaxx/CaballeriaJaveBlockchain \
   --pattern "kyc_registry_${RELEASE_TAG}.wasm" --dir dist
+gh release download "$RELEASE_TAG" --repo santimaxx/CaballeriaJaveBlockchain \
+  --pattern "budget_treasury_${RELEASE_TAG}.wasm" --dir dist
 git fetch --tags origin "$RELEASE_TAG"
 ```
 
