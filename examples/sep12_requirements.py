@@ -63,9 +63,9 @@ def customer_requirements(server, customer_type, token, *, customer_id=None, ope
     if (provider.scheme != "https" or not provider.hostname or provider.username is not None
             or provider.password is not None or provider.query or provider.fragment):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not customer_type.strip() or not token.strip():
+    if not isinstance(customer_type, str) or not customer_type.strip() or not isinstance(token, str) or not token.strip():
         raise StatusCheckError("Provider type and SEP-10 token are required.")
-    if customer_id is not None and not customer_id.strip():
+    if customer_id is not None and (not isinstance(customer_id, str) or not customer_id.strip()):
         raise StatusCheckError("Customer ID cannot be blank.")
     query = {"type": customer_type.strip()}
     if customer_id is not None:
