@@ -13,6 +13,7 @@
 | [kyc-testnet.md](kyc-testnet.md) | Example | How to approve, query and revoke demo verification on testnet |
 | [kyc-kyb-operations.md](kyc-kyb-operations.md) | Current | Operational controls for donor KYC, organisation KYB, verifiers, privacy and reconciliation |
 | [kyc-kyb-threat-model.md](kyc-kyb-threat-model.md) | Current | Threats, trust boundaries, abuse cases and production deployment gates |
+| [kyc-kyb-reconciliation-checklist.md](kyc-kyb-reconciliation-checklist.md) | Current | Periodic reconciliation of verifier access, decisions, expiries, provider controls and exceptions |
 | [schemas/](schemas/) | Draft | JSON Schemas for `proof-of-spend/1` event bundles and deployment manifests |
 | [adr/](adr/) | Living | Architecture Decision Records |
 
