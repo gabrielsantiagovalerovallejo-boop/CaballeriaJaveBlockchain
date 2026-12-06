@@ -54,7 +54,11 @@ def subject_from_sep10_token(token, *, now=None):
         issuer_url = urlsplit(issuer)
     except ValueError:
         raise Sep10TokenError("SEP-10 token issuer must be a valid HTTPS URI.") from None
-    if issuer_url.scheme != "https" or not issuer_url.hostname:
+    if (
+        issuer_url.scheme != "https" or not issuer_url.hostname
+        or issuer_url.username is not None or issuer_url.password is not None
+        or issuer_url.query or issuer_url.fragment
+    ):
         raise Sep10TokenError("SEP-10 token issuer must be a valid HTTPS URI.")
     issued_at = claims.get("iat")
     expiry = claims.get("exp")
