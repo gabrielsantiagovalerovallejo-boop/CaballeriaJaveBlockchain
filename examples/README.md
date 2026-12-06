@@ -10,7 +10,7 @@ anchor using SEP-12, [`sep12_requirements.py`](sep12_requirements.py) exposes th
 
 Before a case can be attested, `kyc_attest.py` requires an unexpired SEP-10 JWT whose `sub` exactly matches `--subject`. The anchor validates the token signature when the SEP-12 request is made; local parsing only enforces the subject/expiry binding and is not a signature verifier.
 
-The bilateral check is read-only. It returns success only when both the donor's `Kyc` and the foundation's `Kyb` record are active at the queried ledger state:
+The bilateral check is read-only. The contract evaluates the donor's `Kyc` and the foundation's `Kyb` in one invocation and one ledger snapshot; it returns success only when both are active:
 
 ```bash
 python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \
