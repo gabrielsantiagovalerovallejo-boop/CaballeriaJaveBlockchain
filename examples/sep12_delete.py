@@ -1,0 +1,98 @@
+"""Request deletion of a SEP-12 customer record for the authenticated Stellar account."""
+
+import argparse
+import os
+import re
+import sys
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit, urlunsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
+from .sep12_status import TIMEOUT_SECONDS, StatusCheckError
+
+ACCOUNT_RE = re.compile(r"^[GMC][A-Z2-7]{55}$")
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = build_opener(NoRedirect())
+
+
+def delete_customer(server, account, token, *, memo=None, memo_type=None, opener=None):
+    """Send authenticated DELETE /customer/{account}; return only on HTTP 200."""
+    opener = opener or OPENER
+    provider = urlsplit(server)
+    if (
+        provider.scheme != "https" or not provider.hostname
+        or provider.username is not None or provider.password is not None
+        or provider.query or provider.fragment
+    ):
+        raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
+    if not isinstance(account, str) or not ACCOUNT_RE.fullmatch(account):
+        raise StatusCheckError("Provide a valid Stellar G..., M... or C... account.")
+    if not isinstance(token, str) or not token.strip():
+        raise StatusCheckError("SEP-10 token is required.")
+    if memo is not None and (not isinstance(memo, str) or not memo.strip()):
+        raise StatusCheckError("Memo cannot be blank.")
+    if memo_type is not None and memo_type not in {"text", "id", "hash"}:
+        raise StatusCheckError("Memo type must be text, id or hash.")
+    if memo_type is not None and memo is None:
+        raise StatusCheckError("Memo type requires a memo.")
+    if account.startswith("C") and memo is not None:
+        raise StatusCheckError("Contract accounts cannot be deleted with a memo.")
+
+    query = {}
+    if memo is not None:
+        query["memo"] = memo
+    if memo_type is not None:
+        query["memo_type"] = memo_type
+    path = provider.path.rstrip("/") + "/customer/" + account
+    endpoint = urlunsplit(provider._replace(path=path, query=urlencode(query)))
+    request = Request(endpoint, headers={
+        "Accept": "application/json",
+        "Authorization": f"Bearer {token.strip()}",
+    }, method="DELETE")
+    try:
+        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+            if response.status != 200:
+                raise StatusCheckError("Expected HTTP 200 from the SEP-12 deletion endpoint.")
+    except HTTPError as error:
+        error.close()
+        raise StatusCheckError(f"SEP-12 customer deletion returned HTTP {error.code}.") from None
+    except (TimeoutError, URLError, OSError):
+        raise StatusCheckError("Could not reach the SEP-12 deletion endpoint.") from None
+    return True
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    endpoint = parser.add_mutually_exclusive_group(required=True)
+    endpoint.add_argument("--server", help="Trusted SEP-12 HTTPS base URL")
+    endpoint.add_argument("--home-domain", help="Discover KYC_SERVER from the anchor stellar.toml (SEP-1)")
+    parser.add_argument("--account", required=True, help="Stellar account bound to the SEP-12 customer")
+    parser.add_argument("--memo", help="Optional shared-account memo")
+    parser.add_argument("--memo-type", choices=("text", "id", "hash"))
+    parser.add_argument("--confirm-delete", action="store_true", required=True,
+                        help="Confirm this destructive customer-data deletion request")
+    args = parser.parse_args(argv)
+    token = os.environ.get("SEP12_TOKEN", "")
+    if not token.strip():
+        print("Set SEP12_TOKEN before requesting deletion.", file=sys.stderr)
+        return 1
+    try:
+        server = args.server or discover_sep12_server(args.home_domain)
+        delete_customer(server, args.account, token, memo=args.memo,
+                        memo_type=args.memo_type)
+    except (StatusCheckError, Sep12DiscoveryError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    print("SEP-12 customer deletion request accepted by the provider.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
