@@ -55,7 +55,7 @@ export function verifyProofOfSpendInvariants(events) {
         }
         // Invalid signer combinations must not establish or replace budget state.
         let signersAccepted = true;
-        if (!evt.proposer || !evt.approver) {
+        if (!hasIdentifier(evt.proposer) || !hasIdentifier(evt.approver)) {
           fail(i, 1, 'missing_signers', 'budget_set must specify both proposer and approver.');
           signersAccepted = false;
         } else if (evt.proposer === evt.approver) {
@@ -126,7 +126,7 @@ export function verifyProofOfSpendInvariants(events) {
         }
         // A spend event with invalid authorization must not alter replay state.
         let signersAccepted = true;
-        if (!evt.proposer || !evt.approver) {
+        if (!hasIdentifier(evt.proposer) || !hasIdentifier(evt.approver)) {
           fail(i, 1, 'missing_signers', `${evt.type} must specify both proposer and approver.`);
           signersAccepted = false;
         } else if (evt.proposer === evt.approver) {
