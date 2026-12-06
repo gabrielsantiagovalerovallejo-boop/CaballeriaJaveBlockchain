@@ -132,8 +132,9 @@ Use `make test-kyc` to run both the Rust registry and Python example tests.
 SEP-12 also defines an authenticated `DELETE /customer/{account}` operation.
 Use it only when the provider supports deletion and the request is authorised
 under the organisation's retention and legal-hold policy. The helper requires
-an explicit destructive-action confirmation, accepts G..., M... and C...
-Stellar account identifiers, supports optional shared-account memo parameters,
+an explicit destructive-action confirmation and accepts only G... or C...
+Stellar account identifiers. For shared G... accounts, it sends optional memo
+parameters in the form-encoded DELETE request body as required by SEP-12.
 requires HTTPS, and never prints the provider response body.
 
 ```bash
@@ -142,9 +143,9 @@ python -m examples.sep12_delete \
   --account "$DONOR_STELLAR_ADDRESS" --confirm-delete
 ```
 
-Use the same SEP-10 JWT issued for the account being deleted. For a shared
-account, supply the matching `--memo` and, when needed for legacy anchors,
-`--memo-type`. A successful HTTP response confirms that the anchor accepted
+Use the same SEP-10 JWT issued for the account being deleted. For a shared G... account, supply the matching `--memo` and, when needed for
+legacy anchors, `--memo-type`. Do not use a muxed M... address in this path; the
+SEP-12 DELETE endpoint identifies the account with its G... or C... address. A successful HTTP response confirms that the anchor accepted
 the deletion request; it is not independent proof that every backup, case
 system or legally retained record has been erased. Retain the provider's
 deletion evidence in the protected case system, not on-chain.
