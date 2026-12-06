@@ -57,14 +57,37 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     child_env.pop("SEP12_TOKEN", None)
     child_env.pop("SEP10_SECRET_KEY", None)
     try:
-        result = runner(command, check=False, env=child_env)
+        result = runner(command, check=False, env=child_env, capture_output=True, text=True)
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
         return 1
     if result.returncode != 0:
         print("The KYC/KYB registry transaction failed; reconcile the case before retrying.", file=sys.stderr)
         return result.returncode
-    print("Registry transaction submitted. Verify its event and resulting status before closing the case.")
+
+    # Read the decision back from Soroban. A successful CLI submission alone is
+    # not enough evidence that the expected subject/kind is currently approved.
+    readback = [
+        "stellar", "contract", "invoke",
+        "--id", args.registry,
+        "--network", args.network,
+        "--source-account", args.source_account,
+        "--send=no",
+        "--",
+        "is_verified",
+        "--subject", args.subject,
+        "--kind", kind,
+    ]
+    try:
+        checked = runner(readback, check=False, env=child_env, capture_output=True, text=True)
+    except FileNotFoundError:
+        print("Registry transaction was submitted, but read-back could not run; reconcile manually.", file=sys.stderr)
+        return 3
+    lines = (checked.stdout or "").strip().lower().splitlines()
+    if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
+        print("Registry transaction was submitted, but on-chain read-back did not confirm approval.", file=sys.stderr)
+        return 3
+    print("Registry approval confirmed by a read-only Soroban query.")
     return 0
 
 
