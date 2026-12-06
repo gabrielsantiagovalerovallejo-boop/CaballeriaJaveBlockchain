@@ -72,6 +72,11 @@ if [ -n "$release" ] && [ -z "$wasm" ]; then
   echo "--release can only be used together with --wasm <file>." >&2
   exit 1
 fi
+package_version="$(grep -m1 '^version = ' contracts/budget-treasury/Cargo.toml | cut -d '"' -f2)"
+if [ -n "$release" ] && [ "$release" != "v$package_version" ]; then
+  echo "Release tag must be v$package_version to match budget-treasury Cargo.toml." >&2
+  exit 1
+fi
 
 # Validate the public address types and StrKey checksums before invoking Stellar CLI.
 python3 - "$foundation" "$token" <<'PY'
@@ -190,6 +195,7 @@ DEPLOY_SYMBOL="$symbol" \
 DEPLOY_SCHEMA="$schema" \
 DEPLOY_VERIFIED="$verified" \
 DEPLOY_RELEASE="$release" \
+DEPLOY_VERSION="$package_version" \
 DEPLOY_KYC_REGISTRY="$kyc_registry" \
 DEPLOY_FOUNDATION="$foundation" \
 python3 - "deployments/$network.json" "$name" <<'PY'
@@ -207,7 +213,7 @@ entry = {
     "source_commit": os.environ["DEPLOY_SOURCE_COMMIT"],
     "deployed_at": os.environ["DEPLOY_DATE"],
     "deployer": os.environ["DEPLOY_DEPLOYER"],
-    "version": "0.5.0",
+    "version": os.environ["DEPLOY_VERSION"],
     "kyc_gate": "required",
     "admins": json.loads(os.environ["DEPLOY_ADMINS_JSON"]),
     "token": os.environ["DEPLOY_TOKEN"],
