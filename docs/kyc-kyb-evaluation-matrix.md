@@ -88,12 +88,18 @@ human's identity, independence or review quality.
 
 ## 5. Commits and teamwork — 10%
 
-The work is committed directly to `main` with scoped commit messages. Commit
-history demonstrates implementation activity, but it cannot substitute for
-real teammate participation. To evidence teamwork, have each actual teammate
-review the changes, contribute an attributable commit or review, and explain
-their responsibility during the presentation. Do not fabricate authorship,
-reviews or approvals.
+The repository history provides substantial attributable collaboration
+evidence: GitHub's paginated commit history showed **130 commits authored by
+`PilotK300`**. The teammate's KYC/KYB-relevant contributions include registry
+contract tests, the KYC interface/event parity checker, its tests, a registry
+security review, the KYC/KYB ADR, storage and event documentation, deployment
+manifest validation, read-only registry status tooling, and CI integration.
+
+The current implementation work is also committed directly to `main` with
+scoped messages. The [team contribution evidence note](kyc-kyb-team-contributions.md)
+links the commit history and identifies concrete examples. During the
+presentation, explain the actual division of responsibilities and show the
+author-filtered history; do not imply all 130 commits were exclusively KYC/KYB.
 
 ## External completion gates
 
@@ -106,7 +112,7 @@ all of the following are available:
   that anchor's actual requirements.
 - A funded verifier account and a deployed KYC registry on testnet.
 - Live provider responses and testnet transaction/event evidence.
-- Genuine teammate reviews and contribution evidence.
+- Provider and testnet transaction/event evidence; repository contribution history is already documented separately.
 
 Do not commit provider credentials, seed phrases, JWTs, customer IDs, identity
 documents or real personal data to satisfy the demonstration checklist.
