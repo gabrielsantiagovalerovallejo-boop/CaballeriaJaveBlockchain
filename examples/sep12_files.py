@@ -16,7 +16,7 @@ from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
-from .sep12_status import TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError
+from .sep12_status import TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError, is_safe_bearer_token, is_safe_provider_identifier
 from .sep12_submit import MAX_RESPONSE_BYTES, RESERVED_FIELDS, submit_customer
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -43,7 +43,7 @@ def _endpoint(server):
 def upload_file(server, token, file_path, *, opener=None):
     """POST a single binary file to /customer/files and return its file_id."""
     opener = opener or OPENER
-    if not isinstance(token, str) or not token.strip():
+    if not is_safe_bearer_token(token):
         raise StatusCheckError("SEP-10 token is required.")
     path = Path(file_path)
     try:
