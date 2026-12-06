@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .sep_domain import normalize_home_domain
+
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.10
@@ -68,14 +70,10 @@ def _https_url(value, label):
 
 def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, sdk=None):
     """Discover an anchor, validate and sign its SEP-10 challenge, and return its JWT."""
-    domain = home_domain.strip().lower().rstrip(".")
-    parsed_domain = urlsplit(f"https://{domain}") if domain else None
-    if (
-        not domain or "://" in domain or "/" in domain or "@" in domain
-        or parsed_domain is None or parsed_domain.hostname != domain
-        or parsed_domain.port is not None
-    ):
-        raise Sep10Error("Provide the anchor home domain, without a URL path or port.")
+    try:
+        domain = normalize_home_domain(home_domain)
+    except ValueError:
+        raise Sep10Error("Provide a valid trusted anchor home domain.") from None
     if not secret_key.strip():
         raise Sep10Error("SEP10_SECRET_KEY is required.")
 
