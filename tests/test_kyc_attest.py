@@ -87,6 +87,7 @@ class KycAttestTests(unittest.TestCase):
             )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[2][0][calls[2][0].index("--expires_at_ledger") + 1], "0")
         self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Unverified")
         self.assertEqual(calls[2][0][calls[2][0].index("--kind") + 1], "Kyc")
         self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Unverified")
@@ -102,6 +103,7 @@ class KycAttestTests(unittest.TestCase):
         )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Rejected")
+        self.assertEqual(calls[2][0][calls[2][0].index("--expires_at_ledger") + 1], "0")
         self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Rejected")
         self.assertEqual(calls[3][0][calls[3][0].index("--expires_at_ledger") + 1], "0")
 
@@ -114,6 +116,15 @@ class KycAttestTests(unittest.TestCase):
         )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
+
+    def test_accepted_status_requires_an_expiry_ledger(self):
+        self.args.expires_at_ledger = None
+        with self.assertRaisesRegex(kyc_attest.StatusCheckError, "positive expiry ledger"):
+            kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=lambda *args, **kwargs: self.fail("must not invoke Stellar CLI"),
+            )
 
     def test_preview_does_not_broadcast_or_resolve_signer(self):
         self.args.submit = False
