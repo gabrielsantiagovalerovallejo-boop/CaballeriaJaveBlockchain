@@ -99,7 +99,7 @@ status to the registry using the configured Stellar CLI signer:
 
 ```bash
 python -m examples.kyc_attest organization \
-  --server https://anchor.example.org/kyc --customer-id "$ORG_CUSTOMER_ID" \
+  --home-domain anchor.example.org --customer-id "$ORG_CUSTOMER_ID" \
   --registry "$KYC_REGISTRY_ID" --subject "$ORG_STELLAR_ADDRESS" \
   --verifier "$VERIFIER_ADDRESS" --source-account kyc-verifier \
   --expires-at-ledger "$EXPIRY_LEDGER" --network testnet \
