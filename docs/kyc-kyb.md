@@ -156,6 +156,10 @@ subject; never guess or substitute a memo. A successful HTTP response confirms t
 the deletion request; it is not independent proof that every backup, case
 system or legally retained record has been erased. Retain the provider's
 deletion evidence in the protected case system, not on-chain.
+Do not assume deleting the customer automatically deletes separately stored
+identity files. Reconcile uploaded file IDs and expiry metadata with the
+provider's documented file-retention/deletion process; this client does not
+claim to erase provider backups or independent file objects.
 
 Before erasing the provider record, revoke any active on-chain approval for the
 same subject and kind. This prevents a stale registry approval from remaining
