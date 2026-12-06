@@ -41,7 +41,7 @@ describe('buildTrialBalance', () => {
       },
       {
         type: 'expense_recorded', proposal_id: 1, project: 'p', source: 's', line: 'l',
-        chart: 'CUSTOM|CHART', account: '5135|supplies\nfood', currency: 'COP|USD',
+        chart: 'CUSTOM|CHART', account: '5135|supplies\nfood<script>', currency: 'COP|USD',
         amount: '10', receipt_hash: 'ab'.repeat(32), proposer: 'G1', approver: 'G2',
       },
     ]);
@@ -49,7 +49,8 @@ describe('buildTrialBalance', () => {
 
     assert.ok(md.includes('COP\\|USD'));
     assert.ok(md.includes('CUSTOM\\|CHART'));
-    assert.ok(md.includes('5135\\|supplies<br>food'));
+    assert.ok(md.includes('5135\\|supplies<br>food&lt;script&gt;'));
+    assert.equal(md.includes('<script>'), false);
     assert.equal(md.includes('COP|USD'), false);
   });
 

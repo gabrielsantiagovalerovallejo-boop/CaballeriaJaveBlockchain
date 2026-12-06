@@ -89,6 +89,9 @@ export function buildTrialBalance(events, { treasuryCurrency = 'USDC' } = {}) {
 function escapeMarkdownTableCell(value) {
   return String(value ?? '-')
     .replace(/\\/g, '\\\\')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\|/g, '\\|')
     .replace(/\r\n|\r|\n/g, '<br>');
 }
