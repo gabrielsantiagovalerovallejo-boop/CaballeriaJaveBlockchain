@@ -73,10 +73,26 @@ transaction hashes for the approval and revocation.
 - Run `python -m examples.sep12_demo --unavailable` and show the separate provider error.
 - Show that querying a new address returns `false`, then approve both demo profiles.
 - Confirm the donor and organisation queries return `true` for their respective roles.
-- Revoke the donor and confirm the organisation remains approved.
-- Run `python -m examples.kyc_attest donor ... --confirm-binding --confirm-review` first
-  without `--submit` to preview, then repeat with `--submit` to broadcast only after a reviewer
-  confirms the off-chain binding and case decision.
+- Preview the donor decision before broadcasting:
+  ```bash
+  python -m examples.kyc_attest donor --home-domain "$ANCHOR_HOME_DOMAIN" \
+    --customer-id "$DONOR_CUSTOMER_ID" --registry "$REGISTRY_ID" \
+    --subject "$DONOR_ADDRESS" --verifier "$VERIFIER" \
+    --source-account kyc-verifier --network testnet \
+    --confirm-binding --confirm-review
+  ```
+  If the real provider status is `ACCEPTED`, repeat with
+  `--expires-at-ledger "$EXPIRY_LEDGER" --submit`. For `REJECTED`,
+  `PROCESSING` or `NEEDS_INFO`, use `--submit` without an expiry; those
+  outcomes are stored with expiry `0`. The contract rejects approvals whose
+  expiry is outside its persistent-storage TTL horizon.
+- Revoke the donor through the reviewed helper and confirm that KYB remains independent:
+  ```bash
+  python -m examples.kyc_revoke donor --registry "$REGISTRY_ID" \
+    --subject "$DONOR_ADDRESS" --verifier "$VERIFIER" \
+    --source-account kyc-verifier --network testnet \
+    --confirm-binding --confirm-revocation
+  ```
 - Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer. The `kyc_attest --submit` command verifies the exact status/expiry with `has_record` and additionally checks `is_verified` for an active approval.
 - Keep any real identity information and credentials out of the demo recording. The local
   SEP-10 signing helper is for a dedicated testnet key only; production wallets must sign
