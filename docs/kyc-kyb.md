@@ -147,14 +147,19 @@ python -m examples.sep12_delete \
 
 Use the same SEP-10 JWT issued for the account being deleted. For a shared G... account, supply the matching `--memo` and, when needed for
 legacy anchors, `--memo-type`. Do not use a muxed M... address in this path; the
-SEP-12 DELETE endpoint identifies the account with its G... or C... address. A successful HTTP response confirms that the anchor accepted
+SEP-12 DELETE endpoint identifies the account with its G... or C... address.
+If the authenticated SEP-10 subject is a muxed M... account, pass its underlying
+G... account in `--account` and the exact 64-bit subaccount ID as `--memo`
+with `--memo-type id`. The anchor must confirm that this memo matches the JWT
+subject; never guess or substitute a memo. A successful HTTP response confirms that the anchor accepted
 the deletion request; it is not independent proof that every backup, case
 system or legally retained record has been erased. Retain the provider's
 deletion evidence in the protected case system, not on-chain.
 
 Before erasing the provider record, revoke any active on-chain approval for the
 same subject and kind. This prevents a stale registry approval from remaining
-usable after the off-chain case is closed:
+usable after the off-chain case is closed.
+
 The Stellar ledger is immutable: revocation disables the active approval but
 does not erase the public subject address, prior status events or transaction
 history. Treat the address/status association as potentially personal data;
