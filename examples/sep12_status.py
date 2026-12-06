@@ -66,7 +66,8 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
                 raise StatusCheckError("Expected HTTP 200 from the SEP-12 provider.")
             body = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as error:
-        error.close()
+        if getattr(error, "fp", None) is not None:
+            error.close()
         message = f"SEP-12 provider returned HTTP {error.code}."
         explanation = PROVIDER_ERRORS.get(error.code)
         if explanation:
