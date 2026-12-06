@@ -26,9 +26,9 @@ class KycAttestTests(unittest.TestCase):
         calls = []
         output = io.StringIO()
 
-        def runner(command, *, check, env):
+        def runner(command, *, check, env, capture_output, text):
             calls.append((command, check, env))
-            return SimpleNamespace(returncode=0)
+            return SimpleNamespace(returncode=0, stdout="true\\n" if "--send=no" in command else "")
 
         with redirect_stdout(output):
             result = kyc_attest.attest(
@@ -36,13 +36,17 @@ class KycAttestTests(unittest.TestCase):
                 status_reader=lambda *args: "ACCEPTED", runner=runner,
             )
         self.assertEqual(result, 0)
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(calls), 2)
         command, check, child_env = calls[0]
         self.assertFalse(check)
         self.assertEqual(command[command.index("--kind") + 1], "Kyb")
         self.assertEqual(command[command.index("--status") + 1], "Approved")
         self.assertEqual(command[command.index("--subject") + 1], self.args.subject)
         self.assertEqual(command[command.index("--expires_at_ledger") + 1], "900")
+        readback, _, _ = calls[1]
+        self.assertEqual(readback[readback.index("--send=no") + 1], "--")
+        self.assertEqual(readback[readback.index("is_verified") + 1], "--subject")
+        self.assertEqual(readback[readback.index("--kind") + 1], "Kyb")
         self.assertNotIn("SEP12_TOKEN", child_env)
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
         self.assertEqual(child_env["KEEP_ME"], "safe")
@@ -82,10 +86,30 @@ class KycAttestTests(unittest.TestCase):
             result = kyc_attest.attest(
                 self.args, environ=self.environment,
                 status_reader=lambda *args: "ACCEPTED",
-                runner=lambda *args, **kwargs: SimpleNamespace(returncode=9),
+                runner=lambda *args, **kwargs: SimpleNamespace(returncode=9, stdout=""),
             )
         self.assertEqual(result, 9)
         self.assertIn("transaction failed", errors.getvalue())
+
+
+    def test_submission_without_confirmed_readback_is_not_reported_as_complete(self):
+        calls = []
+
+        def runner(command, *, check, env, capture_output, text):
+            calls.append(command)
+            if len(calls) == 1:
+                return SimpleNamespace(returncode=0, stdout="transaction submitted")
+            return SimpleNamespace(returncode=0, stdout="false\\n")
+
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED", runner=runner,
+            )
+        self.assertEqual(result, 3)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("read-back did not confirm", errors.getvalue())
 
     def test_invalid_expiry_is_rejected(self):
         for value in ("0", "-1", "not-a-ledger"):
