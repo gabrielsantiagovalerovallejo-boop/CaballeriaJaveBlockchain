@@ -79,7 +79,8 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
                 raise StatusCheckError("Expected HTTP 200 or 202 from the SEP-12 provider.")
             body = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as error:
-        error.close()
+        if getattr(error, "fp", None) is not None:
+            error.close()
         raise StatusCheckError(f"SEP-12 provider returned HTTP {error.code}.") from None
     except (TimeoutError, URLError, OSError):
         raise StatusCheckError("Could not reach the SEP-12 provider.") from None
