@@ -63,7 +63,7 @@ Implemented controls include HTTPS-only provider URLs, disabled redirects,
 bounded request/response sizes, short network timeouts, strict JSON parsing,
 file-type signature and response-metadata checks, authenticated SEP-12 customer
 erasure requests, and generic provider errors that do not echo response bodies. The examples avoid printing customer fields, document bytes,
-JWTs or secret seeds. The registry stores only the Stellar subject address,
+JWTs or secret seeds. CI also runs Gitleaks against repository history to detect accidentally committed credentials; any discovered live credential must still be revoked or rotated. The registry stores only the Stellar subject address,
 KYC/KYB kind, status and expiry; provider IDs and identity evidence remain
 off-chain.
 
