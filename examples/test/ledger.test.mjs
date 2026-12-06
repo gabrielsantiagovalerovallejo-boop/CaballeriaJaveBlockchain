@@ -32,6 +32,27 @@ describe('buildTrialBalance', () => {
     assert.match(md, /\| USDC \| 1850\.0000000 \| 1850\.0000000 \| YES \|/);
   });
 
+  it('escapes untrusted currency, chart and account values in Markdown tables', () => {
+    const tb = buildTrialBalance([
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'l',
+        chart: 'CUSTOM|CHART', account: '5135', currency: 'COP|USD',
+        budget: '100', proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', proposal_id: 1, project: 'p', source: 's', line: 'l',
+        chart: 'CUSTOM|CHART', account: '5135|supplies\nfood', currency: 'COP|USD',
+        amount: '10', receipt_hash: 'ab'.repeat(32), proposer: 'G1', approver: 'G2',
+      },
+    ]);
+    const md = formatTrialBalanceMarkdown(tb);
+
+    assert.ok(md.includes('COP\\|USD'));
+    assert.ok(md.includes('CUSTOM\\|CHART'));
+    assert.ok(md.includes('5135\\|supplies<br>food'));
+    assert.equal(md.includes('COP|USD'), false);
+  });
+
   it('handles empty event arrays cleanly', () => {
     const tb = buildTrialBalance([]);
     assert.equal(tb.balanced, true);
