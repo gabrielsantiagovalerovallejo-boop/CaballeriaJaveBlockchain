@@ -8,7 +8,7 @@
 # The constructor requires the primary verifier's authorization. The selected
 # Stellar CLI identity must therefore resolve to exactly --verifier.
 # Local builds are recorded with build_verified=false. Release assets are
-# verified against the GitHub release and its workflow provenance before upload.
+# checked against the signed workflow provenance and exact version tag before upload.
 # Mainnet requires CONFIRM_MAINNET=yes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
