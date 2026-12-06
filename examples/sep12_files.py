@@ -95,7 +95,7 @@ def upload_file(server, token, file_path, *, opener=None):
     file_id = result.get("file_id") if isinstance(result, dict) else None
     if (
         not isinstance(file_id, str) or not file_id.strip() or len(file_id) > 1024
-        or any(ord(char) < 32 or ord(char) == 127 for char in file_id)
+        or any(ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF for char in file_id)
     ):
         raise StatusCheckError("SEP-12 file response did not contain a valid file_id.")
     if result.get("content_type") != content_type:
