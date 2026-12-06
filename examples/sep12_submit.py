@@ -31,8 +31,9 @@ OPENER = build_opener(NoRedirect())
 RESERVED_FIELDS = {"id", "type", "account", "memo", "memo_type", "transaction_id"}
 
 
-def submit_customer(server, customer_type, token, fields, *, customer_id=None, opener=OPENER):
+def submit_customer(server, customer_type, token, fields, *, customer_id=None, opener=None):
     """Create or update the authenticated SEP-12 customer and return its provider ID."""
+    opener = opener or OPENER
     provider = urlsplit(server)
     if (
         provider.scheme != "https" or not provider.hostname
