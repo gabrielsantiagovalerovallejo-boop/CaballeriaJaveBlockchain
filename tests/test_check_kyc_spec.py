@@ -10,6 +10,17 @@ class CheckKycSpecTests(unittest.TestCase):
         repo_root = Path(__file__).resolve().parent.parent
         self.assertEqual(check_kyc_spec.check_kyc_parity(repo_root), [])
 
+
+    def test_registry_declares_expected_wasm_event_schema(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        lib_text = (
+            repo_root / "contracts" / "kyc-registry" / "src" / "lib.rs"
+        ).read_text(encoding="utf-8")
+        self.assertEqual(
+            check_kyc_spec.CONTRACT_META_RE.findall(lib_text),
+            [check_kyc_spec.EXPECTED_EVENT_SCHEMA],
+        )
+
     def test_detects_undocumented_function_event_and_field(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
