@@ -1,103 +1,93 @@
 # Architecture
 
-How the contracts in this repository fit with the Truway platform and with anyone who reads the
-record. The decision behind this design is [ADR 0003](adr/0003-members-sign-proof-of-spend.md).
+Truway's on-chain system is centred on **Proof of Spend**: a budget-execution record linking funding sources, project budgets, expenses, payments, supporting documents and approvals. The Soroban contract `budget-treasury` is the reference implementation. The KYC/KYB registry is an integrated trust control: it decides whether a donor may fund the foundation configured for a treasury. The platform prepares and presents transactions; Soroban enforces contract rules and publishes the audit record.
+
+The design decisions are recorded in [ADR 0003](adr/0003-members-sign-proof-of-spend.md) and [ADR 0004](adr/0004-kyc-kyb-verification-registry.md).
+
+## System overview
+
+```text
+Donors / funders
+  | fund(project, source, amount)
+  v
+budget-treasury ---- checks donor KYC + configured foundation KYB
+  |                  in one kyc-registry ledger snapshot
+  +-- budgets, proposals, expenses and payments
+  |     one member proposes; another member approves
+  +-- Proof of Spend events --> funders, auditors, oversight bodies,
+                                indexers and public explorers
+
+Organisation members -- sign their own actions --> Truway platform
+                                                   prepares transactions,
+                                                   stores documents and
+                                                   indexes/presents records
+```
 
 ## Components
 
-```
-Organisation members (admins, approvers, field operators)
-  │  each signs with their own key
-  ▼
-Truway platform (closed source)
-  │  builds transactions, stores documents, maps hashes to names
-  │  deploys contracts but is never a member
-  ▼
-budget-treasury  (one instance per organisation)        ── Proof of Spend events ──►  Readers
-  members · budget lines · funds · proposals · receipts                               funders, auditors,
-                                                                                      oversight bodies,
-                                                                                      public explorer
-```
-
-| Component | What it does |
+| Component | Responsibility |
 |---|---|
-| [`budget-treasury`](../contracts/budget-treasury) | Reference implementation of [Proof of Spend](proof-of-spend.md). Holds an organisation's members and roles, budget lines per project, line and funding source, funds per project and source, proposals, and the supporting documents already used. Every change is proposed by one member and approved by another |
-| [`kyc-registry`](../contracts/kyc-registry) | On-chain KYC/KYB verification registry ([ADR 0004](adr/0004-kyc-kyb-verification-registry.md)). Stores only verification status and expiry ledger per `(address, kind)`, keeping SEP-12 customer IDs, credentials and PII off the ledger |
-| [`truway-common`](../packages/common) | Shared storage TTL policy and `KycRegistryInterface` trait used across contracts |
-| Truway platform | Builds each transaction for the member who must sign it, stores supporting documents and computes their SHA-256 hash, maps hashed identifiers back to projects, payees and funders, and indexes events. It holds no role in any treasury |
-| Readers | Read events and contract state from the network, or from an indexer, without an account |
-| Legacy contracts | `fund-tracker`, `expense-anchor` and `sbt-badge` follow the server-attested model of [ADR 0002](adr/0002-server-attested-records.md), now superseded. They get no new deployments and will be removed once the platform no longer calls them |
+| [`budget-treasury`](../contracts/budget-treasury) | Proof of Spend reference contract. Stores members and roles, budgets per project/line/funding source, funds per project/source, proposals and single-use supporting-document references. Enforces role checks, two-person approval, accounting constraints and the KYC/KYB funding gate. |
+| [`kyc-registry`](../contracts/kyc-registry) | Stores independent donor `Kyc` and organisation `Kyb` decisions by Stellar subject address, with status and expiry ledger. Supports a primary verifier, authorised delegates, revocation, verifier rotation and public decision events. |
+| [`truway-common`](../packages/common) | Shared storage TTL policy and `KycRegistryInterface` used by contracts. |
+| Truway platform | Prepares transactions for members to sign, stores supporting documents off-chain, computes SHA-256 hashes, maps hashed identifiers to business context and indexes/presents events. It is not a treasury member. |
+| Readers | Funders, auditors, oversight bodies and the public can inspect contract state and events without being treasury members. |
+| Legacy contracts | `fund-tracker`, `expense-anchor` and `sbt-badge` are superseded by the current model. They receive no new deployments and remain only for compatibility until no longer used. |
 
-## Trust model
+## KYC/KYB funding gate
 
-**Who signs.** Each member signs their own proposals and approvals. The platform prepares the
-transaction and the member's key signs it, through an embedded signer, so members never handle
-seed phrases. On testnet, while per-person signing is being built, the platform holds demo keys
-that stand in for demo members; they are never used on mainnet.
+At construction, `budget-treasury` is bound to a registry contract and a foundation subject address. Its accounting `fund(from, project, source, amount)` entrypoint calls `is_pair_verified(donor, foundation)` in the registry. The registry checks donor `Kyc` and configured-foundation `Kyb` at the same ledger snapshot.
+
+Funding through this entrypoint is accepted only when both records are `Approved` and their expiry ledger is strictly greater than the current ledger. A revoked, rejected, unverified or expired record causes `CounterpartyNotVerified` (error 18). The registry stores no SEP-12 customer IDs, JWTs, names or identity documents.
+
+This is an entrypoint-level control, not a universal token-transfer firewall. Soroban cannot intercept arbitrary direct token transfers sent to the treasury address. Such a transfer does not create the treasury's project/source accounting allocation or its `project_funded` event and is not recognised as funding by the accounting model.
+
+The registry decision is distinct from the anchor's customer-verification result. SEP-10 authenticates control of a Stellar account; it does not prove legal identity. SEP-12 returns an off-chain provider status. An authorised verifier must review the case and confirm the off-chain binding between the provider customer and Stellar subject before writing the on-chain decision. The repository includes a reviewed `kyc_attest` helper, but the historical demo approvals were written directly through `set_status`.
+
+## Proof of Spend trust model
+
+**Who signs.** Organisation members sign their own proposals and approvals. The platform prepares transactions but is not a member. In the current Testnet demonstration, demo signer keys are held by the platform while per-person signing is being built; those keys are Testnet-only.
 
 **What a record proves.**
-
-- Two distinct members of the organisation's treasury proposed and approved it.
-- It fits within the budget its funding source assigned to that line, and a payment within the
-  funds that source holds.
-- It books to the chart of accounts of its line.
-- Its supporting document hashes to `receipt_hash`, and that document backs no other record in
-  the same treasury.
+- A proposal was created by an authorised member and approved by a different member.
+- The recorded expense or payment fits the budget and funding-source constraints enforced by the contract.
+- The record identifies the project, line, funding source and accounting code.
+- Its supporting document hash matches `receipt_hash`, and that hash is single-use within that treasury.
 
 **What it does not prove.**
+- That a Stellar address belongs to a particular real person or organisation.
+- That a supporting document is genuine or that an off-ledger bank transfer/cash expense actually occurred.
+- That a funding-eligibility banner or simulated `fund` call represents a completed payment.
 
-- That an address belongs to a given person or organisation. Identity checks happen off the
-  ledger.
-- That a supporting document is genuine, or that an expense paid outside the ledger was really
-  paid. `payment_ref` links to the external payment evidence for auditors.
-
-**What each party can do.**
+## What each party can do
 
 | Party | Can | Cannot |
 |---|---|---|
-| Admin | Propose anything; approve any proposal of another member | Approve their own proposal |
+| Admin | Propose any action; approve another member's proposal | Approve their own proposal |
 | Approver | Approve or reject budgets, expenses and payments | Propose; approve membership or code changes |
-| Operator | Propose expenses and payments | Approve anything |
-| Truway | Deploy a treasury for an organisation | Move funds, approve, change members or upgrade |
-| Anyone | Fund a project; read every record | Change any record |
+| Operator | Propose expenses and payments | Approve proposals |
+| Truway platform | Deploy a treasury, prepare transactions, store off-chain documents and present records | Act as a treasury member or independently approve/move funds |
+| Anyone | Read public records; call permissionless funding subject to the KYC/KYB gate | Change treasury records without required authorisation |
 
-## Life of an expense paid outside the ledger
+## Expense and payment lifecycle
 
-1. A field operator pays a supplier by bank transfer or cash and captures the invoice at the
-   moment of payment. The platform stores the file and computes its SHA-256 hash.
-2. The operator proposes `RecordExpense` with the line, funding source, amount, account code,
-   `receipt_hash` and hashed references to the payment and the payee.
-3. The contract checks the operator's role, that the document was never used, that the line
-   exists in the same chart and that the amount fits in what is left.
-4. A second member approves. The contract checks everything again, adds the amount to the line,
-   marks the document as used and emits `expense_recorded` and `proposal_executed`.
-5. The indexer stores the events. The public explorer shows the record in plain language, with
-   links to the transaction on a block explorer and to the standard.
-6. Anyone holding the invoice can hash it and compare the result with `receipt_hash`.
+An off-ledger expense is proposed by an operator with its line, funding source, amount, account code and supporting-document hash. The contract checks the role, budget and single-use document constraints. A second member approves; the contract rechecks, updates accounting state and emits public events. This proves the recorded approval and document-hash association, not that an off-ledger payment settled.
 
-## Life of a payment on the ledger
+For an on-ledger payment, a funder first calls `fund`; the KYC/KYB pair check runs before the allocation is recorded. A member then proposes `Pay` with the destination, line, source and supporting document. A second member approves, and the contract transfers the amount, updates balances and emits payment/proposal events.
 
-1. A funder, or the organisation, calls `fund` to move the treasury asset (for example USDC) into
-   the contract, earmarked for a project by a funding source. The contract emits
-   `project_funded`.
-2. A member proposes `Pay` with the destination address, the line, the source and the
-   supporting document. On top of the expense checks, the line must be in the treasury asset and
-   the source must hold enough funds for the project.
-3. A second member approves. The contract transfers the amount to the destination, updates the
-   line and the source's funds, and emits `payment_executed` and `proposal_executed`.
+## Upgrades and governance
 
-## Upgrades
+An admin proposes `Upgrade(wasm_hash)` and another admin approves it. The contract emits `contract_upgraded` and then replaces its code. Storage-key compatibility must be preserved or migrated deliberately.
 
-An admin proposes `Upgrade(wasm_hash)` and another admin approves it. The contract emits
-`contract_upgraded` and then replaces its code, so readers know that later events come from new
-code. The constructor does not run again, and storage keys must stay compatible: variants of
-`DataKey` are never renamed or removed without a migration.
+## Current Testnet deployment and limitations
 
-## Limits and planned work
+The source of truth is [`deployments/testnet.json`](../deployments/testnet.json). As recorded on 2026-12-06, it identifies `budget-treasury` v0.5.0 and `kyc-registry` as current contracts. Both entries have `build_verified: false`: these are local Testnet builds, not SEP-55-attested release artifacts.
 
-- Members are capped at 32 (`MAX_MEMBERS`), because they live in instance storage, which every
-  call loads.
-- Membership and code changes need one admin approver besides the proposer. Approval by several
-  admins, a timelock on upgrades, proposal expiry and a pause are planned before mainnet.
-- RPC providers keep events for about 7 days, so the platform runs an indexer. Contract state
-  (`line`, `funds`, `receipt_use`, `proposal`) can always be read directly.
+- Treasury membership is capped at 32 (`MAX_MEMBERS`).
+- Membership and code changes require one admin approver besides the proposer; multi-admin approval, a timelock, proposal expiry and pause controls remain planned.
+- The KYC/KYB gate protects `fund` only; it cannot block arbitrary direct token transfers.
+- Binding a provider's SEP-12 customer to a real-world identity and Stellar address remains an off-chain, human-reviewed responsibility.
+- Revocation changes active state but does not erase prior events or public metadata.
+- RPC event-retention limits mean production readers need an indexer for durable history.
+
+Internal reviews are not independent security audits.

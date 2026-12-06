@@ -4,10 +4,9 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-truway.gitbook.io-1E42D8.svg)](https://truway.gitbook.io/docs)
 
-Proof of Spend for [Truway](https://truway.xyz): an open standard for budget execution on
-Stellar, and the contract that implements it. Truway traces how funds are budgeted, distributed
-and spent down to the last mile; these contracts keep that record on Stellar, where any funder,
-auditor or public official can check it without asking Truway.
+Truway is building **Proof of Spend**, an open standard and Soroban reference implementation for accountable budget execution on Stellar. It records how funds are allocated, spent and paid: by project, budget line and funding source, with member approvals and supporting-document evidence. Funders, auditors and oversight bodies can independently inspect the resulting on-chain record.
+
+The current implementation combines the budget-treasury accounting contract with the kyc-registry. The treasury's accounting fund entrypoint requires an active donor KYC approval and an active KYB approval for the foundation configured at deployment. KYC/KYB is therefore an authorization control within the wider budget-execution system, not the whole product.
 
 > **Status: pre-release, testnet only.** `budget-treasury` runs on testnet (see
 > [`deployments/testnet.json`](deployments/testnet.json)). Interfaces may change before `v1.0.0`.
@@ -41,8 +40,8 @@ La página es de **solo lectura**: usa Stellar SDK en el navegador para consulta
 
 | Contract | Status | What it does | Reference |
 |---|---|---|---|
-| `budget-treasury` | Active, testnet | Reference implementation of Proof of Spend: budget lines per funder, expenses and payments with two signers and a supporting document | [README](contracts/budget-treasury/README.md) |
-| `kyc-registry` | Deployed on Stellar testnet | On-chain donor KYC and organisation KYB registry, managed by a primary verifier and authorised delegates | [README](contracts/kyc-registry/README.md) |
+| `budget-treasury` | Active, Stellar Testnet (v0.5.0, deployed 2026-12-06) | Proof of Spend treasury with budget lines, proposals, two-member approval, expenses/payments and a mandatory donor-KYC + configured-foundation-KYB gate on fund | [README](contracts/budget-treasury/README.md) |
+| `kyc-registry` | Active, Stellar Testnet (deployed 2026-12-06) | On-chain KYC/KYB status registry with expiry, revocation, primary verifier and authorised delegates | [README](contracts/kyc-registry/README.md) |
 | `fund-tracker` | Legacy | Budget allocated to each project, attested by the platform | [README](contracts/fund-tracker/README.md) |
 | `expense-anchor` | Legacy | Expenses anchored by the platform with the hash of their receipt | [README](contracts/expense-anchor/README.md) |
 | `sbt-badge` | Legacy | Non-transferable reputation badges | [README](contracts/sbt-badge/README.md) |
@@ -59,9 +58,9 @@ The KYC/KYB implementation walkthrough and challenge evidence map are in
 
 ### 1. Scope and delivery status
 
-The repository contains a completed end-to-end KYC/KYB demonstration for a fictional donor and a fictional foundation on **Stellar Testnet**. The implementation connects anchor authentication and customer verification (SEP-10 and SEP-12) to a Soroban verification registry and a KYC/KYB-gated treasury funding operation.
+The repository's primary deliverable is the **Proof of Spend** budget-execution contract, complemented by a donor KYC / foundation KYB registry that gates the treasury's accounting fund entrypoint. The active Testnet deployment is recorded in deployments/testnet.json: budget-treasury v0.5.0 and kyc-registry, both deployed on 2026-12-06. The treasury is configured for the foundation subject recorded in that manifest and requires the donor/foundation pair to be verified before fund can execute.
 
-The delivery was validated through anchor responses, two deployed contracts, on-chain approval/revocation transactions, simulated funding checks, and automated test suites. It is a testnet demonstration: it is **not** a production identity-verification service, a mainnet deployment, or evidence of a production-ready compliance process.
+The KYC/KYB demonstration also includes SEP-10 authentication and SEP-12 submissions for fictional donor and foundation profiles, a read-only browser demo, registry approval/revocation evidence and automated tests. The anchor's SEP-12 response and the on-chain verifier decision are distinct steps: the historical demo decisions were written with set_status; the repository additionally provides the reviewed kyc_attest helper for a controlled provider-to-registry workflow. This remains a **Stellar Testnet demonstration**, not a production identity-verification service, mainnet deployment or claim of legal compliance.
 
 ### 2. System architecture and execution flow
 
@@ -76,12 +75,12 @@ SEP-10 establishes control of a Stellar account; it does not, by itself, establi
 
 ### 3. Testnet deployment inventory
 
-| Contract | Contract ID | Deployment transaction |
+| Contract | Contract ID | Current deployment record |
 |---|---|---|
-| `kyc-registry` | `CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/b08913fc5e4034f6bfc601782f705d83810fb3e2dfd002e6d91aa9c657357992) |
-| KYC-gated `budget-treasury` | `CDU4LTBTYOCAJ3OXBGW4FACCGRZVJ4C2W7T2CJCHPN3XPBY5R63FEOPR` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/6b58ea821db4ff6ad38f4691f84fcff8c33de67820ad795031e6bbbf16bcf140) |
+| `kyc-registry` | `CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX` | [`deployments/testnet.json`](deployments/testnet.json) |
+| KYC-gated `budget-treasury` v0.5.0 | `CDU4LTBTYOCAJ3OXBGW4FACCGRZVJ4C2W7T2CJCHPN3XPBY5R63FEOPR` | [`deployments/testnet.json`](deployments/testnet.json) |
 
-The deployment manifest at [`deployments/testnet.json`](deployments/testnet.json) records the deployment metadata, including contract identifiers, WASM hashes, source revisions and configuration. Both deployed artifacts are marked `build_verified: false`; they are local testnet builds and do not have a SEP-55 release attestation.
+The deployment manifest at [`deployments/testnet.json`](deployments/testnet.json) records the deployment metadata, including contract identifiers, WASM hashes, source revisions and configuration. Both currently deployed artifacts are marked `build_verified: false` and have no SEP-55 release attestation. They are local Testnet builds, not provenance-verified release artifacts. The manifest is the source of truth for current IDs, hashes, source revisions and configuration.
 
 ### 4. On-chain verification lifecycle
 
@@ -100,7 +99,7 @@ These records demonstrate that donor KYC and foundation KYB are maintained as di
 
 ### 5. Treasury funding-gate validation
 
-The treasury's accounting `fund` operation was exercised with Stellar CLI simulations using `--send=no`. The following results describe simulated contract execution; **no corresponding funding transactions were broadcast**.
+The recorded funding-gate checks used Stellar CLI simulations with `--send=no`; **those checks did not broadcast funding transactions**. The active v0.5.0 Testnet treasury is configured with the KYC gate, but this documentation does not claim that a real donor funding transaction was broadcast.
 
 | Donor KYC | Foundation KYB | Simulated result |
 |---|---|---|
