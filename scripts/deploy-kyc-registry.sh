@@ -50,6 +50,10 @@ if [ "$network" = mainnet ] && [ "${CONFIRM_MAINNET:-}" != yes ]; then
   echo "Refusing to deploy to mainnet without CONFIRM_MAINNET=yes." >&2
   exit 1
 fi
+if [ "$network" = mainnet ] && [ -z "$wasm" ]; then
+  echo "Mainnet KYC registry deployment requires a provenance-verified release WASM." >&2
+  exit 1
+fi
 if [ -n "$(git status --porcelain)" ]; then
   echo "The working tree must be clean before deployment." >&2
   exit 1
