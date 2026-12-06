@@ -45,7 +45,8 @@ def parse_boolean_result(stdout):
     return decoded if isinstance(decoded, bool) else None
 
 
-def query_active(registry, subject, kind, network, runner=subprocess.run):
+def query_active(registry, subject, kind, network, runner=None):
+    runner = subprocess.run if runner is None else runner
     command = [
         "stellar", "contract", "invoke",
         "--id", registry,
@@ -73,7 +74,7 @@ def query_active(registry, subject, kind, network, runner=subprocess.run):
     return parsed
 
 
-def main(argv=None, *, runner=subprocess.run):
+def main(argv=None, *, runner=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "registry",
