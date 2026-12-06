@@ -89,8 +89,12 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
         raise StatusCheckError("SEP-12 provider did not return valid JSON.") from None
 
     status = payload.get("status") if isinstance(payload, dict) else None
+    if not isinstance(status, str) or not status.strip():
+        raise StatusCheckError("SEP-12 provider response omitted a valid verification status.")
     if status not in CUSTOMER_STATUSES:
-        raise StatusCheckError("SEP-12 provider returned an unknown verification status.")
+        # Preserve an explicit unknown state so the attestation workflow can
+        # fail closed to Unverified instead of leaving a prior approval active.
+        return "UNKNOWN"
     if status == "ACCEPTED" and "fields" in payload:
         fields = payload["fields"]
         if not isinstance(fields, dict):
