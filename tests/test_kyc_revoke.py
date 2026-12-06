@@ -21,7 +21,7 @@ class KycRevokeTests(unittest.TestCase):
         }
 
     def runner(self, calls, *, signer=None, authorized="true\n",
-               readback="false\n", tx_returncode=0):
+               readback="true\n", tx_returncode=0):
         signer = signer or self.args.verifier
         def run(command, *, check, env, capture_output=False, text=False):
             calls.append((command, check, env))
@@ -87,7 +87,7 @@ class KycRevokeTests(unittest.TestCase):
         with redirect_stderr(errors):
             result = kyc_revoke.revoke(
                 self.args, environ=self.environment,
-                runner=self.runner(calls, readback="true\n"),
+                runner=self.runner(calls, readback="false\n"),
             )
         self.assertEqual(result, 3)
         self.assertIn("did not match", errors.getvalue())
