@@ -33,7 +33,7 @@ verifier address, and carries the new status and expiry. Donors and organisation
 attribute each decision to the verifier key that signed it. Customer IDs, provider credentials and identity documents stay off
 the ledger.
 
-The contract declares `event_schema: kyc-registry/1` in WASM metadata. CI checks this declaration, and the release workflow builds and attests the registry WASM alongside `budget-treasury`. Deploy the matching release asset with `scripts/deploy-kyc-registry.sh --wasm <asset> --release <tag>`; the helper verifies the release asset and GitHub Actions provenance before upload. Local builds remain supported for development but are recorded as `build_verified: false`.
+The contract declares `event_schema: kyc-registry/1` in WASM metadata. CI checks this declaration, and the release workflow builds and attests the registry WASM alongside `budget-treasury`. Deploy the matching release asset with `scripts/deploy-kyc-registry.sh --wasm <asset> --release <tag>`; the helper verifies GitHub Actions provenance for the exact version tag before upload. Local builds remain supported for development but are recorded as `build_verified: false`.
 
 Run `cargo test -p kyc-registry` for the authorization, expiration and integration tests. See
 the [KYC/KYB guide](../../docs/kyc-kyb.md) for the off-chain verification flow.
