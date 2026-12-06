@@ -10,6 +10,7 @@ import sys
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import StatusCheckError, customer_status
+from .sep10_token import Sep10TokenError, subject_from_sep10_token
 
 TYPE_VARIABLES = {
     "donor": ("SEP12_DONOR_TYPE", "Kyc"),
@@ -34,6 +35,17 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     token = env.get("SEP12_TOKEN", "").strip()
     if not customer_type or not token:
         raise StatusCheckError(f"Set {type_variable} and SEP12_TOKEN before attesting.")
+
+    # Bind the reviewed on-chain subject to the wallet authenticated by SEP-10.
+    # The SEP-12 provider remains responsible for validating the JWT signature.
+    try:
+        token_subject = subject_from_sep10_token(token)
+    except Sep10TokenError as error:
+        raise StatusCheckError(str(error)) from None
+    if token_subject != args.subject:
+        raise StatusCheckError(
+            "SEP-10 authenticated account does not match the on-chain subject; no attestation is allowed."
+        )
 
     server = args.server or discover_sep12_server(args.home_domain)
     status = status_reader(server, args.customer_id, customer_type, token)
