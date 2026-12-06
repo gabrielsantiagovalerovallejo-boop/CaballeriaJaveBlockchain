@@ -8,7 +8,7 @@ use crate::{
     MemberChange, Payment, PaymentExecuted, ProposalExecuted, ProposalStatus, Role, MAX_MEMBERS,
 };
 use kyc_registry::{KycRegistryContract, KycRegistryContractClient, VerificationStatus};
-use soroban_sdk::testutils::{Address as _, Events as _};
+use soroban_sdk::testutils::{Address as _, Events as _, Ledger as _};
 use soroban_sdk::{symbol_short, token, vec, xdr, Address, BytesN, Env, Event, Symbol};
 use truway_common::kyc::SubjectKind;
 
@@ -940,7 +940,7 @@ fn pending_proposal_cannot_be_approved_after_proposer_is_removed() {
 
     // Removing the operator does not automatically erase their pending
     // proposal, but it must revoke their authority to have it executed.
-    pass(&c, &Action::RemoveMember(operator));
+    pass(&c, &Action::RemoveMember(operator.clone()));
     assert_eq!(c.client.role(&operator), None);
     assert_eq!(
         c.client.try_approve(&c.approver, &pending),
