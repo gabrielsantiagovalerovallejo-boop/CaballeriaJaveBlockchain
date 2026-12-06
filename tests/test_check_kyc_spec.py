@@ -37,9 +37,9 @@ class CheckKycSpecTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (root / "packages" / "common" / "src" / "kyc.rs").write_text(
-                "pub trait KycRegistryInterface {\\n"
-                "    fn is_verified(env: Env, subject: Address, kind: SubjectKind) -> bool;\\n"
-                "}\\n",
+                "pub trait KycRegistryInterface {\n"
+                "    fn is_verified(env: Env, subject: Address, kind: SubjectKind) -> bool;\n"
+                "}\n",
                 encoding="utf-8",
             )
 
