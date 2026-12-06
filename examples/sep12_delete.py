@@ -13,7 +13,23 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import TIMEOUT_SECONDS, StatusCheckError
 
-ACCOUNT_RE = re.compile(r"^(?:[GC][A-Z2-7]{55}|M[A-Z2-7]{68})$")
+ACCOUNT_FORMATS = {"G": (6 << 3, 32), "C": (2 << 3, 32), "M": (12 << 3, 40)}
+
+
+def valid_account(value):
+    """Validate a Stellar account StrKey prefix, payload length and CRC."""
+    if not isinstance(value, str) or not value or value[0] not in ACCOUNT_FORMATS:
+        return False
+    version, payload_size = ACCOUNT_FORMATS[value[0]]
+    padding = "=" * ((8 - len(value) % 8) % 8)
+    try:
+        raw = base64.b32decode(value + padding)
+    except (ValueError, binascii.Error):
+        return False
+    return (
+        len(raw) == payload_size + 3 and raw[0] == version
+        and raw[-2:] == binascii.crc_hqx(raw[:-2], 0).to_bytes(2, "little")
+    )
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -34,7 +50,7 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
         or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not isinstance(account, str) or not ACCOUNT_RE.fullmatch(account):
+    if not valid_account(account):
         raise StatusCheckError("Provide a valid Stellar G..., M... or C... account.")
     if not isinstance(token, str) or not token.strip():
         raise StatusCheckError("SEP-10 token is required.")
