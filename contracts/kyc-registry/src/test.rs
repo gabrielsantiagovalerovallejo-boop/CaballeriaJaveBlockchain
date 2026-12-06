@@ -97,6 +97,40 @@ fn test_rejected_subject_is_not_verified() {
 }
 
 #[test]
+#[test]
+fn approval_expiry_must_fit_inside_the_persistent_storage_ttl_horizon() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+    let too_far = 100u32.saturating_add(ttl::BUMP_TO);
+
+    assert_eq!(
+        client.try_set_status(
+            &verifier,
+            &donor,
+            &SubjectKind::Kyc,
+            &VerificationStatus::Approved,
+            &too_far,
+        ),
+        Err(Ok(Error::InvalidExpiry)),
+    );
+
+    let valid_expiry = too_far - 1;
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &valid_expiry,
+    );
+    assert!(client.is_verified(&donor, &SubjectKind::Kyc));
+    assert_eq!(
+        client.get_verification(&donor, &SubjectKind::Kyc).expires_at_ledger,
+        valid_expiry,
+    );
+}
+
 fn non_approved_statuses_never_retain_an_expiry() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
