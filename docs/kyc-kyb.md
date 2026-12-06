@@ -74,12 +74,11 @@ of the request.
 
 For a new donor or organisation profile, prepare a local JSON file containing only the
 anchor-required SEP-9 customer fields. Do not commit it, paste it into a terminal command,
-or include it in a recording. The submit helper sends an authenticated `PUT /customer`
+or include it in a recording. Keep the directory private using your operating system's file-permission controls. The submit helper sends an authenticated `PUT /customer`
 request, accepts the SEP-12 `200` or `202` response, and prints only the provider customer ID:
 
 ```bash
 mkdir -p private-kyc
-chmod 700 private-kyc
 # Create private-kyc/donor.json using the exact fields required by your anchor.
 CUSTOMER_ID="$(python -m examples.sep12_submit donor \
   --server https://anchor.example.org/kyc --data-file private-kyc/donor.json)"
