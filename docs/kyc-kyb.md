@@ -53,8 +53,10 @@ into tickets, logs or screenshots. For a production non-custodial web app, the w
 example Freighter) must sign the challenge client-side; never collect a user's secret seed in
 the Truway backend.
 
-Use Python 3.10 or newer and the provider's HTTPS SEP-12 base URL. Check the provider's
-documentation for its donor and business verification types. Set `SEP12_DONOR_TYPE` and
+Use Python 3.10 or newer. The clients discover `KYC_SERVER` from the trusted home
+domain's SEP-1 `stellar.toml`, falling back to `TRANSFER_SERVER`; alternatively,
+pass the provider's documented HTTPS SEP-12 base URL with `--server`. Check the
+provider's documentation for its donor and business verification types. Set `SEP12_DONOR_TYPE` and
 `SEP12_ORGANIZATION_TYPE` to those values. The short-lived SEP-10 token is supplied through
 `SEP12_TOKEN`; use a test account and a test customer ID issued by that provider.
 
