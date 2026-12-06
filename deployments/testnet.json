@@ -48,12 +48,16 @@
       }
     },
     "kyc-registry": {
-      "contract_id": null,
-      "wasm_hash": null,
-      "source_commit": null,
-      "deployed_at": null,
+      "contract_id": "CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX",
+      "wasm_hash": "99d5cf186937985286eb7307a853219eb8c83615863b44ec08408abdb04abc95",
+      "source_commit": "e42655f",
+      "deployed_at": "2026-12-06",
+      "deployer": "GB2NWR5WF5UFWLGL7LM6J6Q22G7MGP6PWZF2LRRRBA7PP2W52PQ3KKPM",
+      "primary_verifier": "GB2NWR5WF5UFWLGL7LM6J6Q22G7MGP6PWZF2LRRRBA7PP2W52PQ3KKPM",
+      "event_schema": "kyc-registry/1",
       "build_verified": false,
-      "release": null
+      "release": null,
+      "purpose": "KYC/KYB registry; local build, not SEP-55 attested"
     }
   },
   "retired": {
