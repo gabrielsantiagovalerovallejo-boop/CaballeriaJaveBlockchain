@@ -13,7 +13,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import TIMEOUT_SECONDS, StatusCheckError
 
-ACCOUNT_FORMATS = {"G": (6 << 3, 32), "C": (2 << 3, 32), "M": (12 << 3, 40)}
+ACCOUNT_FORMATS = {"G": (6 << 3, 32), "C": (2 << 3, 32)}
 
 
 def valid_account(value):
@@ -51,7 +51,7 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
     if not valid_account(account):
-        raise StatusCheckError("Provide a valid Stellar G..., M... or C... account.")
+        raise StatusCheckError("SEP-12 deletion requires a valid Stellar G... or C... account.")
     if not isinstance(token, str) or not token.strip():
         raise StatusCheckError("SEP-10 token is required.")
     if memo is not None and (not isinstance(memo, str) or not memo.strip()):
@@ -70,22 +70,26 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
             raise StatusCheckError("Hash memo must be valid base64.") from None
         if len(decoded_memo) != 32:
             raise StatusCheckError("Hash memo must decode to exactly 32 bytes.")
-    if memo_type == "text" and len(memo.encode("utf-8")) > 28:
-        raise StatusCheckError("Text memo cannot exceed 28 UTF-8 bytes.")
     if account.startswith("C") and memo is not None:
         raise StatusCheckError("Contract accounts cannot be deleted with a memo.")
 
-    query = {}
+    # SEP-12 specifies memo and memo_type in an optional form-encoded DELETE body,
+    # not as query parameters. This is a protocol-defined DELETE request body.
+    body_fields = {}
     if memo is not None:
-        query["memo"] = memo
+        body_fields["memo"] = memo
     if memo_type is not None:
-        query["memo_type"] = memo_type
+        body_fields["memo_type"] = memo_type
+    body = urlencode(body_fields).encode("utf-8") if body_fields else None
     path = provider.path.rstrip("/") + "/customer/" + account
-    endpoint = urlunsplit(provider._replace(path=path, query=urlencode(query)))
-    request = Request(endpoint, headers={
+    endpoint = urlunsplit(provider._replace(path=path, query=""))
+    headers = {
         "Accept": "application/json",
         "Authorization": f"Bearer {token.strip()}",
-    }, method="DELETE")
+    }
+    if body is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+    request = Request(endpoint, data=body, headers=headers, method="DELETE")
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             if response.status != 200:
