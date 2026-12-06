@@ -137,6 +137,10 @@ jobs:
         run: |
           stellar contract info meta --wasm target/wasm32v1-none/release/budget_treasury.wasm \
             | grep -F 'event_schema: proof-of-spend/1'
+      - name: Check the KYC/KYB registry declaration
+        run: |
+          stellar contract info meta --wasm target/wasm32v1-none/release/kyc_registry.wasm \
+            | grep -F 'event_schema: kyc-registry/1'
       - name: Check that the TypeScript bindings are up to date
         run: |
           ./scripts/generate-bindings.sh
