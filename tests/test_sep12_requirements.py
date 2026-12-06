@@ -1,6 +1,8 @@
 import io
 import json
 import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
 from examples import sep12_requirements
 
 
@@ -68,6 +70,27 @@ class Sep12RequirementsTests(unittest.TestCase):
             sep12_requirements.customer_requirements(
                 "http://anchor.example.test/kyc", "donor", "jwt", opener=opener)
         self.assertEqual(opener.requests, [])
+
+
+    def test_cli_can_discover_sep12_server_from_home_domain(self):
+        opener = RecordingOpener({"status": "ACCEPTED"})
+        discovery = patch("examples.sep12_requirements.discover_sep12_server",
+                          return_value="https://discovered.anchor.test/kyc")
+        output = io.StringIO()
+        with (
+            patch.dict("os.environ", {
+                "SEP12_TOKEN": "jwt", "SEP12_DONOR_TYPE": "donor-kyc",
+            }, clear=True),
+            discovery as discover,
+            patch.object(sep12_requirements, "OPENER", opener),
+            redirect_stdout(output),
+        ):
+            self.assertEqual(sep12_requirements.main([
+                "donor", "--home-domain", "anchor.test", "--customer-id", "customer-id",
+            ]), 0)
+        discover.assert_called_once_with("anchor.test")
+        self.assertEqual(opener.requests[0][0].full_url.split("/")[2],
+                         "discovered.anchor.test")
 
 
 if __name__ == "__main__":
