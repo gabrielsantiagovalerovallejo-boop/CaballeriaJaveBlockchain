@@ -13,7 +13,7 @@ FOUNDATION = "GABAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEJXA"
 
 
 class KycTrustCheckTests(unittest.TestCase):
-    def test_queries_donor_kyc_and_foundation_kyb_read_only(self):
+    def test_queries_both_subjects_in_one_read_only_ledger_snapshot(self):
         calls = []
 
         def runner(command, **kwargs):
@@ -27,21 +27,20 @@ class KycTrustCheckTests(unittest.TestCase):
                 runner=runner,
             )
         self.assertEqual(result, 0)
-        self.assertEqual(len(calls), 2)
-        self.assertEqual(calls[0][0][calls[0][0].index("--kind") + 1], "Kyc")
-        self.assertEqual(calls[1][0][calls[1][0].index("--kind") + 1], "Kyb")
-        for command, kwargs in calls:
-            self.assertIn("--send=no", command)
-            self.assertNotIn("--send=yes", command)
-            self.assertTrue(kwargs["capture_output"])
-            self.assertEqual(kwargs["timeout"], 30)
+        self.assertEqual(len(calls), 1)
+        command, kwargs = calls[0]
+        self.assertIn("is_pair_verified", command)
+        self.assertEqual(command[command.index("--donor") + 1], DONOR)
+        self.assertEqual(command[command.index("--foundation") + 1], FOUNDATION)
+        self.assertIn("--send=no", command)
+        self.assertNotIn("--send=yes", command)
+        self.assertTrue(kwargs["capture_output"])
+        self.assertEqual(kwargs["timeout"], 30)
         self.assertIn("BOTH ACTIVE", output.getvalue())
 
     def test_inactive_party_returns_incomplete_without_claiming_trust(self):
-        results = iter(("true\n", "false\n"))
-
         def runner(command, **kwargs):
-            return SimpleNamespace(returncode=0, stdout=next(results))
+            return SimpleNamespace(returncode=0, stdout="false\n")
 
         output = io.StringIO()
         with redirect_stdout(output):
@@ -50,7 +49,7 @@ class KycTrustCheckTests(unittest.TestCase):
                 runner=runner,
             )
         self.assertEqual(result, 1)
-        self.assertIn("Foundation KYB: NOT ACTIVE", output.getvalue())
+        self.assertIn("Donor KYC + foundation KYB: INCOMPLETE", output.getvalue())
         self.assertIn("Pair result: INCOMPLETE", output.getvalue())
 
     def test_unknown_cli_output_fails_closed(self):
