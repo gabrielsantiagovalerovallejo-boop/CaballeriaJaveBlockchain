@@ -373,6 +373,19 @@ describe('report exporters', () => {
     assert.ok(md.includes('source<br>second'));
   });
 
+  it('escapes untrusted unknown chart labels in Markdown audit checks', () => {
+    const md = formatReportMarkdown({
+      lines: [],
+      sources: [],
+      duplicateReceipts: [],
+      discrepancies: [],
+      unknownCharts: ['CUSTOM|CHART\n- injected finding'],
+    });
+
+    assert.ok(md.includes('CUSTOM\\|CHART<br>- injected finding'));
+    assert.equal(md.includes('\n- injected finding'), false);
+  });
+
   it('neutralizes spreadsheet formulas in untrusted text but preserves numeric amounts', () => {
     const csv = formatJournalCsv({
       journal: [{
