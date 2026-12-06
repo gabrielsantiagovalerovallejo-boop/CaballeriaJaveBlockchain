@@ -37,13 +37,20 @@ export async function fetchNetworkHealth({ rpcUrl, fetchImpl = globalThis.fetch 
   const health = await rpcJson(rpcUrl, 'getHealth', fetchImpl);
   const latest = await rpcJson(rpcUrl, 'getLatestLedger', fetchImpl);
 
-  const latestLedger = Number.isInteger(latest.sequence) ? latest.sequence : health.latestLedger ?? null;
-  const oldestLedger = Number.isInteger(health.oldestLedger) ? health.oldestLedger : null;
+  const latestLedger = Number.isSafeInteger(latest.sequence) && latest.sequence > 0
+    ? latest.sequence
+    : Number.isSafeInteger(health.latestLedger) && health.latestLedger > 0
+      ? health.latestLedger
+      : null;
+  const oldestLedger = Number.isSafeInteger(health.oldestLedger) && health.oldestLedger > 0
+    ? health.oldestLedger
+    : null;
+  const reportedRetention = health.ledgerRetentionWindow;
   const retentionLedgers =
-    Number.isInteger(health.ledgerRetentionWindow)
-      ? health.ledgerRetentionWindow
-      : latestLedger !== null && oldestLedger !== null
-        ? Math.max(0, latestLedger - oldestLedger)
+    Number.isSafeInteger(reportedRetention) && reportedRetention >= 0
+      ? reportedRetention
+      : latestLedger !== null && oldestLedger !== null && latestLedger >= oldestLedger
+        ? latestLedger - oldestLedger
         : null;
 
   return {

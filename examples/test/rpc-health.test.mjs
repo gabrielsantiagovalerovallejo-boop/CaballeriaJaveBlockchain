@@ -45,6 +45,69 @@ describe('fetchNetworkHealth', () => {
     assert.equal(res.approxRetentionDays, 7);
   });
 
+  it('ignores unsafe, non-positive and inconsistent ledger metadata', async () => {
+    const mockFetch = async (_url, opts) => {
+      const { method } = JSON.parse(opts.body);
+      if (method === 'getHealth') {
+        return {
+          ok: true,
+          json: async () => ({
+            jsonrpc: '2.0',
+            id: 1,
+            result: {
+              status: 'healthy',
+              latestLedger: Number.MAX_SAFE_INTEGER + 1,
+              oldestLedger: 200,
+              ledgerRetentionWindow: Number.MAX_SAFE_INTEGER + 1,
+            },
+          }),
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 1,
+          result: { sequence: Number.MAX_SAFE_INTEGER + 1, protocolVersion: 29 },
+        }),
+      };
+    };
+
+    const result = await fetchNetworkHealth({
+      rpcUrl: 'https://rpc.example.org',
+      fetchImpl: mockFetch,
+    });
+    assert.equal(result.latestLedger, null);
+    assert.equal(result.oldestLedger, 200);
+    assert.equal(result.retentionLedgers, null);
+    assert.equal(result.approxRetentionDays, null);
+  });
+
+  it('does not report a negative retention window for reversed ledger bounds', async () => {
+    const mockFetch = async (_url, opts) => {
+      const { method } = JSON.parse(opts.body);
+      return {
+        ok: true,
+        json: async () => ({
+          jsonrpc: '2.0',
+          id: 1,
+          result: method === 'getHealth'
+            ? { status: 'healthy', oldestLedger: 500, latestLedger: 400 }
+            : { sequence: 400, protocolVersion: 29 },
+        }),
+      };
+    };
+
+    const result = await fetchNetworkHealth({
+      rpcUrl: 'https://rpc.example.org',
+      fetchImpl: mockFetch,
+    });
+    assert.equal(result.latestLedger, 400);
+    assert.equal(result.oldestLedger, 500);
+    assert.equal(result.retentionLedgers, null);
+    assert.equal(result.approxRetentionDays, null);
+  });
+
   it('marks unhealthy RPC statuses and rejects HTTP or JSON-RPC errors', async () => {
     const unhealthyFetch = async (_url, opts) => {
       const { method } = JSON.parse(opts.body);
