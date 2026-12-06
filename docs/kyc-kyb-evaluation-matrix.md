@@ -81,6 +81,10 @@ transaction signatures, supports delegate revocation and two-step primary
 verifier transfer, enforces future expiry for approvals, and attributes each
 status event to the signer address. The operations runbook defines intake,
 review, binding confirmation, expiry, revocation and reconciliation.
+The [privacy and trust control profile](kyc-kyb-trust-controls.md) defines what
+donors and foundations can independently verify, the limits of on-chain
+attestations, separation of duties, verifier custody and a privacy-safe public
+receipt format.
 
 For the demonstration, publish the provider home domain and documented types,
 identify the verifier organisation and public signer address, show who reviewed
