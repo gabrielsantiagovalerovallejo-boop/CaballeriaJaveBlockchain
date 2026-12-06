@@ -174,6 +174,7 @@ may itself be personal data; publish it only after privacy and legal approval.
 | Customer-to-address binding uncertain | Stop; do not submit a registry transaction |
 | Verifier signer mismatch or inactive permission | Stop before broadcasting |
 | Exact status/expiry read-back fails | Treat the operation as unconfirmed and reconcile before retrying |
+| Stellar CLI broadcast times out | Treat ledger outcome as unknown; inspect transaction history and query `has_record` before retrying |
 
 The revocation helper verifies the exact `Revoked` status and zero expiry with
 `has_record` (expected `true`), not `is_verified` (expected `false`). The
