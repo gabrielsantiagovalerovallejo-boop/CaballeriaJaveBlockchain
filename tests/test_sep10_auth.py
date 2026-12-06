@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import unittest
@@ -80,6 +81,15 @@ def response(body):
     return FakeResponse(body.encode())
 
 
+def jwt_for(subject):
+    def segment(value):
+        raw = json.dumps(value, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    return segment({"alg": "RS256", "typ": "JWT"}) + "." + segment({
+        "sub": subject, "exp": 4102444800,
+    }) + ".anchor-signature"
+
+
 class Sep10AuthTests(unittest.TestCase):
     def setUp(self):
         FakeSDK.transaction = FakeTransaction()
@@ -88,14 +98,14 @@ class Sep10AuthTests(unittest.TestCase):
         self.opener = RecordingOpener([
             response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\nSIGNING_KEY = "GSERVER"'),
             response(json.dumps({"transaction": "server-signed-challenge"})),
-            response(json.dumps({"token": "short-lived-jwt"})),
+            response(json.dumps({"token": jwt_for("GCLIENT")})),
         ])
 
     def test_discovers_validates_signs_and_exchanges_sep10_challenge(self):
         token = sep10_auth.authenticate(
             "anchor.test", "test-secret", opener=self.opener, sdk=FakeSDK,
         )
-        self.assertEqual(token, "short-lived-jwt")
+        self.assertEqual(token, jwt_for("GCLIENT"))
         self.assertEqual(len(self.opener.requests), 3)
         discovery, challenge, submit = [item[0] for item in self.opener.requests]
         self.assertEqual(discovery.full_url, "https://anchor.test/.well-known/stellar.toml")
@@ -164,6 +174,16 @@ class Sep10AuthTests(unittest.TestCase):
             sep10_auth.authenticate("anchor.test", "test-secret", opener=opener, sdk=FakeSDK)
         self.assertEqual(len(opener.requests), 1)
 
+    def test_rejects_jwt_for_a_different_stellar_account(self):
+        opener = RecordingOpener([
+            response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\\nSIGNING_KEY = "GSERVER"'),
+            response(json.dumps({"transaction": "server-signed-challenge"})),
+            response(json.dumps({"token": jwt_for("GOTHER")})),
+        ])
+        with self.assertRaisesRegex(sep10_auth.Sep10Error, "JWT subject does not match"):
+            sep10_auth.authenticate("anchor.test", "test-secret", opener=opener, sdk=FakeSDK)
+        self.assertEqual(len(opener.requests), 3)
+
     def test_rejects_missing_session_token(self):
         opener = RecordingOpener([
             response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\nSIGNING_KEY = "GSERVER"'),
@@ -177,7 +197,7 @@ class Sep10AuthTests(unittest.TestCase):
         output, errors = io.StringIO(), io.StringIO()
         with (
             patch.dict("os.environ", {"SEP10_SECRET_KEY": "test-secret"}, clear=True),
-            patch.object(sep10_auth, "authenticate", return_value="short-lived-jwt"),
+            patch.object(sep10_auth, "authenticate", return_value=jwt_for("GCLIENT")),
             redirect_stdout(output), redirect_stderr(errors),
         ):
             self.assertEqual(sep10_auth.main(["anchor.test"]), 0)
