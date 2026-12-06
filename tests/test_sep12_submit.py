@@ -110,7 +110,7 @@ class Sep12SubmitTests(unittest.TestCase):
                     "donor", "--server", self.server, "--data-file", source.name,
                 ])
         self.assertEqual(result, 0)
-        self.assertEqual(output.getvalue(), "provider-customer-123\\n")
+        self.assertEqual(output.getvalue(), "provider-customer-123\n")
         self.assertNotIn("Fictional", output.getvalue())
         self.assertNotIn("Donor", output.getvalue())
 
