@@ -216,6 +216,65 @@ async function rpcCall(rpcUrl, body, fetchImpl) {
 }
 
 /**
+ * Queries events from any Soroban contract without requiring an account.
+ */
+export async function fetchContractEvents({
+  rpcUrl,
+  contractId,
+  eventName,
+  startLedger,
+  limit = 50,
+  lookbackLedgers = 17_280,
+  cursor,
+  fetchImpl = globalThis.fetch,
+}) {
+  if (!rpcUrl) {
+    throw new Error('Missing rpcUrl for Soroban RPC query.');
+  }
+  if (typeof fetchImpl !== 'function') {
+    throw new Error('fetchImpl must be a function.');
+  }
+  if (!Number.isSafeInteger(lookbackLedgers) || lookbackLedgers <= 0) {
+    throw new Error('lookbackLedgers must be a positive safe integer.');
+  }
+  if (cursor !== undefined && startLedger !== undefined) {
+    throw new Error('cursor pagination cannot be combined with startLedger.');
+  }
+  let effectiveStart = startLedger;
+  if (effectiveStart === undefined && cursor === undefined) {
+    const latest = await rpcCall(
+      rpcUrl,
+      { jsonrpc: '2.0', id: 1, method: 'getLatestLedger' },
+      fetchImpl,
+    );
+    if (!Number.isSafeInteger(latest?.sequence) || latest.sequence <= 0) {
+      throw new Error('Soroban RPC getLatestLedger response is missing a valid sequence.');
+    }
+    effectiveStart = Math.max(1, latest.sequence - lookbackLedgers);
+  }
+  const req = buildGetContractEventsRequest({
+    contractId, startLedger: effectiveStart, eventName, limit, cursor,
+  });
+  const result = await rpcCall(rpcUrl, req, fetchImpl);
+  if (!Object.hasOwn(result, 'events') || !Array.isArray(result.events)) {
+    throw new Error('Soroban RPC getEvents response must contain an events array.');
+  }
+  if (result.cursor !== undefined &&
+      (typeof result.cursor !== 'string' || result.cursor.trim() === '')) {
+    throw new Error('Soroban RPC getEvents response contains an invalid cursor.');
+  }
+  if (!Number.isSafeInteger(result.latestLedger) || result.latestLedger <= 0) {
+    throw new Error('Soroban RPC getEvents response contains an invalid latestLedger.');
+  }
+  return {
+    startLedger: effectiveStart,
+    latestLedger: result.latestLedger,
+    cursor: result.cursor ?? null,
+    events: result.events,
+  };
+}
+
+/**
  * Queries Proof of Spend events from a Soroban RPC endpoint without needing an account.
  */
 export async function fetchProofOfSpendEvents({
