@@ -19,17 +19,23 @@ A payment on Stellar proves that money moved. [Proof of Spend](docs/proof-of-spe
 to which account, backed by which document and approved by whom. Any contract can implement it,
 and anyone can rebuild a budget execution report or a general ledger from the events alone.
 
-## Probar la página de verificación (demo en vivo)
+## Demo web en vivo — KYC/KYB
 
-Muestra en tiempo real si el donante (KYC) y la fundación (KYB) están verificados
-en el contrato `kyc-registry` de Stellar Testnet. Es de solo lectura: no firma
-transacciones ni pide llaves.
+La interfaz de consulta está en [`web/index.html`](web/index.html) y está identificada como **Juanda y Santi - Reto KYC/KYB**. Muestra en tiempo real el KYC del donante, el KYB de la fundación y el resultado conjunto de `is_pair_verified` en Stellar Testnet. Incluye selector de perspectiva, botón de actualización, explicación de privacidad y enlaces a la evidencia on-chain.
 
-    cd web
-    python3 -m http.server 8080
+**Ejecutar localmente** (requiere Python 3 e internet):
 
-Abre http://localhost:8080 (requiere internet). Para ver el cambio de estado,
-revoca una verificación con `set_status` (ver `docs/kyc-testnet.md`) y pulsa "Actualizar".
+```bash
+cd web
+python3 -m http.server 8080
+```
+
+Abre [http://localhost:8080](http://localhost:8080). Mantén la terminal abierta mientras se utiliza la página y pulsa `Ctrl+C` para detener el servidor. Se recomienda servirla por HTTP local en lugar de abrir el HTML directamente con doble clic.
+
+**Flujo de demostración:** empieza con ambas partes aprobadas; cambia una verificación a revocada mediante el procedimiento autorizado de [`docs/kyc-testnet.md`](docs/kyc-testnet.md); pulsa **Actualizar** para ver el banner “Donación bloqueada”; restaura la aprobación con una expiración futura y actualiza para volver al estado permitido.
+
+La página es de **solo lectura**: usa Stellar SDK en el navegador para consultar `get_verification` e `is_pair_verified` mediante simulaciones RPC. No requiere wallet ni claves, no firma ni envía transacciones y no ejecuta `fund`. El banner indica que ambas verificaciones cumplen la condición del registro; no significa que se haya transferido dinero. Si el RPC o el CDN no están disponibles, la consulta mostrará un error. La explicación técnica completa está en [`docs/web-demo.md`](docs/web-demo.md).
+
 
 ## Contracts
 
