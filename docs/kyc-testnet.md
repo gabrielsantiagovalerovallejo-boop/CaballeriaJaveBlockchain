@@ -97,6 +97,14 @@ transaction hashes for the approval and revocation.
   ```
   For an `ACCEPTED` KYB case, repeat with `--submit` and the same expiry.
   For any non-approved status, omit the expiry flag and use `--submit`.
+- Query the public registry audit events and verify the subject kind, verifier address,
+  status and expiry associated with each transaction:
+  ```bash
+  npm --prefix examples run kyc:events -- --network testnet \
+    --contract-id "$REGISTRY_ID" --start-ledger "$DEPLOYMENT_LEDGER" --decode
+  ```
+  Set `DEPLOYMENT_LEDGER` to the deployment ledger or an earlier ledger that
+  covers the demo. If omitted, the CLI queries the most recent 17,280 ledgers.
 - Revoke the donor through the reviewed helper and confirm that KYB remains independent:
   ```bash
   python -m examples.kyc_revoke donor --registry "$REGISTRY_ID" \
