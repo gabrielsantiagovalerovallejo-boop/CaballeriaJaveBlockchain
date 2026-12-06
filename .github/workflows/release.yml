@@ -11,12 +11,6 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
-    inputs:
-      release_name:
-        description: "Release name, e.g. v0.4.0"
-        required: true
-        type: string
 
 permissions:
   id-token: write
@@ -63,7 +57,7 @@ jobs:
           grep -F 'event_schema: kyc-registry/1' kyc-registry-meta.txt
       - name: Name the release
         id: name
-        run: echo "tag=${{ inputs.release_name || github.ref_name }}" >> "$GITHUB_OUTPUT"
+        run: echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
       - name: Prepare both contract assets
         run: |
           mkdir -p dist
