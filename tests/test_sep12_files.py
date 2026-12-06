@@ -104,7 +104,7 @@ class Sep12FileTests(unittest.TestCase):
 
     def test_cli_discovers_endpoint_and_uploads_then_links_file(self):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
-            source.write(b"\\xff\\xd8\\xffdemo")
+            source.write(b"\xff\xd8\xffdemo")
             source.flush()
             opener = RecordingOpener([
                 FakeResponse(b'{"file_id":"file-live-demo"}'),
@@ -126,7 +126,7 @@ class Sep12FileTests(unittest.TestCase):
                     "photo_id_front", "--file", source.name,
                 ]), 0)
             discover.assert_called_once_with("anchor.test")
-        self.assertEqual(output.getvalue(), "customer-live-demo\\n")
+        self.assertEqual(output.getvalue(), "customer-live-demo\n")
         self.assertEqual([request.get_method() for request, _ in opener.requests], ["POST", "PUT"])
 
 if __name__ == "__main__":
