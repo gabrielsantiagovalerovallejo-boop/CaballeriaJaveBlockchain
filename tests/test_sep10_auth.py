@@ -117,6 +117,19 @@ class Sep10AuthTests(unittest.TestCase):
         self.assertTrue(all(timeout == sep10_auth.TIMEOUT_SECONDS for _, timeout in self.opener.requests))
 
 
+
+    def test_rejects_stellar_toml_for_a_different_network(self):
+        opener = RecordingOpener([
+            response(
+                'NETWORK_PASSPHRASE = "Public Global Stellar Network ; September 2015"\\n'
+                'WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\\n'
+                'SIGNING_KEY = "GSERVER"'
+            ),
+        ])
+        with self.assertRaisesRegex(sep10_auth.Sep10Error, "stellar.toml uses a different Stellar network"):
+            sep10_auth.authenticate("anchor.test", "test-secret", opener=opener, sdk=FakeSDK)
+        self.assertEqual(len(opener.requests), 1)
+
     def test_rejects_challenge_for_a_different_network(self):
         opener = RecordingOpener([
             response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\nSIGNING_KEY = "GSERVER"'),
