@@ -6,10 +6,11 @@ error-code mapping.
 
 ## Deployment is intentionally separate
 
-The generated client does **not** expose `Client.deploy`. Treasury v0.5.0
-requires a deployed KYC registry contract and a foundation SEP-10 account at
-construction. Deploying without those values would create a treasury that
-cannot enforce the bilateral KYC/KYB gate.
+The generated `Client.deploy` method is a deliberate guard that always throws.
+Treasury v0.5.0 requires a deployed KYC registry contract and a foundation
+SEP-10 account at construction. Generic SDK deployment would bypass the
+repository's provenance, manifest and registry checks, so deployment must use
+the audited CLI helper.
 
 Use the repository deployment helper instead:
 
@@ -29,7 +30,7 @@ identity into the treasury constructor. See
 ## Regenerating and checking the client
 
 Run `scripts/generate-bindings.sh` after changing the contract. The script
-generates the invocation client and strips the unsafe generic deployment
-helper. CI compares the generated public method signatures and error codes
+generates the invocation client and replaces the generic deployment helper
+with a guard that directs callers to the audited CLI path. CI compares the generated public method signatures and error codes
 with the committed client; it intentionally does not compare the constructor
 XDR spec because deployment is performed through the audited CLI helper.
