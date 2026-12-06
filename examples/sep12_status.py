@@ -91,6 +91,18 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
     status = payload.get("status") if isinstance(payload, dict) else None
     if status not in CUSTOMER_STATUSES:
         raise StatusCheckError("SEP-12 provider returned an unknown verification status.")
+    if status == "ACCEPTED" and "fields" in payload:
+        fields = payload["fields"]
+        if not isinstance(fields, dict):
+            raise StatusCheckError("SEP-12 ACCEPTED response returned an invalid fields schema.")
+        for name, metadata in fields.items():
+            if not isinstance(name, str) or not isinstance(metadata, dict):
+                raise StatusCheckError("SEP-12 ACCEPTED response returned invalid field metadata.")
+            optional = metadata.get("optional", False)
+            if not isinstance(optional, bool):
+                raise StatusCheckError("SEP-12 ACCEPTED response returned invalid optional-field metadata.")
+            if not optional:
+                raise StatusCheckError("SEP-12 ACCEPTED response still lists a required field.")
     return status
 
 
