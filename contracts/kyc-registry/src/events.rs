@@ -43,7 +43,7 @@ pub struct PrimaryVerifierTransferProposed {
 }
 
 /// Topics: `("primary_transfer_accepted", new_verifier)`.
-#[contractevent(topics = ["primary_transfer_accepted"]) ]
+#[contractevent(topics = ["primary_transfer_accepted"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PrimaryVerifierTransferAccepted {
     #[topic]
@@ -52,7 +52,7 @@ pub struct PrimaryVerifierTransferAccepted {
 
 
 /// Topics: `("primary_transfer_cancelled", cancelled_verifier)`.
-#[contractevent(topics = ["primary_transfer_cancelled"]) ]
+#[contractevent(topics = ["primary_transfer_cancelled"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PrimaryVerifierTransferCancelled {
     #[topic]
