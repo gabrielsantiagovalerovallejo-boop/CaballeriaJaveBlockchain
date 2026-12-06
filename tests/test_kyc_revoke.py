@@ -31,7 +31,7 @@ class KycRevokeTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout=authorized)
             if "set_status" in command:
                 return SimpleNamespace(returncode=tx_returncode, stdout="submitted")
-            if "is_verified" in command:
+            if "has_record" in command:
                 return SimpleNamespace(returncode=0, stdout=readback)
             raise AssertionError(command)
         return run
@@ -49,6 +49,10 @@ class KycRevokeTests(unittest.TestCase):
         self.assertEqual(command[command.index("--kind") + 1], "Kyb")
         self.assertEqual(command[command.index("--status") + 1], "Revoked")
         self.assertEqual(command[command.index("--expires_at_ledger") + 1], "0")
+        readback = calls[3][0]
+        self.assertIn("has_record", readback)
+        self.assertEqual(readback[readback.index("--status") + 1], "Revoked")
+        self.assertEqual(readback[readback.index("--expires_at_ledger") + 1], "0")
         self.assertNotIn("SEP12_TOKEN", child_env)
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
         self.assertIn("revocation confirmed", output.getvalue())
