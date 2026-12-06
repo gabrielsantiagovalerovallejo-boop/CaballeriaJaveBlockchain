@@ -67,6 +67,7 @@ class ValidateManifestsTests(unittest.TestCase):
                     "deployed_at": "2026-12-03",
                     "deployer": VALID_ACCOUNT_1,
                     "primary_verifier": "not-a-stellar-address",
+                    "event_schema": "kyc-registry/1",
                     "build_verified": False,
                     "release": None,
                 },
@@ -88,6 +89,7 @@ class ValidateManifestsTests(unittest.TestCase):
                     "wasm_hash": VALID_SHA256,
                     "source_commit": "abc1234",
                     "deployed_at": "2026-12-03",
+                    "event_schema": "kyc-registry/1",
                 },
             },
         }
