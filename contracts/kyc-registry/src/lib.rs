@@ -238,6 +238,7 @@ impl KycRegistryContract {
         VerificationUpdated {
             subject,
             kind,
+            verifier: caller,
             status,
             expires_at_ledger: effective_expiry,
         }
