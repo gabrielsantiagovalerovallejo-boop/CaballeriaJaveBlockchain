@@ -7,6 +7,7 @@ allowing a case to be synchronized to the on-chain subject address.
 import base64
 import binascii
 import json
+import math
 import time
 
 
@@ -44,9 +45,9 @@ def subject_from_sep10_token(token, *, now=None):
     if not isinstance(subject, str) or not subject.startswith("G"):
         raise Sep10TokenError("SEP-10 token does not identify a Stellar account subject.")
     expiry = claims.get("exp")
-    if type(expiry) is not int:
-        raise Sep10TokenError("SEP-10 token must contain an integer expiry claim.")
-    current_time = int(time.time()) if now is None else int(now)
+    if isinstance(expiry, bool) or not isinstance(expiry, (int, float)) or not math.isfinite(expiry):
+        raise Sep10TokenError("SEP-10 token must contain a numeric expiry claim.")
+    current_time = time.time() if now is None else float(now)
     if expiry <= current_time:
         raise Sep10TokenError("SEP-10 token has expired; authenticate again.")
     return subject
