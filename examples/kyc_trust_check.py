@@ -11,7 +11,6 @@ import json
 import subprocess
 import sys
 
-SUBJECT_KIND = {"donor": "Kyc", "foundation": "Kyb"}
 SIMULATION_SOURCE = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
 STRKEY_ACCOUNT = 6 << 3
 STRKEY_CONTRACT = 2 << 3
@@ -45,7 +44,7 @@ def parse_boolean_result(stdout):
     return decoded if isinstance(decoded, bool) else None
 
 
-def query_active(registry, subject, kind, network, runner=None):
+def query_pair_active(registry, donor, foundation, network, runner=None):
     runner = subprocess.run if runner is None else runner
     command = [
         "stellar", "contract", "invoke",
@@ -54,9 +53,9 @@ def query_active(registry, subject, kind, network, runner=None):
         "--source-account", SIMULATION_SOURCE,
         "--send=no",
         "--",
-        "is_verified",
-        "--subject", subject,
-        "--kind", kind,
+        "is_pair_verified",
+        "--donor", donor,
+        "--foundation", foundation,
     ]
     try:
         result = runner(
@@ -102,20 +101,16 @@ def main(argv=None, *, runner=None):
         parser.error("donor and foundation addresses must be different subjects")
 
     try:
-        donor_active = query_active(
-            args.registry, args.donor, SUBJECT_KIND["donor"], args.network, runner,
-        )
-        foundation_active = query_active(
-            args.registry, args.foundation, SUBJECT_KIND["foundation"], args.network, runner,
+        pair_active = query_pair_active(
+            args.registry, args.donor, args.foundation, args.network, runner,
         )
     except RuntimeError as error:
         print(str(error), file=sys.stderr)
         return 2
 
     print("Bilateral KYC/KYB trust check (read-only)")
-    print(f"Donor KYC: {'ACTIVE' if donor_active else 'NOT ACTIVE'}")
-    print(f"Foundation KYB: {'ACTIVE' if foundation_active else 'NOT ACTIVE'}")
-    print(f"Pair result: {'BOTH ACTIVE' if donor_active and foundation_active else 'INCOMPLETE'}")
+    print(f"Donor KYC + foundation KYB: {'BOTH ACTIVE' if pair_active else 'INCOMPLETE'}")
+    print(f"Pair result: {'BOTH ACTIVE' if pair_active else 'INCOMPLETE'}")
     print("Scope: active registry records only; not proof of civil identity or review quality.")
     return 0 if donor_active and foundation_active else 1
 
