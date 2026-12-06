@@ -32,6 +32,8 @@ DEPLOY_STUB = '''  /** Deployment is intentionally routed through scripts/deploy
 
 def strip_deploy_helper(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
+    if "kyc_registry: string" in text and "Deploy through scripts/deploy.sh with a verified KYC registry and foundation subject." in text:
+        return
     start = text.find("  static async deploy<")
     if start != -1:
         end = text.find("  constructor(public readonly options", start)
