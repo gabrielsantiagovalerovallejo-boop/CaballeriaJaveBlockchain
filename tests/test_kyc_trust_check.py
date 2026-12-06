@@ -79,6 +79,16 @@ class KycTrustCheckTests(unittest.TestCase):
         self.assertEqual(result, 2)
         self.assertIn("Install Stellar CLI 27", missing.getvalue())
 
+    def test_timeout_and_local_cli_os_errors_fail_closed(self):
+        for error in (kyc_trust_check.subprocess.TimeoutExpired("stellar", 30), PermissionError()):
+            with self.subTest(error=error), redirect_stderr(io.StringIO()) as errors:
+                result = kyc_trust_check.main(
+                    [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION],
+                    runner=lambda *args, **kwargs: (_ for _ in ()).throw(error),
+                )
+            self.assertEqual(result, 2)
+            self.assertIn("no trust result", errors.getvalue())
+
     def test_invalid_addresses_are_rejected_before_queries(self):
         with (
             patch.object(kyc_trust_check.subprocess, "run") as run,
