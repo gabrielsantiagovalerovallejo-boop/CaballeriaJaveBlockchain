@@ -126,6 +126,33 @@ fn bilateral_verification_uses_both_subject_kinds_and_one_snapshot() {
 }
 
 #[test]
+fn bilateral_verification_rejects_the_same_address_for_both_counterparties() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let same_address = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &same_address,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    client.set_status(
+        &verifier,
+        &same_address,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &500,
+    );
+
+    assert!(client.is_verified(&same_address, &SubjectKind::Kyc));
+    assert!(client.is_verified(&same_address, &SubjectKind::Kyb));
+    assert!(!client.is_pair_verified(&same_address, &same_address));
+}
+
+#[test]
 fn bilateral_verification_expires_at_the_earlier_subject_boundary() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);

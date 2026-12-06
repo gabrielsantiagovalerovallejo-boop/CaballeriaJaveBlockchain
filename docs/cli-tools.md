@@ -108,3 +108,13 @@ node examples/seal-bundle.mjs seal public-events.jsonl \
 # 5. Later: compare a new snapshot against baseline to detect retroactive tampering
 node examples/diff-events.mjs events.jsonl events-next.jsonl --format markdown
 ```
+
+
+## Full local quality gate
+
+After installing the Rust toolchain pinned in `rust-toolchain.toml`, Python
+dependencies from `requirements-kyc.txt`, Stellar CLI and Node.js dependencies,
+run `make ci` to execute formatting, Clippy, Rust tests, Python tests, all
+repository parity/manifest/documentation checks, Node examples and WASM
+builds in one local sequence. GitHub Actions runs the same verification
+categories in parallel and exposes a single `Full CI quality gate` result.

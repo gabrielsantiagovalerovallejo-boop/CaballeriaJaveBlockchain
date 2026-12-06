@@ -533,6 +533,41 @@ fn funding_rejects_a_foundation_without_active_kyb() {
 }
 
 #[test]
+fn funding_rejects_the_same_address_as_donor_and_foundation() {
+    let c = setup();
+    c.registry_client.set_status(
+        &c.registry_verifier,
+        &c.funder,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &900,
+    );
+
+    let same_party_treasury_id = c.env.register(
+        BudgetTreasury,
+        (
+            vec![&c.env, c.coordinator.clone(), c.approver.clone()],
+            c.token.address.clone(),
+            symbol_short!("USDC"),
+            c.registry_client.address.clone(),
+            c.funder.clone(),
+        ),
+    );
+    let same_party_treasury = BudgetTreasuryClient::new(&c.env, &same_party_treasury_id);
+
+    assert_eq!(
+        same_party_treasury.try_fund(
+            &c.funder,
+            &project(&c.env),
+            &funder_a(&c.env),
+            &1,
+        ),
+        Err(Ok(Error::CounterpartyNotVerified))
+    );
+    assert_eq!(c.token.balance(&same_party_treasury.address), 0);
+}
+
+#[test]
 fn funding_rejects_a_donor_at_the_kyc_expiry_ledger() {
     let c = setup();
     c.registry_client.set_status(

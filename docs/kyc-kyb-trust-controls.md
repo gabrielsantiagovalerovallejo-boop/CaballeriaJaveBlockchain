@@ -205,3 +205,69 @@ missing or expired state.
 - [SEP-10](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0010.md)
 - [SEP-12](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md)
 - [SEP-53: Sign and Verify Messages](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md)
+
+
+## 7. Exact guarantee provided by the treasury
+
+The project chooses **enforced financial gating**, not merely an informational
+public lookup. On every call to the accounting `budget-treasury.fund`
+entrypoint, Soroban checks the authenticated donor's active `Kyc` record and
+the immutable foundation subject's active `Kyb` record through one
+`is_pair_verified` invocation. The registry returns false if either record
+is missing, non-approved, revoked, expired, or if donor and foundation are
+the same Stellar address. The treasury then returns
+`CounterpartyNotVerified` before transferring tokens or updating source
+balances.
+
+This guarantee is limited to the `fund` entrypoint of a treasury deployed
+from the gated contract version. It does not intercept direct token transfers,
+does not retroactively protect legacy treasury instances, and does not prove
+civil identity or the correctness of the provider's review. A successful pair
+query is an on-chain status assertion by the configured verifier, not a legal
+opinion.
+
+The foundation address is fixed at treasury construction. The deployment
+operator must obtain and retain the foundation's signed authorization to bind
+that exact address to the treasury, verified out of band before deployment.
+The current contract constructor does not itself collect a separate foundation
+signature; this is an operational deployment control and must not be described
+as an on-chain consent proof. A change of foundation requires a new treasury
+instance and a controlled migration.
+
+## 8. Verifier governance baseline
+
+The primary verifier is the governance authority for granting/revoking
+delegates and rotating the primary key. Day-to-day attestations should be
+submitted by named delegate keys after an independent reviewer has approved
+the case. The primary key must not be used as the routine case-attestation key.
+The contract currently permits the primary verifier to call `set_status`, so
+this separation is an organisational policy unless the deployed signer
+threshold or a future contract policy enforces it.
+
+Before deployment, maintain a restricted verifier identity register with:
+legal organisation name, jurisdiction and registration reference, compliance
+contact, public signer address, signer role (primary/delegate), named
+custodians, approval authority, activation date, last review date and
+revocation/recovery contact. Independently validate the organisation and
+custody of the public address. Publish only a privacy-approved organisation
+identifier or policy reference; never publish personal identity documents or
+private contact details. The Stellar address identifies the signing account,
+not the human operator.
+
+Production baseline: use an organisation-controlled multisignature account
+with at least a 2-of-3 threshold and separately controlled signers for
+compliance, security and recovery. Do not share seeds. Keep primary
+governance and delegate attestation keys under different custody; use
+hardware-backed or managed signing where available; require MFA and dual
+approval for key export, rotation and recovery. The current CLI examples use
+a single source-account alias and do not implement a multi-party signing
+ceremony; do not claim threshold enforcement until the transaction workflow
+has been tested with the chosen signer.
+
+A lost or suspected-compromised delegate is revoked by the primary and all
+decisions from that key are reviewed. A lost or compromised primary is
+recovered by the documented organisational recovery authority and the
+two-step on-chain successor handoff; if the primary cannot authorize that
+handoff, deploy a new registry and migrate consumers under a formally
+approved incident plan. Rehearse both paths on Testnet and retain transaction
+and event references.

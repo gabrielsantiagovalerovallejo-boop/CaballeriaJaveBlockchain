@@ -191,3 +191,62 @@ The commands and fictional fixtures in [the implementation guide](kyc-kyb.md)
 and [testnet walkthrough](kyc-testnet.md) are demonstrations only. Use
 fictional profiles and team-controlled testnet addresses; never put real
 identity data or production credentials in a demo.
+
+
+## 9. Verifier identity, separation and recovery evidence
+
+Before enabling a verifier address, the compliance owner must complete a
+restricted verifier-register entry containing the legal organisation name,
+jurisdiction, registration reference, public signer address, primary/delegate
+role, named key custodians, business owner, approval record, activation date,
+last review date and recovery contact. A second authorised person must verify
+the public address through an independent channel before it is entered in the
+registry. The register must not contain seed phrases, private keys or identity
+documents in this repository.
+
+Apply these role boundaries:
+
+- Intake staff may create and update provider cases but cannot attest.
+- Reviewers approve or reject case evidence but cannot submit the same case's
+  on-chain attestation.
+- Delegate signers submit only reviewed decisions and cannot grant or revoke
+  verifier access.
+- The primary governance signer grants/revokes delegates and manages primary
+  rotation; it should not be used for routine case attestations.
+- A separate auditor reconciles the case, signer, event and ledger outcome.
+
+The contract currently allows the primary verifier to call `set_status`.
+Therefore the two-person separation rule is an operating control, not a
+contract-enforced prohibition. If policy requires cryptographically enforced
+separation, use a tested multisignature/smart-account signer policy and a
+submission process that collects the required independent authorisations.
+Do not represent a written procedure as on-chain enforcement.
+
+Production key baseline: use organisation-controlled 2-of-3 signing with
+independent compliance, security and recovery custodians; keep keys in
+hardware-backed or managed custody; require MFA for the custody platform;
+never share seed phrases; and record every access, export, rotation and
+recovery event. Review the verifier register and delegate set at least
+quarterly and immediately after staff departure, role change, vendor change or
+suspected compromise. Remove access promptly under the organisation's
+documented incident SLA.
+
+For a compromised delegate, revoke it, reconcile all decisions it signed since
+the last clean review, and re-attest only after independent case review. For a
+lost/compromised primary, invoke the documented recovery authority and the
+on-chain propose/accept handoff. If the primary cannot authorize a handoff,
+freeze new attestations, deploy a new registry, and migrate treasury consumers
+only under an approved incident/change plan. Test both scenarios on Testnet.
+Retain the incident ticket, approvals, address-verification evidence,
+transaction hashes, event references and post-recovery access review.
+
+## 10. Operational privacy control evidence
+
+The external case-management system must have a completed data-protection
+record before real identity evidence is accepted. Use
+[the KYC/KYB data-protection standard](kyc-kyb-data-protection-standard.md)
+as the acceptance checklist. At minimum, retain evidence of TLS configuration,
+encryption-at-rest/KMS settings, role and MFA configuration, access-log
+sampling, backup protection, retention schedule, legal-hold workflow, deletion
+reconciliation and incident response. A policy statement without system
+configuration or test evidence is not a completed control.

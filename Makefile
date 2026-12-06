@@ -1,9 +1,10 @@
 PYTHON ?= python3
 
-.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-bindings check-hygiene check-all build bindings deploy deploy-kyc clean
+.PHONY: all ci fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-bindings check-hygiene check-all build bindings deploy deploy-kyc clean
 
 all: fmt-check lint test build
 
+# Full local quality gate; install requirements-kyc.txt and Node dependencies first.\nci: fmt-check lint test check-all test-examples build\n
 fmt:
 	cargo fmt --all
 

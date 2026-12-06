@@ -270,3 +270,13 @@ submit them through `sep12_submit.py` or `sep12_files.py`; repeat the GET
 after each update until the anchor reports a terminal state. The schema is
 provider-defined and must not be guessed or hard-coded. Binary fields should
 use the file-upload helper above.
+
+
+## External case-data protection
+
+Before using real identity evidence, complete the
+[off-chain KYC/KYB data-protection standard](kyc-kyb-data-protection-standard.md).
+The blockchain contract deliberately stores only the public verification
+assertion; encryption, role-based access, retention, backup and deletion
+controls for provider and case-management records must be implemented and
+evidenced by the external systems that hold those records.

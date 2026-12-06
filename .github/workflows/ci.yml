@@ -47,7 +47,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
   test:
     name: Test
@@ -58,7 +58,7 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace
+      - run: cargo test --locked --workspace
 
   python:
     name: Python tests and manifest checks
@@ -164,3 +164,26 @@ jobs:
           name: wasm
           path: target/wasm32v1-none/release/*.wasm
           if-no-files-found: error
+
+  quality-gate:
+    name: Full CI quality gate
+    if: always()
+    needs: [secret-scan, lint, test, python, examples, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every verification job to pass
+        env:
+          SECRET_SCAN: ${{ needs.secret-scan.result }}
+          LINT: ${{ needs.lint.result }}
+          RUST_TESTS: ${{ needs.test.result }}
+          PYTHON_CHECKS: ${{ needs.python.result }}
+          NODE_TYPESCRIPT: ${{ needs.examples.result }}
+          WASM_BUILD: ${{ needs.build.result }}
+        run: |
+          printf '%s\\n' "secret-scan=$SECRET_SCAN" "lint=$LINT" "rust-tests=$RUST_TESTS" "python=$PYTHON_CHECKS" "node-typescript=$NODE_TYPESCRIPT" "wasm=$WASM_BUILD"
+          test "$SECRET_SCAN" = success
+          test "$LINT" = success
+          test "$RUST_TESTS" = success
+          test "$PYTHON_CHECKS" = success
+          test "$NODE_TYPESCRIPT" = success
+          test "$WASM_BUILD" = success

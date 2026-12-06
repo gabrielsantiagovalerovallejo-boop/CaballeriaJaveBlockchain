@@ -117,3 +117,26 @@ Before any production deployment, the responsible team should:
 The KYC registry testnet deployment is pending in the deployment manifest. Passing these
 checks or the repository's automated tests does not by itself establish
 production readiness or legal compliance.
+
+
+## 6. Additional trust and governance invariants
+
+- Donor and foundation must be different Stellar addresses. The pair-check
+  contract returns false for a same-address pair even if that address has
+  separate approved KYC and KYB records. The treasury regression suite
+  exercises this through the actual `fund` entrypoint.
+- The foundation-to-treasury binding is immutable after construction. The
+  foundation's authorization of that binding is currently verified off-chain
+  and retained in deployment evidence; it is not a separate constructor
+  signature enforced by the contract.
+- The primary verifier can technically attest as well as administer
+  delegates. Organisational separation is therefore not cryptographically
+  enforced by this contract alone. Use a tested threshold signer or future
+  contract-level role separation if policy requires enforced dual control.
+- A public signer address does not establish a natural person's identity.
+  Maintain a restricted external verifier identity register and independently
+  validate the organisation's authority and custody of the address.
+- Off-chain privacy controls are external dependencies. The repository cannot
+  prove that a provider or case-management system encrypts backups, enforces
+  MFA, deletes expired files or restricts staff access. Require configuration
+  evidence and periodic control tests before production onboarding.

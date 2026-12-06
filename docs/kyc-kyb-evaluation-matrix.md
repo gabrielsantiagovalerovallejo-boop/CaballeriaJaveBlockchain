@@ -150,3 +150,22 @@ all of the following are available:
 
 Do not commit provider credentials, seed phrases, JWTs, customer IDs, identity
 documents or real personal data to satisfy the demonstration checklist.
+
+
+## Technical guarantee and remaining operational evidence
+
+The treasury integration is an enforced gate on the accounting `fund`
+entrypoint, not just an independent read-only check. Donor and foundation must
+be distinct addresses and both active records must pass in one registry
+invocation. This does not intercept direct token transfers and does not protect
+the legacy Testnet treasury. The foundation's authorization of the immutable
+treasury binding is retained as an external signed deployment record; the
+constructor does not independently require a foundation signature.
+
+Verifier separation, external verifier identity, signer custody and recovery
+are defined in the operations runbook and trust-control profile. The contract
+still permits the primary verifier to attest, so human separation is not
+cryptographically guaranteed unless a tested threshold signer policy is used.
+External data encryption, access control, retention and deletion are
+requirements on the provider/case system and require operational evidence;
+they are not proven by this repository's source code.

@@ -306,6 +306,11 @@ impl KycRegistryInterface for KycRegistryContract {
     }
 
     fn is_pair_verified(env: Env, donor: Address, foundation: Address) -> bool {
+        // A donor and the receiving foundation are distinct legal counterparties.
+        // Two approvals attached to one address do not establish bilateral trust.
+        if donor == foundation {
+            return false;
+        }
         // Both records are read in one contract invocation, so the pair result
         // is evaluated against one ledger snapshot rather than two CLI calls.
         let donor_record = Self::get_verification(env.clone(), donor, SubjectKind::Kyc);
