@@ -78,7 +78,8 @@ used as a substitute for changing the other.
 | Provider returns `REJECTED` | Record `Rejected` when a verifier decision is required |
 | Previously approved case no longer meets policy | Set `Revoked` promptly |
 | Approval reaches its expiry ledger | It is no longer verified; re-check and renew only after review |
-| Provider cannot be reached or returns an unknown status | Fail closed; do not infer approval |
+| Provider returns an unknown non-empty status | Map to `Unverified` after human review; clear any prior approval |
+| Provider cannot be reached | Do not create a new attestation; existing approval remains until expiry unless a verifier explicitly revokes it |
 
 An approval is valid only while the current ledger sequence is strictly less
 than `expires_at_ledger`. It is invalid on the expiry ledger itself.
