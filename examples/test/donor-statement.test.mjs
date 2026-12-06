@@ -91,8 +91,8 @@ test('donor CSV neutralizes formula-like text without changing numeric amounts',
   stmt.expenditures[0].to = '@malicious';
 
   const csv = formatDonorStatementCsv(stmt);
-  assert.ok(csv.includes("'=HYPERLINK(""https://attacker.example"")"));
-  assert.ok(csv.includes("  '+SUM(1,1)"));
+  assert.ok(csv.includes(`'=HYPERLINK(""https://attacker.example"")`));
+  assert.ok(csv.includes(`"'  +SUM(1,1)"`));
   assert.ok(csv.includes("'@malicious"));
   assert.ok(csv.includes(',3500000000,350.0000000,'));
 });

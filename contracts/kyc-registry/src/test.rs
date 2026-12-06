@@ -25,7 +25,10 @@ fn test_unregistered_subject_is_not_verified() {
     assert_eq!(rec.status, VerificationStatus::Unverified);
     assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
     assert!(!client.has_record(
-        &donor, &SubjectKind::Kyc, &VerificationStatus::Unverified, &0,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Unverified,
+        &0,
     ));
 }
 
@@ -45,16 +48,23 @@ fn has_record_confirms_exact_status_and_expiry_for_a_subject_kind() {
     );
 
     assert!(client.has_record(
-        &donor, &SubjectKind::Kyc, &VerificationStatus::Approved, &500,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
     ));
     assert!(!client.has_record(
-        &donor, &SubjectKind::Kyc, &VerificationStatus::Approved, &501,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &501,
     ));
+    assert!(!client.has_record(&donor, &SubjectKind::Kyc, &VerificationStatus::Rejected, &0,));
     assert!(!client.has_record(
-        &donor, &SubjectKind::Kyc, &VerificationStatus::Rejected, &0,
-    ));
-    assert!(!client.has_record(
-        &donor, &SubjectKind::Kyb, &VerificationStatus::Approved, &500,
+        &donor,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &500,
     ));
 }
 
@@ -252,7 +262,9 @@ fn approval_expiry_must_fit_inside_the_persistent_storage_ttl_horizon() {
     );
     assert!(client.is_verified(&donor, &SubjectKind::Kyc));
     assert_eq!(
-        client.get_verification(&donor, &SubjectKind::Kyc).expires_at_ledger,
+        client
+            .get_verification(&donor, &SubjectKind::Kyc)
+            .expires_at_ledger,
         valid_expiry,
     );
 }
@@ -333,7 +345,9 @@ fn expired_approval_can_be_renewed_without_changing_subject_kind() {
     assert!(client.is_verified(&subject, &SubjectKind::Kyc));
     assert!(!client.is_verified(&subject, &SubjectKind::Kyb));
     assert_eq!(
-        client.get_verification(&subject, &SubjectKind::Kyc).expires_at_ledger,
+        client
+            .get_verification(&subject, &SubjectKind::Kyc)
+            .expires_at_ledger,
         300
     );
 }
@@ -585,22 +599,34 @@ fn delegate_permission_changes_emit_events_only_when_state_changes() {
     assert_eq!(events.events().len(), 1);
     let xdr::ContractEventBody::V0(granted) = &events.events()[0].body;
     let granted_event: Val = Symbol::new(&env, "verifier_granted").into_val(&env);
-    let expected_granted: xdr::VecM<xdr::ScVal> = vec![&env, granted_event, delegate.clone().into_val(&env)].into();
+    let expected_granted: xdr::VecM<xdr::ScVal> =
+        vec![&env, granted_event, delegate.clone().into_val(&env)].into();
     assert_eq!(granted.topics, expected_granted);
 
     client.grant_verifier(&delegate);
-    assert!(env.events().all().filter_by_contract(&client.address).events().is_empty());
+    assert!(env
+        .events()
+        .all()
+        .filter_by_contract(&client.address)
+        .events()
+        .is_empty());
 
     client.revoke_verifier(&delegate);
     let events = env.events().all().filter_by_contract(&client.address);
     assert_eq!(events.events().len(), 1);
     let xdr::ContractEventBody::V0(revoked) = &events.events()[0].body;
     let revoked_event: Val = Symbol::new(&env, "verifier_revoked").into_val(&env);
-    let expected_revoked: xdr::VecM<xdr::ScVal> = vec![&env, revoked_event, delegate.clone().into_val(&env)].into();
+    let expected_revoked: xdr::VecM<xdr::ScVal> =
+        vec![&env, revoked_event, delegate.clone().into_val(&env)].into();
     assert_eq!(revoked.topics, expected_revoked);
 
     client.revoke_verifier(&delegate);
-    assert!(env.events().all().filter_by_contract(&client.address).events().is_empty());
+    assert!(env
+        .events()
+        .all()
+        .filter_by_contract(&client.address)
+        .events()
+        .is_empty());
     assert!(client.is_verifier(&primary));
 }
 
@@ -829,7 +855,6 @@ fn granting_primary_is_noop_and_multiple_delegates_are_isolated() {
     assert!(client.is_verified(&subject, &SubjectKind::Kyb));
 }
 
-
 #[test]
 fn primary_verifier_transfer_requires_proposal_and_acceptance() {
     let env = Env::default();
@@ -897,7 +922,9 @@ fn verifier_transfer_requires_both_signatures() {
     let successor = Address::generate(&env);
 
     env.set_auths(&[]);
-    assert!(client.try_propose_primary_verifier(&primary, &successor).is_err());
+    assert!(client
+        .try_propose_primary_verifier(&primary, &successor)
+        .is_err());
     env.mock_all_auths();
     client.propose_primary_verifier(&primary, &successor);
 
@@ -918,7 +945,6 @@ fn proposing_primary_to_itself_is_rejected() {
     assert!(client.is_verifier(&primary));
 }
 
-
 #[test]
 fn primary_verifier_transfer_emits_proposal_and_acceptance_events() {
     use soroban_sdk::testutils::Events as _;
@@ -933,7 +959,8 @@ fn primary_verifier_transfer_emits_proposal_and_acceptance_events() {
     assert_eq!(events.events().len(), 1);
     let xdr::ContractEventBody::V0(proposed) = &events.events()[0].body;
     let proposed_event: Val = Symbol::new(&env, "primary_transfer_proposed").into_val(&env);
-    let expected_proposed: xdr::VecM<xdr::ScVal> = vec![&env, proposed_event, successor.clone().into_val(&env)].into();
+    let expected_proposed: xdr::VecM<xdr::ScVal> =
+        vec![&env, proposed_event, successor.clone().into_val(&env)].into();
     assert_eq!(proposed.topics, expected_proposed);
 
     client.accept_primary_verifier(&successor);
@@ -941,7 +968,8 @@ fn primary_verifier_transfer_emits_proposal_and_acceptance_events() {
     assert_eq!(events.events().len(), 1);
     let xdr::ContractEventBody::V0(accepted) = &events.events()[0].body;
     let accepted_event: Val = Symbol::new(&env, "primary_transfer_accepted").into_val(&env);
-    let expected_accepted: xdr::VecM<xdr::ScVal> = vec![&env, accepted_event, successor.into_val(&env)].into();
+    let expected_accepted: xdr::VecM<xdr::ScVal> =
+        vec![&env, accepted_event, successor.into_val(&env)].into();
     assert_eq!(accepted.topics, expected_accepted);
 }
 
@@ -1012,22 +1040,24 @@ fn cancelling_pending_transfer_emits_the_cancelled_successor() {
     let (primary, _, client) = setup(&env);
     let successor = Address::generate(&env);
     client.propose_primary_verifier(&primary, &successor);
-    assert_eq!(env.events().all().filter_by_contract(&client.address).events().len(), 1);
+    assert_eq!(
+        env.events()
+            .all()
+            .filter_by_contract(&client.address)
+            .events()
+            .len(),
+        1
+    );
 
     client.cancel_primary_verifier_transfer(&primary);
     let events = env.events().all().filter_by_contract(&client.address);
     assert_eq!(events.events().len(), 1);
     let xdr::ContractEventBody::V0(body) = &events.events()[0].body;
     let cancelled_event: Val = Symbol::new(&env, "primary_transfer_cancelled").into_val(&env);
-    let expected: xdr::VecM<xdr::ScVal> = vec![
-        &env,
-        cancelled_event,
-        successor.into_val(&env),
-    ]
-    .into();
+    let expected: xdr::VecM<xdr::ScVal> =
+        vec![&env, cancelled_event, successor.into_val(&env)].into();
     assert_eq!(body.topics, expected);
 }
-
 
 #[test]
 fn cancelling_pending_transfer_requires_primary_signature() {
@@ -1037,7 +1067,9 @@ fn cancelling_pending_transfer_requires_primary_signature() {
     client.propose_primary_verifier(&primary, &successor);
 
     env.set_auths(&[]);
-    assert!(client.try_cancel_primary_verifier_transfer(&primary).is_err());
+    assert!(client
+        .try_cancel_primary_verifier_transfer(&primary)
+        .is_err());
     env.mock_all_auths();
     assert_eq!(
         client.try_accept_primary_verifier(&successor),
@@ -1083,25 +1115,46 @@ fn replacing_pending_successor_emits_cancellation_and_invalidates_old_candidate(
     let replacement = Address::generate(&env);
 
     client.propose_primary_verifier(&primary, &first_successor);
-    assert_eq!(env.events().all().filter_by_contract(&client.address).events().len(), 1);
+    assert_eq!(
+        env.events()
+            .all()
+            .filter_by_contract(&client.address)
+            .events()
+            .len(),
+        1
+    );
 
     client.propose_primary_verifier(&primary, &first_successor);
-    assert!(env.events().all().filter_by_contract(&client.address).events().is_empty());
+    assert!(env
+        .events()
+        .all()
+        .filter_by_contract(&client.address)
+        .events()
+        .is_empty());
 
     client.propose_primary_verifier(&primary, &replacement);
     let events = env.events().all().filter_by_contract(&client.address);
     assert_eq!(events.events().len(), 2);
     let xdr::ContractEventBody::V0(cancelled) = &events.events()[0].body;
     let cancelled_event: Val = Symbol::new(&env, "primary_transfer_cancelled").into_val(&env);
-    let expected_cancelled: xdr::VecM<xdr::ScVal> = vec![&env, cancelled_event, first_successor.clone().into_val(&env)].into();
+    let expected_cancelled: xdr::VecM<xdr::ScVal> = vec![
+        &env,
+        cancelled_event,
+        first_successor.clone().into_val(&env),
+    ]
+    .into();
     assert_eq!(cancelled.topics, expected_cancelled);
 
     let xdr::ContractEventBody::V0(proposed) = &events.events()[1].body;
     let proposed_event: Val = Symbol::new(&env, "primary_transfer_proposed").into_val(&env);
-    let expected_proposed: xdr::VecM<xdr::ScVal> = vec![&env, proposed_event, replacement.clone().into_val(&env)].into();
+    let expected_proposed: xdr::VecM<xdr::ScVal> =
+        vec![&env, proposed_event, replacement.clone().into_val(&env)].into();
     assert_eq!(proposed.topics, expected_proposed);
 
-    assert_eq!(client.try_accept_primary_verifier(&first_successor), Err(Ok(Error::InvalidPendingVerifier)));
+    assert_eq!(
+        client.try_accept_primary_verifier(&first_successor),
+        Err(Ok(Error::InvalidPendingVerifier))
+    );
     assert!(client.is_verifier(&primary));
     assert!(!client.is_verifier(&first_successor));
     assert!(!client.is_verifier(&replacement));
@@ -1111,4 +1164,3 @@ fn replacing_pending_successor_emits_cancellation_and_invalidates_old_candidate(
     assert!(!client.is_verifier(&first_successor));
     assert!(client.is_verifier(&replacement));
 }
-

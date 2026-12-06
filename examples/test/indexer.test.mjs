@@ -157,6 +157,7 @@ describe('Proof of Spend reference indexer', () => {
       rpcUrl: 'https://rpc.example.org',
       contractId: 'CTEST123',
       eventNames: ['proposal_created', 'proposal_created'],
+      startLedger: 1,
       fetchImpl: async () => {
         calls += 1;
         return {
@@ -277,6 +278,16 @@ describe('Proof of Spend reference indexer', () => {
         payload: 'x'.repeat(40),
       }));
       writeFileSync(outputPath, records.map((record) => JSON.stringify(record)).join('\n') + '\n');
+      writeFileSync(checkpointPath, JSON.stringify({
+        lastLedger: null,
+        seenIds: [],
+        updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({
+          rpcUrl: 'https://rpc.example.org',
+          contractId: 'CTEST123',
+          eventNames: ['proposal_created'],
+        }),
+      }));
       let calls = 0;
       const result = await syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org',
@@ -484,7 +495,7 @@ describe('Proof of Spend reference indexer', () => {
       const checkpointPath = join(dir, 'nested', 'cursor.json');
       const checkpoint = { lastLedger: 123, seenIds: ['event-123'], updatedAt: '2026-12-04T00:00:00.000Z' };
       saveCheckpoint(checkpointPath, checkpoint);
-      assert.deepEqual(loadCheckpoint(checkpointPath), checkpoint);
+      assert.deepEqual(loadCheckpoint(checkpointPath), { ...checkpoint, queryFingerprint: null });
       assert.deepEqual(readdirSync(dirname(checkpointPath)), ['cursor.json']);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
@@ -585,10 +596,11 @@ describe('Proof of Spend reference indexer', () => {
         return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }) };
       };
       const relativeOutputPath = relative(process.cwd(), outputPath);
-      const firstRun = syncProofOfSpendEvents({ rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'], checkpointPath, outputPath: relativeOutputPath, fetchImpl });
+      const firstRun = syncProofOfSpendEvents({ rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'], checkpointPath, outputPath: relativeOutputPath, startLedger: 1, fetchImpl });
       await fetchStarted;
       await assert.rejects(() => syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'], checkpointPath, outputPath,
+        startLedger: 1,
         fetchImpl: async () => { throw new Error('Second run must not reach RPC'); },
       }), /Another indexer is already running/);
       finishFetch();
@@ -609,6 +621,14 @@ describe('Proof of Spend reference indexer', () => {
       writeFileSync(realOutputPath, '');
       symlinkSync(realOutputPath, aliasOutputPath);
       const contractId = 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
+      writeFileSync(firstCheckpoint, JSON.stringify({
+        lastLedger: null,
+        seenIds: [],
+        updatedAt: null,
+        queryFingerprint: createIndexerQueryFingerprint({
+          rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
+        }),
+      }));
       let announceFetch;
       const fetchStarted = new Promise((resolve) => { announceFetch = resolve; });
       let finishFetch;
@@ -616,6 +636,7 @@ describe('Proof of Spend reference indexer', () => {
       const firstRun = syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
         checkpointPath: firstCheckpoint, outputPath: realOutputPath,
+        startLedger: 1,
         fetchImpl: async () => {
           announceFetch(); await fetchGate;
           return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }) };
@@ -625,6 +646,7 @@ describe('Proof of Spend reference indexer', () => {
       await assert.rejects(() => syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
         checkpointPath: secondCheckpoint, outputPath: aliasOutputPath,
+        startLedger: 1,
         fetchImpl: async () => { throw new Error('RPC must not be called through a symlink alias'); },
       }), /Another indexer is already running/);
       finishFetch();
@@ -648,7 +670,7 @@ describe('Proof of Spend reference indexer', () => {
       const fetchGate = new Promise((resolve) => { finishFetch = resolve; });
       const firstRun = syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
-        checkpointPath, outputPath: firstOutput,
+        checkpointPath, outputPath: firstOutput, startLedger: 1,
         fetchImpl: async () => {
           announceFetch(); await fetchGate;
           return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result: { latestLedger: 100, events: [] } }) };
@@ -657,7 +679,7 @@ describe('Proof of Spend reference indexer', () => {
       await fetchStarted;
       await assert.rejects(() => syncProofOfSpendEvents({
         rpcUrl: 'https://rpc.example.org', contractId, eventNames: ['proposal_created'],
-        checkpointPath, outputPath: secondOutput,
+        checkpointPath, outputPath: secondOutput, startLedger: 1,
         fetchImpl: async () => { throw new Error('Second run must not reach RPC'); },
       }), /Another indexer is already running/);
       finishFetch();
@@ -867,7 +889,7 @@ describe('Proof of Spend reference indexer', () => {
 
       assert.deepEqual(observedStarts, [90, 101, 'page-2']);
       assert.equal(second.indexedCount, 2);
-      assert.equal(second.lastLedger, 106);
+      assert.equal(second.lastLedger, 105);
 
       const lines = readFileSync(outputPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
       assert.equal(lines.length, 3);

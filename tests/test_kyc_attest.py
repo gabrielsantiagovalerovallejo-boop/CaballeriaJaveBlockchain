@@ -158,7 +158,7 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
         self.assertEqual(calls[2][0][calls[2][0].index("--expires_at_ledger") + 1], "0")
         self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Unverified")
-        self.assertIn("SEP-12 donor status: UNKNOWN", output.getvalue())
+        self.assertIn("SEP-12 organization status: UNKNOWN", output.getvalue())
 
     def test_accepted_status_requires_an_expiry_ledger(self):
         self.args.expires_at_ledger = None

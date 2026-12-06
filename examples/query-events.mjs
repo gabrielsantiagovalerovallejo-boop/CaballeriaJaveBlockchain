@@ -35,7 +35,8 @@ const parseIntFlag = (raw, flag) => {
   return Number(raw);
 };
 
-for (let i = 0; i < args.length; i += 1) {
+let i = 0;
+for (i = 0; i < args.length; i += 1) {
   const arg = args[i];
   if (arg === '--type') {
     criteria.types = takeValue('--type').split(',').map((s) => s.trim()).filter(Boolean);

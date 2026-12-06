@@ -1,6 +1,8 @@
 #![no_std]
 
-use soroban_sdk::{contract, contracterror, contractimpl, contractmeta, contracttype, Address, Env};
+use soroban_sdk::{
+    contract, contracterror, contractimpl, contractmeta, contracttype, Address, Env,
+};
 
 contractmeta!(key = "event_schema", val = "kyc-registry/1");
 use truway_common::kyc::{KycRegistryInterface, SubjectKind};
@@ -93,7 +95,9 @@ impl KycRegistryContract {
             }
             .publish(&env);
         }
-        env.storage().instance().set(&DataKey::PendingVerifier, &proposed);
+        env.storage()
+            .instance()
+            .set(&DataKey::PendingVerifier, &proposed);
         ttl::extend_instance(&env);
         PrimaryVerifierTransferProposed {
             current_verifier: primary,
@@ -140,7 +144,10 @@ impl KycRegistryContract {
         env.storage().instance().set(&DataKey::Verifier, &proposed);
         env.storage().instance().remove(&DataKey::PendingVerifier);
         ttl::extend_instance(&env);
-        PrimaryVerifierTransferAccepted { new_verifier: proposed }.publish(&env);
+        PrimaryVerifierTransferAccepted {
+            new_verifier: proposed,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -314,8 +321,7 @@ impl KycRegistryInterface for KycRegistryContract {
         // Both records are read in one contract invocation, so the pair result
         // is evaluated against one ledger snapshot rather than two CLI calls.
         let donor_record = Self::get_verification(env.clone(), donor, SubjectKind::Kyc);
-        let foundation_record =
-            Self::get_verification(env.clone(), foundation, SubjectKind::Kyb);
+        let foundation_record = Self::get_verification(env.clone(), foundation, SubjectKind::Kyb);
         let current_ledger = env.ledger().sequence();
 
         donor_record.status == VerificationStatus::Approved

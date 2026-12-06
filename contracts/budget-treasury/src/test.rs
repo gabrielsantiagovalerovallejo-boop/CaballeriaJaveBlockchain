@@ -506,12 +506,8 @@ fn funding_rejects_a_donor_without_active_kyc() {
     let treasury_balance_before = c.token.balance(&c.client.address);
 
     assert_eq!(
-        c.client.try_fund(
-            &unverified_donor,
-            &project(&c.env),
-            &funder_a(&c.env),
-            &1,
-        ),
+        c.client
+            .try_fund(&unverified_donor, &project(&c.env), &funder_a(&c.env), &1,),
         Err(Ok(Error::CounterpartyNotVerified))
     );
     assert_eq!(c.token.balance(&c.client.address), treasury_balance_before);
@@ -529,12 +525,8 @@ fn funding_rejects_a_foundation_without_active_kyb() {
     );
 
     assert_eq!(
-        c.client.try_fund(
-            &c.funder,
-            &project(&c.env),
-            &funder_a(&c.env),
-            &1,
-        ),
+        c.client
+            .try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1,),
         Err(Ok(Error::CounterpartyNotVerified))
     );
     assert_eq!(c.token.balance(&c.client.address), 0);
@@ -564,12 +556,7 @@ fn funding_rejects_the_same_address_as_donor_and_foundation() {
     let same_party_treasury = BudgetTreasuryClient::new(&c.env, &same_party_treasury_id);
 
     assert_eq!(
-        same_party_treasury.try_fund(
-            &c.funder,
-            &project(&c.env),
-            &funder_a(&c.env),
-            &1,
-        ),
+        same_party_treasury.try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1,),
         Err(Ok(Error::CounterpartyNotVerified))
     );
     assert_eq!(c.token.balance(&same_party_treasury.address), 0);
@@ -588,12 +575,8 @@ fn funding_rejects_a_donor_at_the_kyc_expiry_ledger() {
     c.env.ledger().set_sequence_number(900);
 
     assert_eq!(
-        c.client.try_fund(
-            &c.funder,
-            &project(&c.env),
-            &funder_a(&c.env),
-            &1,
-        ),
+        c.client
+            .try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1,),
         Err(Ok(Error::CounterpartyNotVerified))
     );
     assert_eq!(c.token.balance(&c.client.address), 0);
@@ -612,12 +595,8 @@ fn funding_rejects_a_foundation_at_the_kyb_expiry_ledger() {
     c.env.ledger().set_sequence_number(900);
 
     assert_eq!(
-        c.client.try_fund(
-            &c.funder,
-            &project(&c.env),
-            &funder_a(&c.env),
-            &1,
-        ),
+        c.client
+            .try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1,),
         Err(Ok(Error::CounterpartyNotVerified))
     );
     assert_eq!(c.token.balance(&c.client.address), 0);
@@ -637,12 +616,16 @@ fn funding_overflow_is_rejected_before_tokens_are_transferred() {
     let funder_balance_before = c.token.balance(&c.funder);
     let treasury_balance_before = c.token.balance(&c.client.address);
     assert_eq!(
-        c.client.try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1),
+        c.client
+            .try_fund(&c.funder, &project(&c.env), &funder_a(&c.env), &1),
         Err(Ok(Error::InvalidAmount))
     );
     assert_eq!(c.token.balance(&c.funder), funder_balance_before);
     assert_eq!(c.token.balance(&c.client.address), treasury_balance_before);
-    assert_eq!(c.client.funds(&project(&c.env), &funder_a(&c.env)), i128::MAX);
+    assert_eq!(
+        c.client.funds(&project(&c.env), &funder_a(&c.env)),
+        i128::MAX
+    );
 }
 
 #[test]
@@ -674,7 +657,10 @@ fn payment_cannot_send_funds_back_to_the_treasury_itself() {
         Err(Ok(Error::InvalidRecipient))
     );
     assert_eq!(c.token.balance(&c.client.address), treasury_balance);
-    assert_eq!(c.client.funds(&project(&c.env), &funder_a(&c.env)), source_funds);
+    assert_eq!(
+        c.client.funds(&project(&c.env), &funder_a(&c.env)),
+        source_funds
+    );
 }
 
 #[test]
@@ -885,9 +871,10 @@ fn removed_member_can_withdraw_their_own_pending_proposal() {
     let operator = Address::generate(&c.env);
     add(&c, &operator, Role::Operator);
 
-    let pending = c
-        .client
-        .propose(&operator, &expense(&c, funder_a(&c.env), 10, id(&c.env, 144)));
+    let pending = c.client.propose(
+        &operator,
+        &expense(&c, funder_a(&c.env), 10, id(&c.env, 144)),
+    );
     pass(&c, &Action::RemoveMember(operator.clone()));
 
     c.client.reject(&operator, &pending);
@@ -942,9 +929,10 @@ fn pending_proposal_cannot_be_approved_after_proposer_is_removed() {
     let operator = Address::generate(&c.env);
     add(&c, &operator, Role::Operator);
 
-    let pending = c
-        .client
-        .propose(&operator, &expense(&c, funder_a(&c.env), 10, id(&c.env, 143)));
+    let pending = c.client.propose(
+        &operator,
+        &expense(&c, funder_a(&c.env), 10, id(&c.env, 143)),
+    );
 
     // Removing the operator does not automatically erase their pending
     // proposal, but it must revoke their authority to have it executed.
@@ -966,9 +954,10 @@ fn pending_expense_cannot_be_approved_after_proposer_is_demoted() {
     cop_lines(&c);
 
     // The coordinator creates a valid expense while still an admin.
-    let pending = c
-        .client
-        .propose(&c.coordinator, &expense(&c, funder_a(&c.env), 10, id(&c.env, 145)));
+    let pending = c.client.propose(
+        &c.coordinator,
+        &expense(&c, funder_a(&c.env), 10, id(&c.env, 145)),
+    );
 
     // A second admin demotes the proposer to Approver. Approvers cannot
     // originate expenses, so the pending proposal must lose its authority.

@@ -39,12 +39,12 @@ def is_safe_bearer_token(value):
 
 
 def is_safe_provider_identifier(value, *, max_length=1024):
-    """Bound opaque anchor IDs and reject whitespace padding/control characters."""
+    """Bound opaque anchor IDs and reject whitespace, controls, and escapes."""
     return (
         isinstance(value, str) and 0 < len(value) <= max_length
         and value == value.strip()
         and not any(
-            ord(char) < 32 or ord(char) == 127
+            char == "\\" or ord(char) < 32 or ord(char) == 127
             or 0xD800 <= ord(char) <= 0xDFFF
             for char in value
         )

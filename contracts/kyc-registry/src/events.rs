@@ -32,7 +32,6 @@ pub struct VerifierRevoked {
     pub delegate: Address,
 }
 
-
 /// Topics: `("primary_transfer_proposed", proposed_verifier)`.
 #[contractevent(topics = ["primary_transfer_proposed"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -49,7 +48,6 @@ pub struct PrimaryVerifierTransferAccepted {
     #[topic]
     pub new_verifier: Address,
 }
-
 
 /// Topics: `("primary_transfer_cancelled", cancelled_verifier)`.
 #[contractevent(topics = ["primary_transfer_cancelled"])]

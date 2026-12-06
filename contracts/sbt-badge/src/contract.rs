@@ -130,12 +130,7 @@ impl SbtBadge {
     /// Returns a bounded page of an organization's badge history.
     /// Use this for organizations with long histories instead of loading every
     /// badge in one call. The legacy get_badges method remains available.
-    pub fn get_badges_page(
-        env: Env,
-        organization: Address,
-        start: u32,
-        limit: u32,
-    ) -> Vec<Badge> {
+    pub fn get_badges_page(env: Env, organization: Address, start: u32, limit: u32) -> Vec<Badge> {
         const MAX_PAGE_SIZE: u32 = 100;
         if limit == 0 || limit > MAX_PAGE_SIZE {
             panic!("invalid_page_limit");
