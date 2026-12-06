@@ -27,6 +27,7 @@
       "wasm_hash": "183dd156444f4bd3a6073702e1eaf7df42ba4ec5720997429ab5cd793c6262ca",
       "source_commit": "6a5acb6",
       "version": "0.4.0",
+      "kyc_gate": "not_enforced_legacy_demo",
       "deployed_at": "2026-11-07",
       "deployed_by": "truway-backend TreasuryService.setup (single-use deployer account, not a member)",
       "admins": [
