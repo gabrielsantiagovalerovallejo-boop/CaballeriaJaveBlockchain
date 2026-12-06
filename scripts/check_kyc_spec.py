@@ -37,6 +37,12 @@ def check_kyc_parity(repo_root: Path = REPO_ROOT) -> list[str]:
     docs_events_path = repo_root / "docs" / "events.md"
 
     lib_text = lib_path.read_text(encoding="utf-8")
+    event_schemas = CONTRACT_META_RE.findall(lib_text)
+    if event_schemas != [EXPECTED_EVENT_SCHEMA]:
+        errors.append(
+            f"{lib_path}: expected exactly one event_schema metadata declaration "
+            f"with value {EXPECTED_EVENT_SCHEMA!r}; found {event_schemas!r}"
+        )
     rust_fns = parse_rust_kyc_functions(lib_text)
     readme_fns = parse_readme_kyc_functions(readme_path.read_text(encoding="utf-8"))
     interface_blocks = INTERFACE_RE.findall(
