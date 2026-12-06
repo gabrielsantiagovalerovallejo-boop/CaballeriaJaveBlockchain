@@ -56,6 +56,43 @@ class Sep12StatusTests(unittest.TestCase):
             with self.assertRaisesRegex(sep12_status.StatusCheckError, "unknown verification status"):
                 sep12_status.customer_status(self.server, "demo-id", "demo-donor", "demo-token")
 
+    def test_accepted_status_cannot_include_unmet_required_fields(self):
+        for fields in (
+            {"photo_id_front": {"type": "binary", "description": "ID image"}},
+            {"photo_id_front": {"type": "binary", "optional": "false"}},
+            ["not", "an", "object"],
+        ):
+            response = MagicMock()
+            response.__enter__.return_value.status = 200
+            response.__enter__.return_value.read.return_value = json.dumps({
+                "status": "ACCEPTED", "fields": fields,
+            }).encode()
+            with (
+                self.subTest(fields=fields),
+                patch.object(sep12_status.OPENER, "open", return_value=response),
+                self.assertRaises(sep12_status.StatusCheckError),
+            ):
+                sep12_status.customer_status(
+                    self.server, "demo-id", "demo-donor", "demo-token",
+                )
+
+    def test_accepted_status_allows_only_optional_unrequested_fields(self):
+        response = MagicMock()
+        response.__enter__.return_value.status = 200
+        response.__enter__.return_value.read.return_value = json.dumps({
+            "status": "ACCEPTED",
+            "fields": {"preferred_language": {
+                "type": "string", "description": "Language", "optional": True,
+            }},
+        }).encode()
+        with patch.object(sep12_status.OPENER, "open", return_value=response):
+            self.assertEqual(
+                sep12_status.customer_status(
+                    self.server, "demo-id", "demo-donor", "demo-token",
+                ),
+                "ACCEPTED",
+            )
+
     def test_http_error_is_reported_without_provider_details(self):
         response = HTTPError(self.server, 401, "private provider message", {}, None)
         output = io.StringIO()
