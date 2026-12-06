@@ -68,6 +68,12 @@ def validate_entry(label: str, entry: object, *, is_retired: bool = False) -> li
     if deployer is not None and not is_valid_strkey(deployer, (STRKEY_ACCOUNT,)):
         errors.append(f"{label}: invalid deployer account address {deployer!r}")
 
+    primary_verifier = entry.get("primary_verifier")
+    if primary_verifier is not None and not is_valid_strkey(primary_verifier, (STRKEY_ACCOUNT,)):
+        errors.append(f"{label}: invalid primary_verifier account address {primary_verifier!r}")
+    if label.endswith("contracts.kyc-registry") and contract_id is not None and primary_verifier is None:
+        errors.append(f"{label}: active KYC registry missing required field 'primary_verifier'")
+
     admins = entry.get("admins")
     if admins is not None:
         if not isinstance(admins, list) or len(admins) < 2:
