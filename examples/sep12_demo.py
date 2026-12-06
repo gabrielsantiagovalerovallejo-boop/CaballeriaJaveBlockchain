@@ -27,7 +27,8 @@ class DemoProvider:
         customer_type, = query["type"]
         customer_id, = query["id"]
         statuses = {
-            f"{customer_type}-{status.lower()}": status for status in CUSTOMER_STATUSES
+            f"{customer_type}-{status.lower()}": status
+            for status in (*CUSTOMER_STATUSES, "UNRECOGNIZED")
         }
         return DemoResponse(json.dumps({"status": statuses[customer_id]}).encode())
 
