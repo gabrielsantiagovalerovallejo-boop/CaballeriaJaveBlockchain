@@ -379,10 +379,11 @@ describe('report exporters', () => {
       sources: [],
       duplicateReceipts: [],
       discrepancies: [],
-      unknownCharts: ['CUSTOM|CHART\n- injected finding'],
+      unknownCharts: ['CUSTOM|CHART\n- injected finding <img src=x onerror=alert(1)>'],
     });
 
-    assert.ok(md.includes('CUSTOM\\|CHART<br>- injected finding'));
+    assert.ok(md.includes('CUSTOM\\|CHART<br>- injected finding &lt;img src=x onerror=alert(1)&gt;'));
+    assert.equal(md.includes('<img src=x onerror=alert(1)>'), false);
     assert.equal(md.includes('\n- injected finding'), false);
   });
 
