@@ -33,9 +33,12 @@ independent verification lifecycles and expiry times.
 4. **Shared client interface.** `packages/common/src/kyc.rs` exposes `KycRegistryInterface` and
    `SubjectKind` so other contracts can query verification status through a stable trait without
    coupling to `kyc-registry` internals.
-5. **Read-only off-chain helpers.** `examples/sep12_status.py` and `examples/registry_status.py`
-   provide read-only verification against SEP-12 anchors and the deployed registry without holding
-   signing keys.
+5. **Off-chain SEP-10/SEP-12 and registry clients.** `examples/sep10_auth.py` discovers the
+   anchor's SEP-10 endpoint and signing key, validates and signs its challenge for a controlled
+   local test account, and exchanges it for a short-lived JWT. `examples/sep12_status.py` uses
+   that Bearer token to read donor or organisation status. `examples/registry_status.py` queries
+   the deployed registry without signing. Production browser wallets must sign SEP-10 challenges
+   client-side; the CLI seed-based helper is for controlled testnet use only.
 
 ## Consequences
 
