@@ -25,7 +25,8 @@ documentation. This is relevant evidence of sustained joint development, not
 just a single isolated contribution.
 
 See the [complete GitHub commit history](https://github.com/santimaxx/CaballeriaJaveBlockchain/commits/main/)
-and filter by the contributor's GitHub account to inspect individual commits.
+and the [PilotK300 author-filtered history](https://github.com/santimaxx/CaballeriaJaveBlockchain/commits/main/?author=PilotK300)
+to inspect individual contributions.
 
 ## How to present this evidence
 
