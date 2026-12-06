@@ -78,6 +78,27 @@ class Sep12DeleteTests(unittest.TestCase):
                     )
                 self.assertEqual(opener.requests, [])
 
+    def test_validates_legacy_memo_encodings(self):
+        opener = RecordingOpener(FakeResponse())
+        self.assertTrue(sep12_delete.delete_customer(
+            self.server, self.account, "jwt", memo="18446744073709551615",
+            memo_type="id", opener=opener,
+        ))
+        self.assertTrue(sep12_delete.delete_customer(
+            self.server, self.account, "jwt", memo="eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=",
+            memo_type="hash", opener=opener,
+        ))
+        for memo, memo_type in (
+            ("-1", "id"), ("18446744073709551616", "id"),
+            ("not-base64", "hash"), ("eA==", "hash"), ("x" * 29, "text"),
+        ):
+            with self.subTest(memo_type=memo_type, memo=memo[:12]):
+                with self.assertRaises(sep12_delete.StatusCheckError):
+                    sep12_delete.delete_customer(
+                        self.server, self.account, "jwt", memo=memo,
+                        memo_type=memo_type, opener=RecordingOpener(FakeResponse()),
+                    )
+
     def test_provider_error_does_not_echo_response_body(self):
         error = HTTPError(self.server, 404, "private customer details", {}, None)
         with self.assertRaisesRegex(sep12_delete.StatusCheckError, "HTTP 404") as raised:
