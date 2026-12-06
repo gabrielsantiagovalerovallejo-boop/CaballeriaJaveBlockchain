@@ -79,11 +79,12 @@ transaction hashes for the approval and revocation.
     --customer-id "$DONOR_CUSTOMER_ID" --registry "$REGISTRY_ID" \
     --subject "$DONOR_ADDRESS" --verifier "$VERIFIER" \
     --source-account kyc-verifier --network testnet \
+    --expires-at-ledger "$EXPIRY_LEDGER" \
     --confirm-binding --confirm-review
   ```
-  If the real provider status is `ACCEPTED`, repeat with
-  `--expires-at-ledger "$EXPIRY_LEDGER" --submit`. For `REJECTED`,
-  `PROCESSING` or `NEEDS_INFO`, use `--submit` without an expiry; those
+  If the real provider status is `ACCEPTED`, choose an expiry within the registry's
+  TTL horizon and use the same expiry for preview and submission. For `REJECTED`,
+  `PROCESSING` or `NEEDS_INFO`, omit `--expires-at-ledger` and use `--submit`; those
   outcomes are stored with expiry `0`. The contract rejects approvals whose
   expiry is outside its persistent-storage TTL horizon.
 - Revoke the donor through the reviewed helper and confirm that KYB remains independent:
