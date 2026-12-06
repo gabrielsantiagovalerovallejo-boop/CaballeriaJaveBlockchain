@@ -90,7 +90,7 @@ class KycRevokeTests(unittest.TestCase):
                 runner=self.runner(calls, readback="true\n"),
             )
         self.assertEqual(result, 3)
-        self.assertIn("did not confirm", errors.getvalue())
+        self.assertIn("did not match", errors.getvalue())
 
     def test_cli_requires_both_confirmations(self):
         errors = io.StringIO()
