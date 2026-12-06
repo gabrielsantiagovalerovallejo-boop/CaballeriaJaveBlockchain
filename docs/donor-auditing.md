@@ -17,9 +17,9 @@ private key required).
 Before relying on a foundation's financial report, independently query its KYB record in the KYC registry. If the relationship requires bilateral verification, check the donor's KYC and the foundation's KYB together:
 
 ```bash
-python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \\
-  --donor "$DONOR_STELLAR_ADDRESS" \\
-  --foundation "$FOUNDATION_STELLAR_ADDRESS" \\
+python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \
+  --donor "$DONOR_STELLAR_ADDRESS" \
+  --foundation "$FOUNDATION_STELLAR_ADDRESS" \
   --network testnet
 ```
 
