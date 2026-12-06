@@ -9,6 +9,8 @@ use crate::{
 };
 use soroban_sdk::testutils::{Address as _, Events as _};
 use soroban_sdk::{symbol_short, token, vec, xdr, Address, BytesN, Env, Event, Symbol};
+use kyc_registry::{KycRegistryContract, KycRegistryContractClient, VerificationStatus};
+use truway_common::kyc::SubjectKind;
 
 struct Ctx {
     env: Env,
@@ -18,6 +20,9 @@ struct Ctx {
     approver: Address,
     funder: Address,
     supplier: Address,
+    foundation: Address,
+    registry_verifier: Address,
+    registry_client: KycRegistryContractClient<'static>,
 }
 
 fn id(env: &Env, n: u8) -> BytesN<32> {
@@ -42,12 +47,31 @@ fn funder_b(env: &Env) -> BytesN<32> {
 fn setup() -> Ctx {
     let env = Env::default();
     env.mock_all_auths();
+    env.ledger().set_sequence_number(100);
     let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
     let token_addr = sac.address();
     let coordinator = Address::generate(&env);
     let approver = Address::generate(&env);
     let funder = Address::generate(&env);
     let supplier = Address::generate(&env);
+    let foundation = Address::generate(&env);
+    let registry_verifier = Address::generate(&env);
+    let registry_id = env.register(KycRegistryContract, (registry_verifier.clone(),));
+    let registry_client = KycRegistryContractClient::new(&env, &registry_id);
+    registry_client.set_status(
+        &registry_verifier,
+        &funder,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &900,
+    );
+    registry_client.set_status(
+        &registry_verifier,
+        &foundation,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &900,
+    );
     token::StellarAssetClient::new(&env, &token_addr).mint(&funder, &10_000_0000000);
     let contract_id = env.register(
         BudgetTreasury,
@@ -55,6 +79,8 @@ fn setup() -> Ctx {
             vec![&env, coordinator.clone(), approver.clone()],
             token_addr.clone(),
             symbol_short!("USDC"),
+            registry_id,
+            foundation.clone(),
         ),
     );
     let client = BudgetTreasuryClient::new(&env, &contract_id);
@@ -67,6 +93,9 @@ fn setup() -> Ctx {
         approver,
         funder,
         supplier,
+        foundation,
+        registry_verifier,
+        registry_client,
     }
 }
 
@@ -463,6 +492,63 @@ fn fund_moves_tokens_into_the_treasury_by_source() {
 }
 
 #[test]
+fn funding_rejects_a_donor_without_active_kyc() {
+    let c = setup();
+    let unverified_donor = Address::generate(&c.env);
+    let treasury_balance_before = c.token.balance(&c.client.address);
+
+    assert_eq!(
+        c.client.try_fund(
+            &unverified_donor,
+            &project(&c.env),
+            &funder_a(&c.env),
+            &1,
+        ),
+        Err(Ok(Error::CounterpartyNotVerified))
+    );
+    assert_eq!(c.token.balance(&c.client.address), treasury_balance_before);
+}
+
+#[test]
+fn funding_rejects_a_foundation_without_active_kyb() {
+    let c = setup();
+    c.registry_client.set_status(
+        &c.registry_verifier,
+        &c.foundation,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Revoked,
+        &0,
+    );
+
+    assert_eq!(
+        c.client.try_fund(
+            &c.funder,
+            &project(&c.env),
+            &funder_a(&c.env),
+            &1,
+        ),
+        Err(Ok(Error::CounterpartyNotVerified))
+    );
+    assert_eq!(c.token.balance(&c.client.address), 0);
+}
+
+#[test]
+fn funding_rejects_a_donor_at_the_kyc_expiry_ledger() {
+    let c = setup();
+    c.env.ledger().set_sequence_number(900);
+
+    assert_eq!(
+        c.client.try_fund(
+            &c.funder,
+            &project(&c.env),
+            &funder_a(&c.env),
+            &1,
+        ),
+        Err(Ok(Error::CounterpartyNotVerified))
+    );
+    assert_eq!(c.token.balance(&c.client.address), 0);
+}
+
 fn funding_overflow_is_rejected_before_tokens_are_transferred() {
     let c = setup();
     let key = crate::types::FundKey {
