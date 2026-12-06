@@ -28,6 +28,18 @@ class CheckScriptsHygieneTests(unittest.TestCase):
             (root / "docs" / "cli-tools.md").write_text("# CLI Tools\n", encoding="utf-8")
             (root / "examples" / "package.json").write_text('{"scripts": {}}\n', encoding="utf-8")
             (root / "scripts" / "check_demo.py").write_text("print('ok')\n", encoding="utf-8")
+            broken_shell = root / "scripts" / "broken.sh"
+            broken_shell.write_text(
+                "#!/usr/bin/env bash\nset -euo pipefail\nif then\n",
+                encoding="utf-8",
+            )
+            broken_shell.chmod(0o755)
+            noexec_shell = root / "scripts" / "noexec.sh"
+            noexec_shell.write_text(
+                "#!/usr/bin/env bash\nset -euo pipefail\necho ok\n",
+                encoding="utf-8",
+            )
+            noexec_shell.chmod(0o644)
             (root / "examples" / "demo-cli.mjs").write_text("console.log('hi');\n", encoding="utf-8")
             (root / "examples" / "fixtures" / "broken.json").write_text("{bad json", encoding="utf-8")
 
@@ -40,6 +52,8 @@ class CheckScriptsHygieneTests(unittest.TestCase):
             self.assertIn("examples/demo-cli.mjs: missing script alias in examples/package.json", joined)
             self.assertIn("examples/demo-cli.mjs: not documented in docs/cli-tools.md", joined)
             self.assertIn("examples/fixtures/broken.json: invalid JSON", joined)
+            self.assertIn("scripts/broken.sh: Bash syntax check failed", joined)
+            self.assertIn("scripts/noexec.sh: missing executable owner bit", joined)
 
 
 if __name__ == "__main__":
