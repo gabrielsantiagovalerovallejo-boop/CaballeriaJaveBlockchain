@@ -32,6 +32,9 @@ class StripBindingDeployTests(unittest.TestCase):
             path = Path(tmp) / "index.ts"
             path.write_text(
                 "export class Client extends ContractClient {\n"
+                "  static async deploy<T = Client>(args: {kyc_registry: string; foundation_subject: string}, options: Options) {\n"
+                "    return ContractClient.deploy(args, options)\n"
+                "  }\n"
                 "  constructor(public readonly options: ContractClientOptions) {}\n"
                 "}\n",
                 encoding="utf-8",
@@ -40,7 +43,6 @@ class StripBindingDeployTests(unittest.TestCase):
             once = path.read_text(encoding="utf-8")
             strip_binding_deploy.strip_deploy_helper(path)
             self.assertEqual(path.read_text(encoding="utf-8"), once)
-
 
 if __name__ == "__main__":
     unittest.main()
