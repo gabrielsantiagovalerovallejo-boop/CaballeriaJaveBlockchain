@@ -16,8 +16,8 @@ REGISTRY_ID="$(python -c 'import json; print(json.load(open("deployments/testnet
 The deployment helper requires a clean working tree, confirms that the source
 identity resolves to the primary verifier address (the constructor requires
 that verifier's signature), builds the KYC registry, uploads/deploys the WASM,
-and records the contract ID, WASM hash, source commit and primary verifier in
-`deployments/testnet.json`. The build is explicitly recorded as local and
+and records the contract ID, WASM hash, event schema, source commit and primary
+verifier in `deployments/testnet.json`. The build is explicitly recorded as local and
 not SEP-55 attested (`build_verified: false`). Review and commit the updated
 manifest before proceeding.
 
