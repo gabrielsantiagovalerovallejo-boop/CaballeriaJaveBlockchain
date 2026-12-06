@@ -20,6 +20,8 @@ decision whose expiry ledger is strictly greater than the current ledger.
 
 Primary-verifier rotation is a two-step handshake: the current primary proposes a successor, and that exact address must sign the acceptance. Until acceptance, the current primary remains authoritative. Proposal, acceptance and cancellation emit `primary_verifier_transfer_proposed`, `primary_verifier_transfer_accepted` and `primary_verifier_transfer_cancelled` events. The current primary can cancel a pending handoff; cancelling when none exists is an idempotent no-op. Replacing a pending successor emits a cancellation event for the superseded address before the new proposal; repeating the same pending proposal is an idempotent no-op. Existing delegates remain active across rotation; the new primary can manage them after acceptance.
 
+Approved records must expire before the shared persistent-storage TTL horizon (`ttl::BUMP_TO`, currently 120 days in ledgers). This prevents a record from being archived by storage TTL before its advertised approval expiry when no consumer reads it. Choose a shorter risk-based review period when appropriate; renewals require a new reviewed attestation.
+
 Granting and revoking a delegate emits `verifier_granted` and `verifier_revoked`
 events, respectively. Repeating an existing grant or revocation is idempotent and emits no
 duplicate event. Removing a delegate keeps that delegate's previous decisions in effect until
