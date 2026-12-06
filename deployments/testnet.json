@@ -36,7 +36,7 @@
       "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
       "token_symbol": "USDC",
       "event_schema": "proof-of-spend/1",
-      "purpose": "Demo instance of a sample organisation (demo data). Members are demo signers held by the platform on testnet until per-person signing ships (ADR 0003, point 4).",
+      "purpose": "Legacy demo instance of a sample organisation (demo data), deployed before mandatory donor KYC and foundation KYB funding checks were added. It is not a KYC-gated treasury and must not be used as evidence of the integrated trust path. Members are demo signers held by the platform on testnet until per-person signing ships (ADR 0003, point 4).",
       "build_verified": false,
       "evidence": {
         "team_allocation_proposed": "https://stellar.expert/explorer/testnet/tx/bb2f9d77ea3fb4047d9f4218d3a2544a435941d9d65e12de8db225cb838b826d",
