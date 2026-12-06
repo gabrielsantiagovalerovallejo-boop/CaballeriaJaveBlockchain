@@ -58,7 +58,11 @@ transaction is considered. The anchor still validates the JWT signature when
 it receives the Bearer token through SEP-12; local claim parsing is not a
 replacement for signature verification. This closes the easy operator-error
 path where a valid SEP-12 session for one wallet could be attached to a
-different on-chain subject.
+different on-chain subject. This registry workflow currently binds one Stellar
+`G...` account per case; it does not model muxed-account `M...` subjects or
+`G...:memo` shared-account identities as distinct people. Do not onboard pooled
+or omnibus donors through this path unless the identity model is extended to
+preserve the SEP-10 subaccount/memo distinction end to end.
 
 The parties should also verify that the addresses supplied to the read-only
 pair checker are the same addresses bound to the reviewed donor and legal
