@@ -4,9 +4,10 @@ Reference implementation of [Proof of Spend](../../docs/proof-of-spend.md) (`pro
 declared in the contract meta as `event_schema`.
 
 Budget execution as a contract. Budget lines are set per project, line and funding source, each with
-an accounting code and a currency. Expenses paid outside the ledger are recorded against them, and
-money held on the ledger is paid against them, always with a supporting document and a second
-person's approval.
+an accounting code and a currency. Every incoming fund transfer is gated by the donor's active
+KYC and the configured foundation's active KYB in the same Soroban registry snapshot. Expenses
+paid outside the ledger are recorded against budget lines, and money held on the ledger is paid
+against them, always with a supporting document and a second person's approval.
 
 ## Roles
 
@@ -24,8 +25,8 @@ proposed and again when approved.
 
 | Function | What it does |
 |---|---|
-| `__constructor(admins, token, token_symbol)` | Creates the treasury with at least two distinct admins of the organisation and its asset |
-| `fund(from, project, source, amount)` | Moves funds in, earmarked for a project by a funding source |
+| `__constructor(admins, token, token_symbol, kyc_registry, foundation_subject)` | Creates the treasury with at least two distinct admins, its asset, the KYC registry contract and the foundation's SEP-10 account |
+| `fund(from, project, source, amount)` | Moves funds in only when donor KYC and foundation KYB are both active in the configured registry |
 | `propose(proposer, action)` | `SetBudget`, `RecordExpense`, `Pay`, `AddMember`, `RemoveMember`, `Upgrade` |
 | `approve(approver, id)` | Approves and executes a proposal |
 | `reject(member, id)` | Rejects a pending proposal or withdraws one's own, even after removal or demotion |
@@ -47,9 +48,12 @@ proposed and again when approved.
 | Every expense and payment has a supporting document | `ReceiptRequired` (14) |
 | Payments use lines in the treasury asset | `CurrencyMismatch` (15) |
 | Payments cannot target the treasury itself | `InvalidRecipient` (17) |
+| Funding requires both the donor's active KYC and the configured foundation's active KYB | `CounterpartyNotVerified` (18) |
 | At most 32 members (`MAX_MEMBERS`) | `TooManyMembers` (16) |
 
 Error codes are part of the interface and are never renumbered.
+
+The KYC registry address and foundation subject are fixed at treasury deployment. The constructor probes the registry's shared `is_pair_verified` interface so an incompatible or missing registry cannot be configured silently. A funding transaction calls that method with the authenticated donor address and the configured foundation address; the check is performed in one registry invocation and must be active at the current ledger. There is no permissionless bypass or post-deployment disable switch. To change the foundation or registry, deploy a new treasury and migrate funds under an approved process.
 
 ### Vetoes
 
