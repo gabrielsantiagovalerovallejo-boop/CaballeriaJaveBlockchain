@@ -9,7 +9,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
-from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, StatusCheckError, is_safe_provider_identifier
+from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, StatusCheckError, is_safe_bearer_token, is_safe_provider_identifier
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -30,7 +30,7 @@ def list_customer_files(server, token, *, file_id=None, customer_id=None, opener
         or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not isinstance(token, str) or not token.strip():
+    if not is_safe_bearer_token(token):
         raise StatusCheckError("SEP-10 token is required.")
     if (file_id is None) == (customer_id is None):
         raise StatusCheckError("Provide exactly one of file_id or customer_id.")
