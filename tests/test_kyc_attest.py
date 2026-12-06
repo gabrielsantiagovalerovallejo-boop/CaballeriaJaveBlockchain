@@ -53,21 +53,44 @@ class KycAttestTests(unittest.TestCase):
         self.assertNotIn(self.args.customer_id, output.getvalue())
         self.assertNotIn("short-lived-secret-token", output.getvalue())
 
-    def test_donor_uses_kyc_and_non_accepted_status_never_submits(self):
+    def test_donor_processing_status_clears_any_prior_approval(self):
         self.args.role = "donor"
-        errors = io.StringIO()
         calls = []
-        with redirect_stderr(errors):
+
+        def runner(command, *, check, env, capture_output=False, text=False):
+            calls.append(command)
+            if "--send=no" in command:
+                return SimpleNamespace(returncode=0, stdout="false\\n")
+            return SimpleNamespace(returncode=0, stdout="")
+
+        output = io.StringIO()
+        with redirect_stdout(output):
             result = kyc_attest.attest(
                 self.args, environ={
                     "SEP12_TOKEN": "token", "SEP12_DONOR_TYPE": "donor-kyc",
                 },
-                status_reader=lambda *args: "PROCESSING",
-                runner=lambda *args, **kwargs: calls.append(args),
+                status_reader=lambda *args: "PROCESSING", runner=runner,
             )
-        self.assertEqual(result, 2)
-        self.assertEqual(calls, [])
-        self.assertIn("no registry approval", errors.getvalue())
+        self.assertEqual(result, 0)
+        self.assertEqual(calls[0][calls[0].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[1][calls[1].index("--kind") + 1], "Kyc")
+        self.assertIn("is_verified returned false", output.getvalue())
+
+    def test_rejected_provider_status_is_written_as_rejected(self):
+        calls = []
+
+        def runner(command, *, check, env, capture_output=False, text=False):
+            calls.append(command)
+            if "--send=no" in command:
+                return SimpleNamespace(returncode=0, stdout="false\\n")
+            return SimpleNamespace(returncode=0, stdout="")
+
+        result = kyc_attest.attest(
+            self.args, environ=self.environment,
+            status_reader=lambda *args: "REJECTED", runner=runner,
+        )
+        self.assertEqual(result, 0)
+        self.assertEqual(calls[0][calls[0].index("--status") + 1], "Rejected")
 
     def test_preview_does_not_broadcast(self):
         self.args.submit = False
