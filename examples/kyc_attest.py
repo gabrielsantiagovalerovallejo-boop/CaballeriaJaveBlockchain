@@ -66,6 +66,47 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     child_env = dict(env)
     child_env.pop("SEP12_TOKEN", None)
     child_env.pop("SEP10_SECRET_KEY", None)
+
+    # The contract caller must be the key that authorizes the transaction.
+    # Resolve the CLI alias before broadcasting to prevent signer mismatches.
+    try:
+        identity = runner(
+            ["stellar", "keys", "address", args.source_account],
+            check=False, env=child_env, capture_output=True, text=True,
+        )
+    except FileNotFoundError:
+        print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
+        return 1
+    resolved_address = (identity.stdout or "").strip().splitlines()
+    if identity.returncode != 0 or not resolved_address or resolved_address[-1].strip() != args.verifier:
+        print("The --source-account key does not match the --verifier address; no transaction was submitted.", file=sys.stderr)
+        return 2
+
+    # Fail before broadcasting when the configured verifier has no active
+    # permission in this registry.
+    authorization_check = [
+        "stellar", "contract", "invoke",
+        "--id", args.registry,
+        "--network", args.network,
+        "--source-account", args.source_account,
+        "--send=no",
+        "--",
+        "is_verifier",
+        "--address", args.verifier,
+    ]
+    try:
+        authorized = runner(
+            authorization_check, check=False, env=child_env,
+            capture_output=True, text=True,
+        )
+    except FileNotFoundError:
+        print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
+        return 1
+    authorization_lines = (authorized.stdout or "").strip().lower().splitlines()
+    if authorized.returncode != 0 or not authorization_lines or authorization_lines[-1].strip() != "true":
+        print("The configured verifier is not authorized by this registry; no transaction was submitted.", file=sys.stderr)
+        return 2
+
     try:
         result = runner(command, check=False, env=child_env)
     except FileNotFoundError:
