@@ -3,9 +3,21 @@
 ## KYC / KYB verification (SEP-12 and `kyc-registry`)
 
 [`sep12_discovery.py`](sep12_discovery.py) discovers `KYC_SERVER` (or `TRANSFER_SERVER`) from SEP-1 `stellar.toml`, [`sep12_submit.py`](sep12_submit.py) submits anchor-required customer fields through SEP-12 `PUT /customer`, [`sep12_files.py`](sep12_files.py) uploads and links binary identity evidence through `POST /customer/files`, [`sep12_files_list.py`](sep12_files_list.py) reconciles uploaded evidence metadata through `GET /customer/files`, [`sep12_delete.py`](sep12_delete.py) requests authenticated customer-data deletion, [`sep12_status.py`](sep12_status.py) reads a donor or organisation's verification status from an
-anchor using SEP-12, [`sep12_requirements.py`](sep12_requirements.py) exposes the provider's missing-field schema for `NEEDS_INFO` without returning customer-provided values, [`sep10_auth.py`](sep10_auth.py) performs the SEP-10 challenge/signature/JWT flow for a controlled testnet signer, [`kyc_revoke.py`](kyc_revoke.py) revokes a reviewed KYC/KYB approval after signer and permission checks, [`kyc_attest.py`](kyc_attest.py) synchronizes reviewed `ACCEPTED`, `REJECTED`, `PROCESSING` and `NEEDS_INFO` outcomes and confirms the on-chain read-back, and [`registry_status.py`](registry_status.py) queries the deployed
-`kyc-registry` contract without a signer. See the [KYC/KYB guide](../docs/kyc-kyb.md) and
+anchor using SEP-12, [`sep12_requirements.py`](sep12_requirements.py) exposes the provider's missing-field schema for `NEEDS_INFO` without returning customer-provided values, [`sep10_auth.py`](sep10_auth.py) performs the SEP-10 challenge/signature/JWT flow for a controlled testnet signer, [`kyc_revoke.py`](kyc_revoke.py) revokes a reviewed KYC/KYB approval after signer and permission checks, [`kyc_attest.py`](kyc_attest.py) synchronizes reviewed `ACCEPTED`, `REJECTED`, `PROCESSING` and `NEEDS_INFO` outcomes and confirms the on-chain read-back, [`registry_status.py`](registry_status.py) queries one deployed registry record, and [`kyc_trust_check.py`](kyc_trust_check.py) independently checks that a donor's KYC and a foundation's KYB are both currently active without signing or exposing identity data. See the [KYC/KYB guide](../docs/kyc-kyb.md), [trust controls](../docs/kyc-kyb-trust-controls.md) and [donor audit playbook](../docs/donor-auditing.md) for the bilateral verification and financial transparency workflow. See the [KYC/KYB guide](../docs/kyc-kyb.md) and
 [testnet walkthrough](../docs/kyc-testnet.md) for a test with fictional data.
+
+### Check donor/foundation trust records independently
+
+The bilateral check is read-only. It returns success only when both the donor's `Kyc` and the foundation's `Kyb` record are active at the queried ledger state:
+
+```bash
+python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \\
+  --donor "$DONOR_STELLAR_ADDRESS" \\
+  --foundation "$FOUNDATION_STELLAR_ADDRESS" \\
+  --network testnet
+```
+
+An `INCOMPLETE` result means at least one record is not currently verified; it does not distinguish missing, expired, rejected, revoked or unverified records. For detailed status/expiry, query each address with `registry_status.py --details`. The command does not prove civil identity or the quality of off-chain review. After the identity check, use the donor statement and audit playbook below to verify how the funding source was budgeted and spent.
 
 ## Proof of Spend read-only verification (`budget-treasury`)
 
