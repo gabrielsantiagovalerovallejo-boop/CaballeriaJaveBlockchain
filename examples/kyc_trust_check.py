@@ -1,7 +1,7 @@
 """Read-only bilateral donor/foundation trust check against the Soroban KYC registry.
 
-This checks the registry's current is_verified result for donor KYC and foundation
-KYB. It does not identify a person, validate the off-chain review, or submit a
+This checks the registry's is_pair_verified result for donor KYC and foundation
+KYB in one ledger snapshot. It does not identify a person, validate the off-chain review, or submit a
 transaction. Run only against a trusted registry ID and network.
 """
 import argparse
@@ -112,7 +112,7 @@ def main(argv=None, *, runner=None):
     print(f"Donor KYC + foundation KYB: {'BOTH ACTIVE' if pair_active else 'INCOMPLETE'}")
     print(f"Pair result: {'BOTH ACTIVE' if pair_active else 'INCOMPLETE'}")
     print("Scope: active registry records only; not proof of civil identity or review quality.")
-    return 0 if donor_active and foundation_active else 1
+    return 0 if pair_active else 1
 
 
 if __name__ == "__main__":
