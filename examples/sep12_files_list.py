@@ -9,7 +9,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
-from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, StatusCheckError
+from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, StatusCheckError, is_safe_provider_identifier
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -35,7 +35,7 @@ def list_customer_files(server, token, *, file_id=None, customer_id=None, opener
     if (file_id is None) == (customer_id is None):
         raise StatusCheckError("Provide exactly one of file_id or customer_id.")
     identifier = file_id if file_id is not None else customer_id
-    if not isinstance(identifier, str) or not identifier.strip():
+    if not is_safe_provider_identifier(identifier):
         raise StatusCheckError("File or customer ID cannot be blank.")
 
     query = {"file_id" if file_id is not None else "customer_id": identifier.strip()}
@@ -77,8 +77,8 @@ def list_customer_files(server, token, *, file_id=None, customer_id=None, opener
         size = item.get("size")
         expires_at = item.get("expires_at")
         if (
-            not isinstance(returned_id, str) or not returned_id.strip()
-            or not isinstance(content_type, str) or not content_type.strip()
+            not is_safe_provider_identifier(returned_id)
+            or not is_safe_provider_identifier(content_type, max_length=128)
             or type(size) is not int or size < 0
             or (expires_at is not None and not isinstance(expires_at, str))
         ):
