@@ -75,6 +75,22 @@ impl KycRegistryContract {
         if proposed == primary {
             return Err(Error::InvalidPendingVerifier);
         }
+        if let Some(pending) = env
+            .storage()
+            .instance()
+            .get::<_, Address>(&DataKey::PendingVerifier)
+        {
+            // Repeating the same proposal is idempotent. Replacing it closes
+            // the previous handoff explicitly in the public event history.
+            if pending == proposed {
+                ttl::extend_instance(&env);
+                return Ok(());
+            }
+            PrimaryVerifierTransferCancelled {
+                cancelled_verifier: pending,
+            }
+            .publish(&env);
+        }
         env.storage().instance().set(&DataKey::PendingVerifier, &proposed);
         ttl::extend_instance(&env);
         PrimaryVerifierTransferProposed {
