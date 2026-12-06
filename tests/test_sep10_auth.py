@@ -107,6 +107,7 @@ class Sep10AuthTests(unittest.TestCase):
         self.assertTrue(all(timeout == sep10_auth.TIMEOUT_SECONDS for _, timeout in self.opener.requests))
 
     def test_rejects_wrong_client_account_before_posting(self):
+        original = FakeSDK.__dict__["read_challenge_transaction"]
         FakeSDK.read_challenge_transaction = lambda *args: SimpleNamespace(
             transaction=FakeTransaction(), client_account_id="GOTHER",
         )
@@ -117,7 +118,7 @@ class Sep10AuthTests(unittest.TestCase):
                 )
             self.assertEqual(len(self.opener.requests), 2)
         finally:
-            del FakeSDK.read_challenge_transaction
+            FakeSDK.read_challenge_transaction = original
 
     def test_rejects_http_auth_endpoint_without_sending_challenge(self):
         opener = RecordingOpener([

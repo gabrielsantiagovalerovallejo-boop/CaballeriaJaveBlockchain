@@ -69,8 +69,13 @@ def _https_url(value, label):
 def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, sdk=None):
     """Discover an anchor, validate and sign its SEP-10 challenge, and return its JWT."""
     domain = home_domain.strip().lower().rstrip(".")
-    if not domain or "://" in domain or "/" in domain or "@" in domain:
-        raise Sep10Error("Provide the anchor home domain, without a URL path.")
+    parsed_domain = urlsplit(f"https://{domain}") if domain else None
+    if (
+        not domain or "://" in domain or "/" in domain or "@" in domain
+        or parsed_domain is None or parsed_domain.hostname != domain
+        or parsed_domain.port is not None
+    ):
+        raise Sep10Error("Provide the anchor home domain, without a URL path or port.")
     if not secret_key.strip():
         raise Sep10Error("SEP10_SECRET_KEY is required.")
 
@@ -142,6 +147,8 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
         return token
     except Sep10Error:
         raise
+    except ImportError:
+        raise Sep10Error("Install the KYC dependencies with: pip install -r requirements-kyc.txt.") from None
     except HTTPError as error:
         error.close()
         raise Sep10Error(f"SEP-10 provider returned HTTP {error.code}.") from None
