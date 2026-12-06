@@ -92,6 +92,23 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(calls[0][calls[0].index("--status") + 1], "Rejected")
 
+
+    def test_needs_info_status_is_kept_unverified_on_chain(self):
+        calls = []
+
+        def runner(command, *, check, env, capture_output=False, text=False):
+            calls.append(command)
+            if "--send=no" in command:
+                return SimpleNamespace(returncode=0, stdout="false\\n")
+            return SimpleNamespace(returncode=0, stdout="")
+
+        result = kyc_attest.attest(
+            self.args, environ=self.environment,
+            status_reader=lambda *args: "NEEDS_INFO", runner=runner,
+        )
+        self.assertEqual(result, 0)
+        self.assertEqual(calls[0][calls[0].index("--status") + 1], "Unverified")
+
     def test_preview_does_not_broadcast(self):
         self.args.submit = False
         calls = []
