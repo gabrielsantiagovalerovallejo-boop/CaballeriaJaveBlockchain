@@ -51,6 +51,7 @@ JWT, upload a customer, or create an on-chain record.
 | Uploaded evidence metadata reconciliation | `examples/sep12_files_list.py` |
 | Authenticated customer-data deletion | `examples/sep12_delete.py` |
 | KYC/KYB status-to-registry mapping | `examples/kyc_attest.py` |
+| Reviewed KYC/KYB revocation | `examples/kyc_revoke.py` |
 
 Anchor-specific field names, accepted customer types, optional endpoints,
 document constraints and business rules must come from the chosen provider.
