@@ -59,10 +59,10 @@ def upload_file(server, token, file_path, *, opener=OPENER):
     filename = re.sub(r"[^A-Za-z0-9._-]", "_", path.name)[:120] or "identity-file"
     boundary = "sep12-" + secrets.token_hex(16)
     body = (
-        f"--{boundary}\\r\\n"
-        f'Content-Disposition: form-data; name="file"; filename="{filename}"\\r\\n'
-        f"Content-Type: {content_type}\\r\\n\\r\\n"
-    ).encode("ascii") + data + f"\\r\\n--{boundary}--\\r\\n".encode("ascii")
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+        f"Content-Type: {content_type}\r\n\r\n"
+    ).encode("ascii") + data + f"\r\n--{boundary}--\r\n".encode("ascii")
     request = Request(_endpoint(server), data=body, headers={
         "Accept": "application/json",
         "Authorization": f"Bearer {token.strip()}",
