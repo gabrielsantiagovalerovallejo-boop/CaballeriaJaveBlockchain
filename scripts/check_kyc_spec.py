@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_IMPL_RE = re.compile(r"#\[contractimpl\]\s*impl[^{]*\{([\s\S]*?)\n\}", re.MULTILINE)
 FN_NAME_RE = re.compile(r"^\s*(?:pub\s+)?fn\s+([a-z_][a-z0-9_]*)\s*\(", re.MULTILINE)
 README_FN_RE = re.compile(r"^\|\s*`([a-z_][a-z0-9_]*)\([^\`]*\)`\s*\|", re.MULTILINE)
+INTERFACE_RE = re.compile(r"pub\\s+trait\\s+KycRegistryInterface\\s*\\{([\\s\\S]*?)\\n\\}", re.MULTILINE)
 EVENT_NAME_RE = re.compile(r"^pub\s+struct\s+([A-Z][A-Za-z0-9_]*)\s*\{", re.MULTILINE)
 EVENT_DOC_RE = re.compile(r"^\|\s*`([A-Z][A-Za-z0-9_]*)`\s*\|", re.MULTILINE)
 EVENT_FIELD_RE = re.compile(r"^\s*pub\s+([a-z][a-z0-9_]*)\s*:", re.MULTILINE)
@@ -35,8 +36,21 @@ def check_kyc_parity(repo_root: Path = REPO_ROOT) -> list[str]:
     readme_path = repo_root / "contracts" / "kyc-registry" / "README.md"
     docs_events_path = repo_root / "docs" / "events.md"
 
-    rust_fns = parse_rust_kyc_functions(lib_path.read_text(encoding="utf-8"))
+    lib_text = lib_path.read_text(encoding="utf-8")
+    rust_fns = parse_rust_kyc_functions(lib_text)
     readme_fns = parse_readme_kyc_functions(readme_path.read_text(encoding="utf-8"))
+    interface_blocks = INTERFACE_RE.findall(
+        (repo_root / "packages" / "common" / "src" / "kyc.rs").read_text(encoding="utf-8")
+    )
+    if len(interface_blocks) != 1:
+        errors.append("packages/common/src/kyc.rs: expected exactly one KycRegistryInterface trait")
+    else:
+        interface_fns = set(FN_NAME_RE.findall(interface_blocks[0]))
+        missing_interface_fns = sorted(interface_fns - rust_fns)
+        if missing_interface_fns:
+            errors.append(
+                f"kyc-registry contract is missing shared interface function(s): {missing_interface_fns}"
+            )
 
     if not rust_fns:
         errors.append(f"{lib_path}: no #[contractimpl] functions found")
