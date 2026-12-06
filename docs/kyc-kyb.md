@@ -125,6 +125,8 @@ replace the reviewer's responsibility to confirm the identity-to-address binding
 case and select an appropriate future expiry ledger when the provider returns `ACCEPTED`. Non-approved states always write expiry `0` and do not require an expiry input. After submission, the helper performs a read-only `has_record` query for the same subject and kind and checks the exact status and expiry written to the registry. This distinguishes `Rejected`, `Revoked` and `Unverified`, which a boolean `is_verified` query cannot distinguish. For an `Approved` result, it also checks `is_verified` so an already-expired or archived record is never reported as an active approval. Retain the transaction hash and reconcile the transaction
 and `verification_updated` event before marking the case complete.
 
+Every Stellar CLI operation in the attestation and revocation helpers is bounded by a 30-second timeout. If the broadcast itself times out, its ledger outcome is unknown: do not repeat the command until you have checked the transaction history and performed the exact `has_record` read-back. A timeout after a possible broadcast is not evidence of failure and a blind retry can create confusing duplicate events.
+
 The shared [Soroban registry interface](../packages/common/src/kyc.rs) checks an on-chain
 approval for a Stellar address and subject kind. The SEP-12 example reads a provider's status
 by customer ID. Connecting the two requires an authorised verifier to link the customer to
