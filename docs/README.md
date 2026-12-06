@@ -11,6 +11,8 @@
 | [donor-auditing.md](donor-auditing.md) | Current | Step-by-step playbook for grant agencies and external auditors |
 | [kyc-kyb.md](kyc-kyb.md) | Example | How to check donor and organisation verification through SEP-12 |
 | [kyc-testnet.md](kyc-testnet.md) | Example | How to approve, query and revoke demo verification on testnet |
+| [kyc-kyb-operations.md](kyc-kyb-operations.md) | Current | Operational controls for donor KYC, organisation KYB, verifiers, privacy and reconciliation |
+| [kyc-kyb-threat-model.md](kyc-kyb-threat-model.md) | Current | Threats, trust boundaries, abuse cases and production deployment gates |
 | [schemas/](schemas/) | Draft | JSON Schemas for `proof-of-spend/1` event bundles and deployment manifests |
 | [adr/](adr/) | Living | Architecture Decision Records |
 
