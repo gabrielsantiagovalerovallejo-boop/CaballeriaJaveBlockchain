@@ -24,6 +24,9 @@ fn test_unregistered_subject_is_not_verified() {
     let rec = client.get_verification(&donor, &SubjectKind::Kyc);
     assert_eq!(rec.status, VerificationStatus::Unverified);
     assert!(!client.is_verified(&donor, &SubjectKind::Kyc));
+    assert!(!client.has_record(
+        &donor, &SubjectKind::Kyc, &VerificationStatus::Unverified, &0,
+    ));
 }
 
 #[test]
