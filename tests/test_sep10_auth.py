@@ -201,7 +201,7 @@ class Sep10AuthTests(unittest.TestCase):
             redirect_stdout(output), redirect_stderr(errors),
         ):
             self.assertEqual(sep10_auth.main(["anchor.test"]), 0)
-        self.assertEqual(output.getvalue(), "short-lived-jwt\n")
+        self.assertEqual(output.getvalue(), jwt_for("GCLIENT") + "\n")
         self.assertEqual(errors.getvalue(), "")
 
 
