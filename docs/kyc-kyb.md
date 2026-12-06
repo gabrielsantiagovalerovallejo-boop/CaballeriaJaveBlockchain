@@ -81,15 +81,13 @@ request, accepts the SEP-12 `200` or `202` response, and prints only the provide
 mkdir -p private-kyc
 # Create private-kyc/donor.json using the exact fields required by your anchor.
 CUSTOMER_ID="$(python -m examples.sep12_submit donor \
-  --server https://anchor.example.org/kyc --data-file private-kyc/donor.json)"
+  --home-domain anchor.example.org --data-file private-kyc/donor.json)"
 ```
 
 Use `organization` and the anchor's KYB field schema for a foundation. Set
 `SEP12_DONOR_TYPE` and `SEP12_ORGANIZATION_TYPE` to the provider's documented values.
 The customer ID stays off-chain and is passed to `sep12_status.py` for status polling.
-This JSON helper is for text fields; if the anchor requires binary identity files, use its
-approved hosted intake or a SEP-12 multipart/file client rather than embedding documents
-in JSON or logging them.
+The text-field helper sends JSON. For binary SEP-9 fields, the `sep12_files` helper validates the file signature, uploads it as multipart/form-data, then links the returned `file_id` in the customer record. Both flows use the same SEP-10 Bearer token and provider discovery rules.
 
 ## Attest a reviewed case to the registry
 
