@@ -17,7 +17,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError
-from .sep12_submit import MAX_RESPONSE_BYTES, submit_customer
+from .sep12_submit import MAX_RESPONSE_BYTES, RESERVED_FIELDS, submit_customer
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 FIELD_NAME = re.compile(r"^[a-z][a-z0-9_]{0,127}$")
@@ -105,6 +105,24 @@ def upload_and_submit(server, customer_type, token, file_path, field_name, field
         raise StatusCheckError("Provide a valid SEP-9 binary field name.")
     if not isinstance(fields, dict):
         raise StatusCheckError("Additional customer fields must be a JSON object.")
+    if not isinstance(customer_type, str) or not customer_type.strip():
+        raise StatusCheckError("Provider customer type is required.")
+    if not isinstance(token, str) or not token.strip():
+        raise StatusCheckError("SEP-10 token is required.")
+    if any(not isinstance(key, str) or not key.strip() for key in fields):
+        raise StatusCheckError("SEP-12 field names must be non-empty strings.")
+    if RESERVED_FIELDS.intersection(fields):
+        raise StatusCheckError("Customer fields must not override SEP-12 protocol fields.")
+    if f"{field_name}_file_id" in fields:
+        raise StatusCheckError("The binary file reference is supplied by the upload helper.")
+    try:
+        encoded_fields = json.dumps(fields, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError):
+        raise StatusCheckError("SEP-12 customer fields must be JSON-serializable.") from None
+    if len(encoded_fields) > MAX_RESPONSE_BYTES:
+        raise StatusCheckError("SEP-12 customer data exceeded the request size limit.")
+    if customer_id is not None and (not isinstance(customer_id, str) or not customer_id.strip()):
+        raise StatusCheckError("Customer ID cannot be blank.")
     file_id = upload_file(server, token, file_path, opener=opener)
     payload = dict(fields)
     payload[f"{field_name}_file_id"] = file_id
