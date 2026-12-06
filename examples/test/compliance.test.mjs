@@ -53,6 +53,20 @@ describe('buildComplianceAudit', () => {
     assert.match(md, /\| USDC \| 1 \| 200\.0000000 \| 50\.0000000 \| 150\.0000000 \| 25\.00% \|/);
   });
 
+  it('escapes untrusted currency labels in the execution summary table', () => {
+    const audit = buildComplianceAudit([
+      {
+        type: 'budget_set', project: 'p', line: 'l', source: 's',
+        chart: 'CO_PUC', account: '5135', currency: 'COP|USD',
+        budget: '100', proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    const md = formatComplianceMarkdown(audit);
+    assert.ok(md.includes('COP\\|USD'));
+    assert.equal(md.includes('| COP|USD |'), false);
+  });
+
   it('fails compliance when an event uses an unregistered chart of accounts', () => {
     const audit = buildComplianceAudit([
       {
