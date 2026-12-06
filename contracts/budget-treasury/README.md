@@ -4,8 +4,8 @@ Reference implementation of [Proof of Spend](../../docs/proof-of-spend.md) (`pro
 declared in the contract meta as `event_schema`.
 
 Budget execution as a contract. Budget lines are set per project, line and funding source, each with
-an accounting code and a currency. Every incoming fund transfer is gated by the donor's active
-KYC and the configured foundation's active KYB in the same Soroban registry snapshot. Expenses
+an accounting code and a currency. Every accounting `fund` call is gated by the donor's active KYC and the
+configured foundation's active KYB in the same Soroban registry snapshot. Expenses
 paid outside the ledger are recorded against budget lines, and money held on the ledger is paid
 against them, always with a supporting document and a second person's approval.
 
@@ -87,4 +87,4 @@ cargo test -p budget-treasury     # every rule above, and event conformance with
   --token <C...> --symbol USDC --foundation <G...>  # KYC registry ID comes from the network manifest
 ```
 
-Deployed instances are listed in [`deployments/`](../../deployments/).
+Deploy `kyc-registry` first and commit its updated network manifest before deploying the treasury. Mainnet requires both WASM artifacts to come from a provenance-verified version release. Deployed instances are listed in [`deployments/`](../../deployments/).
