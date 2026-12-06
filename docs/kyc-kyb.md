@@ -167,3 +167,22 @@ This helper deliberately does not claim to implement every provider's optional
 nested-file conventions, callback handling or customer deletion. Those
 capabilities must be added against the anchor's published schema and retention
 policy.
+
+## Discover provider-required fields and handle NEEDS_INFO
+
+Before collecting or updating customer data, query the anchor's current
+requirements. The helper exposes the status and missing-field schema
+(\`type\`, \`description\`, \`optional\`, and \`choices\`) while deliberately
+omitting customer-provided values and free-text case messages.
+
+\`\`\`bash
+python -m examples.sep12_requirements donor \\
+  --server https://anchor.example.org/kyc --customer-id "$DONOR_CUSTOMER_ID"
+\`\`\`
+
+Use \`--by-token\` when the provider identifies the customer from the SEP-10
+JWT. For \`NEEDS_INFO\`, collect only the fields returned by the anchor and
+submit them through \`sep12_submit.py\` or \`sep12_files.py\`; repeat the GET
+after each update until the anchor reports a terminal state. The schema is
+provider-defined and must not be guessed or hard-coded. Binary fields should
+use the file-upload helper above.
