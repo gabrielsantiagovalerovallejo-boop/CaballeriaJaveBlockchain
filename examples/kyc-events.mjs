@@ -15,9 +15,9 @@ export function loadKycDeployment(
   env = process.env,
 ) {
   if (network !== 'testnet' && network !== 'mainnet') {
-    throw new Error(\`Unsupported network "\${network}". Expected "testnet" or "mainnet".\`);
+    throw new Error(`Unsupported network "${network}". Expected "testnet" or "mainnet".`);
   }
-  const manifestPath = resolve(REPO_ROOT, 'deployments', \`\${network}.json\`);
+  const manifestPath = resolve(REPO_ROOT, 'deployments', `${network}.json`);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const registry = manifest.contracts?.['kyc-registry'] ?? {};
   return {
@@ -31,11 +31,11 @@ export function loadKycDeployment(
 
 function positiveInteger(value, option) {
   if (!/^[0-9]+$/.test(value)) {
-    throw new Error(\`\${option} must be a positive integer.\`);
+    throw new Error(`${option} must be a positive integer.`);
   }
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-    throw new Error(\`\${option} must be a positive safe integer.\`);
+    throw new Error(`${option} must be a positive safe integer.`);
   }
   return parsed;
 }
@@ -71,18 +71,18 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       } else if (arg === '--decode') {
         decode = true;
       } else {
-        throw new Error(\`Unknown argument: \${arg}\`);
+        throw new Error(`Unknown argument: ${arg}`);
       }
     }
 
     const deployment = loadKycDeployment(network, env);
     const selectedContract = contractId || deployment.contractId;
     if (!deployment.rpcUrl) {
-      throw new Error(\`No Soroban RPC URL configured for "\${network}". Set STELLAR_RPC_URL.\`);
+      throw new Error(`No Soroban RPC URL configured for "${network}". Set STELLAR_RPC_URL.`);
     }
     if (!selectedContract) {
       throw new Error(
-        \`No KYC registry deployed for "\${network}". Deploy it or pass --contract-id / KYC_REGISTRY_CONTRACT_ID.\`,
+        `No KYC registry deployed for "${network}". Deploy it or pass --contract-id / KYC_REGISTRY_CONTRACT_ID.`,
       );
     }
     const result = await fetchContractEvents({
@@ -94,7 +94,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       fetchImpl,
     });
     const events = decode ? result.events.map((event) => decodeSorobanEvent(event)) : result.events;
-    process.stdout.write(\`\${JSON.stringify({
+    process.stdout.write(`${JSON.stringify({
       network: deployment.network,
       contract_id: selectedContract,
       primary_verifier: deployment.primaryVerifier,
@@ -105,7 +105,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       latest_ledger: result.latestLedger,
       count: events.length,
       events,
-    }, null, 2)}\\n\`);
+    }, null, 2)}\n`);
     return 0;
   } catch (error) {
     console.error(error.message);
@@ -114,6 +114,6 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   }
 }
 
-if (import.meta.url === \`file://\${process.argv[1]}\`) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   process.exitCode = await main();
 }
