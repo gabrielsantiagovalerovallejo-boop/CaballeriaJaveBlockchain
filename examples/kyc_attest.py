@@ -39,7 +39,7 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     if status not in REGISTRY_STATUSES:
         raise StatusCheckError("SEP-12 status cannot be mapped to a registry decision.")
     registry_status = REGISTRY_STATUSES[status]
-    expected_verified = status == "ACCEPTED"
+    expected_expiry = args.expires_at_ledger if status == "ACCEPTED" else 0
 
     print(f"SEP-12 {args.role} status: {status}")
     print(f"Proposed on-chain status: {registry_status}")
@@ -116,8 +116,8 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         print("The KYC/KYB registry transaction failed; reconcile the case before retrying.", file=sys.stderr)
         return result.returncode
 
-    # Read the decision back from Soroban. A successful CLI submission alone is
-    # not enough evidence that the expected subject/kind is currently approved.
+    # Read the exact status and expiry back from Soroban. A boolean
+    # is_verified query cannot distinguish Rejected, Revoked and Unverified.
     readback = [
         "stellar", "contract", "invoke",
         "--id", args.registry,
@@ -125,9 +125,11 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         "--source-account", args.source_account,
         "--send=no",
         "--",
-        "is_verified",
+        "has_record",
         "--subject", args.subject,
         "--kind", kind,
+        "--status", registry_status,
+        "--expires_at_ledger", str(expected_expiry),
     ]
     try:
         checked = runner(readback, check=False, env=child_env, capture_output=True, text=True)
@@ -135,14 +137,10 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         print("Registry transaction was submitted, but read-back could not run; reconcile manually.", file=sys.stderr)
         return 3
     lines = (checked.stdout or "").strip().lower().splitlines()
-    expected_output = "true" if expected_verified else "false"
-    if checked.returncode != 0 or not lines or lines[-1].strip() != expected_output:
-        print("Registry transaction was submitted, but on-chain read-back did not confirm the expected verification state.", file=sys.stderr)
+    if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
+        print("Registry transaction was submitted, but exact status/expiry read-back did not match the reviewed decision.", file=sys.stderr)
         return 3
-    if expected_verified:
-        print("Registry approval confirmed by a read-only Soroban query.")
-    else:
-        print(f"Non-approved SEP-12 outcome ({status}) is reflected on-chain; is_verified returned false.")
+    print(f"Registry status {registry_status} with expiry ledger {expected_expiry} confirmed by a read-only Soroban query.")
     return 0
 
 
