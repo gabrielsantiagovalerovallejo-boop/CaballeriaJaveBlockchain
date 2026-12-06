@@ -1,6 +1,7 @@
 """Request deletion of a SEP-12 customer record for the authenticated Stellar account."""
 
 import argparse
+import base64
 import os
 import re
 import sys
@@ -42,6 +43,18 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
         raise StatusCheckError("Memo type must be text, id or hash.")
     if memo_type is not None and memo is None:
         raise StatusCheckError("Memo type requires a memo.")
+    if memo_type == "id":
+        if not memo.isdecimal() or int(memo) > (2**64 - 1):
+            raise StatusCheckError("ID memo must be an unsigned 64-bit integer.")
+    if memo_type == "hash":
+        try:
+            decoded_memo = base64.b64decode(memo, validate=True)
+        except (ValueError, base64.binascii.Error):
+            raise StatusCheckError("Hash memo must be valid base64.") from None
+        if len(decoded_memo) != 32:
+            raise StatusCheckError("Hash memo must decode to exactly 32 bytes.")
+    if memo_type == "text" and len(memo.encode("utf-8")) > 28:
+        raise StatusCheckError("Text memo cannot exceed 28 UTF-8 bytes.")
     if account.startswith("C") and memo is not None:
         raise StatusCheckError("Contract accounts cannot be deleted with a memo.")
 
