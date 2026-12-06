@@ -96,7 +96,7 @@ def revoke(args, *, environ=None, runner=subprocess.run):
                 "--status", "Revoked",
                 "--expires_at_ledger", "0",
             ],
-            check=False, env=child_env, capture_output=True, text=True,
+            check=False, env=child_env, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS,
         )
     except FileNotFoundError:
         print("Revocation was submitted, but read-back could not run; reconcile manually.", file=sys.stderr)
@@ -115,7 +115,7 @@ def revoke(args, *, environ=None, runner=subprocess.run):
                 "--subject", args.subject,
                 "--kind", TYPE_KINDS[args.role],
             ],
-            check=False, env=child_env, capture_output=True, text=True,
+            check=False, env=child_env, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS,
         )
     except FileNotFoundError:
         print("Revocation record matches, but active-state read-back could not run; reconcile manually.", file=sys.stderr)
