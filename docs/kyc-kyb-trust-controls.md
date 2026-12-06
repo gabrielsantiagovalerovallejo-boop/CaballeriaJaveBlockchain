@@ -50,10 +50,21 @@ which non-active state applies. A CLI error, timeout or unrecognised output
 fails closed and produces no trust result. It does not submit transactions,
 request SEP-10 credentials, or print personal data.
 
-The parties should verify that the addresses supplied to the command are the
-same addresses bound to the reviewed donor and legal foundation cases. That
-binding is an off-chain compliance control and must be confirmed before
-publishing the association. After checking identity status, the donor can
+Before an `Approved` decision is written, `examples/kyc_attest.py` now parses
+the SEP-10 compact JWT claims and requires its `sub` account to equal the exact
+`--subject` address. A missing, malformed, expired, unsigned (`alg=none`) or
+mismatched token is rejected before the provider is queried or a registry
+transaction is considered. The anchor still validates the JWT signature when
+it receives the Bearer token through SEP-12; local claim parsing is not a
+replacement for signature verification. This closes the easy operator-error
+path where a valid SEP-12 session for one wallet could be attached to a
+ different on-chain subject.
+
+The parties should also verify that the addresses supplied to the read-only
+pair checker are the same addresses bound to the reviewed donor and legal
+foundation cases. That binding remains an off-chain compliance control and
+must be confirmed before publishing the association. After checking identity
+status, the donor can
 independently audit the foundation's financial execution using the
 [Proof of Spend donor statement](donor-auditing.md): reconcile the funding
 source, budget, on-ledger balance, payments, distinct approvers and supporting
