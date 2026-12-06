@@ -43,7 +43,7 @@ custody design:
 ```bash
 read -rsp "Testnet Stellar secret: " SEP10_SECRET_KEY; echo
 export SEP10_SECRET_KEY
-export SEP12_TOKEN="$(python examples/sep10_auth.py anchor.example.org --network testnet)"
+export SEP12_TOKEN="$(python -m examples.sep10_auth anchor.example.org --network testnet)"
 unset SEP10_SECRET_KEY
 ```
 
