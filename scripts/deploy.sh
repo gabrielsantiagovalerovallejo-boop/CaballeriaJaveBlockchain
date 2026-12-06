@@ -108,10 +108,11 @@ contract_id = entry.get("contract_id")
 if not isinstance(contract_id, str) or not contract_id:
     raise SystemExit("Deploy kyc-registry first; no registry contract ID is recorded in the network manifest.")
 verified = entry.get("build_verified") is True
-print(f"{contract_id}\t{str(verified).lower()}\t{entry.get('event_schema', '')}")
+print(f"{contract_id}|{str(verified).lower()}|{entry.get('event_schema', '')}")
 PY
 )"
-IFS= != "kyc-registry/1" ]; then
+IFS='|' read -r kyc_registry kyc_registry_verified kyc_registry_schema <<< "$registry_info"
+if [ "$kyc_registry_schema" != "kyc-registry/1" ]; then
   echo "The network manifest does not identify a compatible kyc-registry/1 contract." >&2
   exit 1
 fi
