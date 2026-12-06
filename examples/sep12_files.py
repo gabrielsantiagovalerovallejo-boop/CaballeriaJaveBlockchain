@@ -94,6 +94,10 @@ def upload_file(server, token, file_path, *, opener=None):
     file_id = result.get("file_id") if isinstance(result, dict) else None
     if not isinstance(file_id, str) or not file_id.strip():
         raise StatusCheckError("SEP-12 file response did not contain a file_id.")
+    if result.get("content_type") != content_type:
+        raise StatusCheckError("SEP-12 file response content_type did not match the uploaded file.")
+    if type(result.get("size")) is not int or result["size"] != len(data):
+        raise StatusCheckError("SEP-12 file response size did not match the uploaded file.")
     return file_id
 
 
