@@ -574,7 +574,7 @@ fn delegate_management_requires_primary_authentication() {
 #[test]
 fn delegate_permission_changes_emit_events_only_when_state_changes() {
     use soroban_sdk::testutils::Events as _;
-    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val};
 
     let env = Env::default();
     let (primary, _, client) = setup(&env);
@@ -588,16 +588,18 @@ fn delegate_permission_changes_emit_events_only_when_state_changes() {
     let events = env.events().all().filter_by_contract(&client.address);
     assert_eq!(events.events().len(), 2);
 
+    let granted_event: Val = Symbol::new(&env, "verifier_granted").into_val(&env);
+    let revoked_event: Val = Symbol::new(&env, "verifier_revoked").into_val(&env);
     let expected_topics: [xdr::VecM<xdr::ScVal>; 2] = [
         vec![
             &env,
-            Symbol::new(&env, "verifier_granted").into_val(&env),
+            granted_event,
             delegate.clone().into_val(&env),
         ]
         .into(),
         vec![
             &env,
-            Symbol::new(&env, "verifier_revoked").into_val(&env),
+            revoked_event,
             delegate.into_val(&env),
         ]
         .into(),
@@ -927,7 +929,7 @@ fn proposing_primary_to_itself_is_rejected() {
 #[test]
 fn primary_verifier_transfer_emits_proposal_and_acceptance_events() {
     use soroban_sdk::testutils::Events as _;
-    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val};
 
     let env = Env::default();
     let (primary, _, client) = setup(&env);
@@ -939,16 +941,18 @@ fn primary_verifier_transfer_emits_proposal_and_acceptance_events() {
     let events = env.events().all().filter_by_contract(&client.address);
     assert_eq!(events.events().len(), 2);
 
+    let proposed_event: Val = Symbol::new(&env, "primary_transfer_proposed").into_val(&env);
+    let accepted_event: Val = Symbol::new(&env, "primary_transfer_accepted").into_val(&env);
     let expected_topics: [xdr::VecM<xdr::ScVal>; 2] = [
         vec![
             &env,
-            Symbol::new(&env, "primary_verifier_transfer_proposed").into_val(&env),
+            proposed_event,
             successor.clone().into_val(&env),
         ]
         .into(),
         vec![
             &env,
-            Symbol::new(&env, "primary_verifier_transfer_accepted").into_val(&env),
+            accepted_event,
             successor.into_val(&env),
         ]
         .into(),
@@ -1021,7 +1025,7 @@ fn cancelling_without_pending_transfer_is_idempotent() {
 #[test]
 fn cancelling_pending_transfer_emits_the_cancelled_successor() {
     use soroban_sdk::testutils::Events as _;
-    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val};
 
     let env = Env::default();
     let (primary, _, client) = setup(&env);
@@ -1032,9 +1036,10 @@ fn cancelling_pending_transfer_emits_the_cancelled_successor() {
     let events = env.events().all().filter_by_contract(&client.address);
     assert_eq!(events.events().len(), 2);
     let xdr::ContractEventBody::V0(body) = &events.events()[1].body;
+    let cancelled_event: Val = Symbol::new(&env, "primary_transfer_cancelled").into_val(&env);
     let expected: xdr::VecM<xdr::ScVal> = vec![
         &env,
-        Symbol::new(&env, "primary_verifier_transfer_cancelled").into_val(&env),
+        cancelled_event,
         successor.into_val(&env),
     ]
     .into();
@@ -1088,7 +1093,7 @@ fn previous_primary_loses_status_update_authority_after_rotation() {
 #[test]
 fn replacing_pending_successor_emits_cancellation_and_invalidates_old_candidate() {
     use soroban_sdk::testutils::Events as _;
-    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val};
 
     let env = Env::default();
     let (primary, _, client) = setup(&env);
@@ -1111,9 +1116,10 @@ fn replacing_pending_successor_emits_cancellation_and_invalidates_old_candidate(
     let events = env.events().all().filter_by_contract(&client.address);
     assert_eq!(events.events().len(), 3);
     let xdr::ContractEventBody::V0(cancelled) = &events.events()[1].body;
+    let cancelled_event: Val = Symbol::new(&env, "primary_transfer_cancelled").into_val(&env);
     let expected_cancelled: xdr::VecM<xdr::ScVal> = vec![
         &env,
-        Symbol::new(&env, "primary_verifier_transfer_cancelled").into_val(&env),
+        cancelled_event,
         first_successor.clone().into_val(&env),
     ]
     .into();
