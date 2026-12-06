@@ -59,7 +59,9 @@ must not be treated as interchangeable trust domains.
 - Revoke a delegate, then attempt a second update from that address.
 - Confirm that the old primary loses authority after an accepted rotation.
 - Confirm that a pending successor cannot act before acceptance and that a
-  cancelled successor cannot later accept.
+  cancelled or superseded successor cannot later accept.
+- Replace a pending successor and verify the cancellation event precedes the
+  replacement proposal; repeat the same proposal and verify no duplicate event.
 
 ### B. Decision integrity
 
