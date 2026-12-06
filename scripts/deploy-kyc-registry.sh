@@ -60,6 +60,11 @@ if [ ! -f "$wasm" ]; then
   echo "KYC registry WASM not found at $wasm." >&2
   exit 1
 fi
+schema="$(stellar contract info meta --wasm "$wasm" 2>/dev/null | sed -n 's/.*event_schema: //p' | tr -d '\r')"
+if [ -z "$schema" ]; then
+  echo "The KYC registry WASM does not declare event_schema in its contract metadata." >&2
+  exit 1
+fi
 
 wasm_hash="$(stellar contract upload --wasm "$wasm" \
   --source-account "$source_id" --network "$network" | tr -d '\r')"
@@ -73,6 +78,7 @@ DEPLOY_SOURCE_COMMIT="$(git rev-parse --short HEAD)" \
 DEPLOY_DATE="$(date -u +%F)" \
 DEPLOYER_ADDRESS="$source_address" \
 PRIMARY_VERIFIER="$verifier" \
+DEPLOY_SCHEMA="$schema" \
 python3 - "$network" <<'PY'
 import json
 import os
@@ -92,6 +98,7 @@ entry = {
     "deployed_at": os.environ["DEPLOY_DATE"],
     "deployer": os.environ["DEPLOYER_ADDRESS"],
     "primary_verifier": os.environ["PRIMARY_VERIFIER"],
+    "event_schema": os.environ["DEPLOY_SCHEMA"],
     "build_verified": False,
     "release": None,
     "purpose": "KYC/KYB registry; local build, not SEP-55 attested",
