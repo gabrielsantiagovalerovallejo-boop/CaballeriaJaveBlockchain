@@ -143,7 +143,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         return attest(args)
-    except (StatusCheckError, Sep12DiscoveryError) as error:
+    except (StatusCheckError, Sep12DiscoveryError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 1
 
