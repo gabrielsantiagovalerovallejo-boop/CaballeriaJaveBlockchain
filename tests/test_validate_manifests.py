@@ -55,6 +55,47 @@ class ValidateManifestsTests(unittest.TestCase):
         self.assertIn("invalid token contract address", joined)
         self.assertIn("release tag is missing", joined)
 
+    def test_kyc_registry_requires_a_valid_primary_verifier_when_deployed(self):
+        manifest = {
+            "network": "testnet",
+            "network_passphrase": "Test SDF Network ; September 2015",
+            "contracts": {
+                "kyc-registry": {
+                    "contract_id": VALID_CONTRACT,
+                    "wasm_hash": VALID_SHA256,
+                    "source_commit": "abc1234",
+                    "deployed_at": "2026-12-03",
+                    "deployer": VALID_ACCOUNT_1,
+                    "primary_verifier": "not-a-stellar-address",
+                    "build_verified": False,
+                    "release": None,
+                },
+            },
+        }
+        errors = validate_manifests.validate_manifest(manifest)
+        self.assertTrue(any("invalid primary_verifier" in error for error in errors))
+
+        manifest["contracts"]["kyc-registry"]["primary_verifier"] = VALID_ACCOUNT_1
+        self.assertEqual(validate_manifests.validate_manifest(manifest), [])
+
+    def test_deployed_kyc_registry_cannot_omit_primary_verifier(self):
+        manifest = {
+            "network": "testnet",
+            "network_passphrase": "Test SDF Network ; September 2015",
+            "contracts": {
+                "kyc-registry": {
+                    "contract_id": VALID_CONTRACT,
+                    "wasm_hash": VALID_SHA256,
+                    "source_commit": "abc1234",
+                    "deployed_at": "2026-12-03",
+                },
+            },
+        }
+        self.assertTrue(any(
+            "missing required field 'primary_verifier'" in error
+            for error in validate_manifests.validate_manifest(manifest)
+        ))
+
     def test_accepts_valid_verified_manifest_with_retired_entry(self):
         manifest = {
             "network": "mainnet",
