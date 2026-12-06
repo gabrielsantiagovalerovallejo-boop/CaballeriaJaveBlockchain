@@ -261,6 +261,11 @@ impl KycRegistryContract {
         status: VerificationStatus,
         expires_at_ledger: u32,
     ) -> bool {
+        let key = DataKey::Record(subject.clone(), kind);
+        if !env.storage().persistent().has(&key) {
+            ttl::extend_instance(&env);
+            return false;
+        }
         let record = Self::get_verification(env, subject, kind);
         record.status == status && record.expires_at_ledger == expires_at_ledger
     }
