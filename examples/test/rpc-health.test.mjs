@@ -45,6 +45,23 @@ describe('fetchNetworkHealth', () => {
     assert.equal(res.approxRetentionDays, 7);
   });
 
+  it('rejects mismatched JSON-RPC envelopes and ambiguous result/error payloads', async () => {
+    for (const payload of [
+      { jsonrpc: '1.0', id: 1, result: { status: 'healthy' } },
+      { jsonrpc: '2.0', id: 2, result: { status: 'healthy' } },
+      { jsonrpc: '2.0', id: 1, result: {}, error: { code: -1, message: 'ambiguous' } },
+      { jsonrpc: '2.0', id: 1, error: { code: 'bad', message: 'malformed' } },
+    ]) {
+      await assert.rejects(
+        () => fetchNetworkHealth({
+          rpcUrl: 'https://rpc.example.org',
+          fetchImpl: async () => ({ ok: true, json: async () => payload }),
+        }),
+        /JSON-RPC 2\.0|id does not match|exactly one|malformed error object/,
+      );
+    }
+  });
+
   it('ignores unsafe, non-positive and inconsistent ledger metadata', async () => {
     const mockFetch = async (_url, opts) => {
       const { method } = JSON.parse(opts.body);

@@ -13,14 +13,33 @@ async function rpcJson(rpcUrl, method, fetchImpl) {
     throw new Error(`Soroban RPC ${method} returned HTTP ${res.status}.`);
   }
   const body = await res.json();
-  if (!body || typeof body !== 'object') {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new Error(`Soroban RPC ${method} returned an invalid JSON payload.`);
   }
-  if (body.error) {
-    throw new Error(`Soroban RPC ${method} error (${body.error.code}): ${body.error.message}`);
+  if (body.jsonrpc !== '2.0') {
+    throw new Error(`Soroban RPC ${method} response must use JSON-RPC 2.0.`);
   }
-  if (!body.result || typeof body.result !== 'object') {
-    throw new Error(`Soroban RPC ${method} response is missing result.`);
+  if (body.id !== 1) {
+    throw new Error(`Soroban RPC ${method} response id does not match request.`);
+  }
+  const hasError = Object.hasOwn(body, 'error');
+  const hasResult = Object.hasOwn(body, 'result');
+  if (hasError === hasResult) {
+    throw new Error(`Soroban RPC ${method} response must contain exactly one of result or error.`);
+  }
+  if (hasError) {
+    const rpcError = body.error;
+    if (
+      !rpcError || typeof rpcError !== 'object' || Array.isArray(rpcError) ||
+      !Number.isInteger(rpcError.code) || typeof rpcError.message !== 'string' ||
+      rpcError.message.trim() === ''
+    ) {
+      throw new Error(`Soroban RPC ${method} returned a malformed error object.`);
+    }
+    throw new Error(`Soroban RPC ${method} error (${rpcError.code}): ${rpcError.message}`);
+  }
+  if (!body.result || typeof body.result !== 'object' || Array.isArray(body.result)) {
+    throw new Error(`Soroban RPC ${method} response is missing a valid result object.`);
   }
   return body.result;
 }
