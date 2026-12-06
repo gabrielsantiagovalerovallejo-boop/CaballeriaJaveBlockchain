@@ -167,11 +167,12 @@ use the file helper. It sends the file as a single `multipart/form-data`
 `POST /customer/files`, receives the provider's `file_id`, and then links
 that ID in the corresponding `PUT /customer` field
 (`photo_id_front_file_id`). The helper accepts JPEG, PNG and PDF files up
-to 10 MiB, requires HTTPS, disables redirects, and does not print file bytes
+to 10 MiB, checks the file signature and the provider-returned `content_type`
+and `size`, requires HTTPS, disables redirects, and does not print file bytes
 or provider response bodies.
 
 ```bash
-CUSTOMER_ID="$(python -m examples.sep12_files donor \
+DONOR_CUSTOMER_ID="$(python -m examples.sep12_files donor \
   --home-domain anchor.example.org \
   --file-field photo_id_front --file private-kyc/id-front.jpg \
   --data-file private-kyc/donor-fields.json)"
@@ -186,9 +187,8 @@ re-uploading. Never use real identity documents in repository fixtures or
 public demos.
 
 This helper deliberately does not claim to implement every provider's optional
-nested-file conventions, callback handling or customer deletion. Those
-capabilities must be added against the anchor's published schema and retention
-policy.
+nested-file conventions or callback handling. Those capabilities must be added
+against the anchor's published schema and retention policy.
 
 ## Discover provider-required fields and handle NEEDS_INFO
 
