@@ -50,7 +50,7 @@ or newline-delimited JSON (`.jsonl` written by `index-events.mjs`).
 
 ## 3. Repository CI & Spec Parity Verifiers (`scripts/`)
 
-Run all 12 verifiers together with `make check-all`, or individually via `Makefile`:
+Run all 13 verifiers together with `make check-all`, or individually via `Makefile`:
 
 | Make target | Script | What it enforces |
 |---|---|---|
@@ -65,6 +65,7 @@ Run all 12 verifiers together with `make check-all`, or individually via `Makefi
 | `make check-kyc` | `scripts/check_kyc_spec.py` | `kyc-registry` public interface and events match documentation |
 | `make check-ttl` | `scripts/check_ttl_spec.py` | Shared TTL constants match across `packages/common/src/ttl.rs`, docs, and JS |
 | `make check-workspace` | `scripts/check_cargo_workspace.py` | Cargo workspace safety profile, `soroban-sdk` inheritance, `cdylib` targets, and contract READMEs |
+| `make check-bindings` | `scripts/check_typescript_binding_api.py` | Generated WASM public method signatures and error codes match the committed TypeScript invocation client |
 | `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, shell scripts are executable and pass `bash -n`, and JSON/Makefile hygiene |
 
 The Markdown compliance report includes invariant, governance, and report-level findings in one
@@ -79,7 +80,7 @@ discrepancies and duplicate receipt records in `reportChecks`, alongside the agg
 | Make target | Script | Purpose and safeguards |
 |---|---|---|
 | `make deploy` | `scripts/deploy.sh` | Deploy a treasury bound to an already-deployed KYC registry and a foundation account; mainnet requires attested WASM and registry builds |
-| `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Deploy a KYC registry from a GitHub release asset after verifying its release and workflow provenance, or use an explicitly unverified local build; the CLI signer must match the primary verifier and mainnet requires explicit confirmation |
+| `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Deploy a KYC registry from a GitHub release asset after verifying its tag-bound GitHub Actions provenance, or use an explicitly unverified local build; the CLI signer must match the primary verifier and mainnet requires explicit confirmation |
 
 The CI workflow is available for manual execution as well as push and pull-request checks. If no run appears automatically, open the repository's **Actions → CI → Run workflow**, select `main`, and inspect the `Lint`, `Test` and `Python tests and manifest checks` jobs before deployment.
 
