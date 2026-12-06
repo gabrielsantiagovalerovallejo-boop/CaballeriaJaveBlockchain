@@ -17,14 +17,14 @@ class Sep10TokenTests(unittest.TestCase):
         self.subject = "G" + "A" * 55
         self.valid = token(
             {"alg": "RS256", "typ": "JWT"},
-            {"sub": self.subject, "exp": 2000},
+            {"sub": self.subject, "iss": "https://anchor.example.test", "iat": 900, "exp": 2000},
         )
 
     def test_extracts_subject_from_unexpired_signed_jwt(self):
         self.assertEqual(subject_from_sep10_token(self.valid, now=1000), self.subject)
 
     def test_rejects_expired_token(self):
-        expired = token({"alg": "RS256"}, {"sub": self.subject, "exp": 999})
+        expired = token({"alg": "RS256"}, {"sub": self.subject, "iss": "https://anchor.example.test", "iat": 900, "exp": 999})
         with self.assertRaisesRegex(Sep10TokenError, "expired"):
             subject_from_sep10_token(expired, now=1000)
 
@@ -32,16 +32,16 @@ class Sep10TokenTests(unittest.TestCase):
         for value in ("", "not-a-jwt", "a.b", "a.b.c.d"):
             with self.subTest(value=value), self.assertRaises(Sep10TokenError):
                 subject_from_sep10_token(value, now=1000)
-        unsigned = token({"alg": "none"}, {"sub": self.subject, "exp": 2000})
+        unsigned = token({"alg": "none"}, {"sub": self.subject, "iss": "https://anchor.example.test", "iat": 900, "exp": 2000})
         with self.assertRaisesRegex(Sep10TokenError, "signed JWT"):
             subject_from_sep10_token(unsigned, now=1000)
 
     def test_rejects_missing_or_invalid_subject_and_expiry(self):
         invalid_claims = (
             {"exp": 2000},
-            {"sub": "C" + "A" * 55, "exp": 2000},
-            {"sub": self.subject, "exp": "2000"},
-            {"sub": self.subject, "exp": True},
+            {"sub": "C" + "A" * 55, "iss": "https://anchor.example.test", "iat": 900, "exp": 2000},
+            {"sub": self.subject, "iss": "https://anchor.example.test", "iat": 900, "exp": "2000"},
+            {"sub": self.subject, "iss": "https://anchor.example.test", "iat": 900, "exp": True},
         )
         for claims in invalid_claims:
             with self.subTest(claims=claims), self.assertRaises(Sep10TokenError):
