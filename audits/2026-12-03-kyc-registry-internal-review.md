@@ -23,6 +23,7 @@ Five design findings are documented below; the resolved items reflect the curren
 | KR-03 | Low | Resolved in `main` | Delegated verifier grant/revoke actions emit no events |
 | KR-04 | Low | Documented | `get_verification` extends persistent TTL during reads |
 | KR-05 | Info | Accepted | Off-chain binding between SEP-12 customer ID and Stellar address |
+| KR-06 | Medium | Resolved in `main` | Revocation helper checked the inverse of the exact-record read-back result |
 
 ## Details
 
@@ -66,3 +67,10 @@ write transactions pay to extend the queried record's lifetime. Documented in
 while `kyc-registry` keys records by Stellar `Address`. Linking the two remains the verifier's
 off-chain responsibility, by design, to keep PII off the ledger (see
 [ADR 0004](../docs/adr/0004-kyc-kyb-verification-registry.md)).
+
+
+### KR-06: Revocation helper checked the inverse of the exact-record read-back result
+
+The revocation helper submitted `Revoked` with expiry `0`, then incorrectly expected `has_record` to return `false`. That query returns `true` when the exact stored status and expiry match; only `is_verified` should return `false` for a revoked record. This caused a successful revocation to be reported as unconfirmed.
+
+**Resolved.** `examples/kyc_revoke.py` now requires `has_record == true` for the exact `Revoked`/zero-expiry record. The regression test covers successful exact read-back and a mismatching response. This review note records the code-level correction; the Python test suite still needs to be executed in CI or a local environment.
