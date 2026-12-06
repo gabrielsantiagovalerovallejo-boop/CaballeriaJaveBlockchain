@@ -5,6 +5,7 @@ This module only checks the signed-token shape, expiry and subject claim before
 allowing a case to be synchronized to the on-chain subject address.
 """
 import base64
+import binascii
 import json
 import time
 
@@ -18,9 +19,9 @@ def _decode_segment(segment):
         raise Sep10TokenError("SEP-10 token is not a valid compact JWT.")
     try:
         padding = "=" * ((4 - len(segment) % 4) % 4)
-        raw = base64.urlsafe_b64decode(segment + padding)
+        raw = base64.b64decode(segment + padding, altchars=b"-_", validate=True)
         value = json.loads(raw.decode("utf-8"))
-    except (ValueError, UnicodeError, json.JSONDecodeError):
+    except (ValueError, UnicodeError, binascii.Error):
         raise Sep10TokenError("SEP-10 token is not a valid compact JWT.") from None
     if not isinstance(value, dict):
         raise Sep10TokenError("SEP-10 token is not a valid compact JWT.")
