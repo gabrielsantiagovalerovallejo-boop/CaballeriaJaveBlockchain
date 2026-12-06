@@ -1,12 +1,12 @@
 name: Release
 
 # Verified builds (SEP-55, Contract Build Verification). On a version tag, GitHub
-# builds budget-treasury, attests the WASM and publishes it as a release asset.
+# builds budget-treasury and kyc-registry, attests both WASM files and publishes them as release assets.
 # Explorers read `source_repo` from the contract meta, fetch the attestation for
 # the deployed WASM hash and show the commit it was built from.
 #
-# Deploy only the WASM attached to the release (scripts/deploy.sh --wasm), never a
-# local build: a local build has a different hash and will not verify.
+# Deploy only the matching WASM attached to the release and verify its provenance
+# with the deployment helper; a local build has a different hash and will not verify.
 
 on:
   push:
@@ -49,43 +49,57 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Test
         run: cargo test --workspace
-      - name: Build
+      - name: Build both deployable contracts
         run: |
           stellar contract build --package budget-treasury \
             --meta source_repo=github:${{ github.repository }}
-          stellar contract info meta --wasm target/wasm32v1-none/release/budget_treasury.wasm
+          stellar contract info meta --wasm target/wasm32v1-none/release/budget_treasury.wasm \
+            | tee budget-treasury-meta.txt
+          grep -F 'event_schema: proof-of-spend/1' budget-treasury-meta.txt
+          stellar contract build --package kyc-registry \
+            --meta source_repo=github:${{ github.repository }}
+          stellar contract info meta --wasm target/wasm32v1-none/release/kyc_registry.wasm \
+            | tee kyc-registry-meta.txt
+          grep -F 'event_schema: kyc-registry/1' kyc-registry-meta.txt
       - name: Name the release
         id: name
         run: echo "tag=${{ inputs.release_name || github.ref_name }}" >> "$GITHUB_OUTPUT"
-      - name: Prepare asset
+      - name: Prepare both contract assets
         run: |
           mkdir -p dist
           cp target/wasm32v1-none/release/budget_treasury.wasm \
             "dist/budget_treasury_${{ steps.name.outputs.tag }}.wasm"
+          cp target/wasm32v1-none/release/kyc_registry.wasm \
+            "dist/kyc_registry_${{ steps.name.outputs.tag }}.wasm"
           (cd dist && sha256sum ./*.wasm | tee SHA256SUMS)
-      - name: Ask explorers to verify the build
+      - name: Ask explorers to verify both builds
         # Same call as stellar-expert/soroban-build-workflow: Stellar Expert accepts it
-        # only from GitHub Actions runners, then matches the WASM hash with this run.
+        # only from GitHub Actions runners, then matches each WASM hash with this run.
         run: |
-          hash=$(sha256sum dist/*.wasm | cut -d' ' -f1)
-          for net in public testnet; do
-            curl -s --max-time 15 -X POST "https://api.stellar.expert/explorer/$net/contract-validation/match" \
-              -H 'Content-Type: application/json' \
-              -d "{\"repository\":\"${{ github.server_url }}/${{ github.repository }}\",\"commitHash\":\"${{ github.sha }}\",\"jobId\":\"${{ github.job }}\",\"runId\":\"${{ github.run_id }}\",\"contractHash\":\"$hash\",\"packageName\":\"budget-treasury\"}" || true
-            echo
+          for spec in "budget-treasury:budget_treasury" "kyc-registry:kyc_registry"; do
+            package_name="${spec%%:*}"
+            wasm_name="${spec##*:}"
+            asset="dist/${wasm_name}_${{ steps.name.outputs.tag }}.wasm"
+            hash=$(sha256sum "$asset" | cut -d' ' -f1)
+            for net in public testnet; do
+              curl -s --max-time 15 -X POST "https://api.stellar.expert/explorer/$net/contract-validation/match" \
+                -H 'Content-Type: application/json' \
+                -d "{\"repository\":\"${{ github.server_url }}/${{ github.repository }}\",\"commitHash\":\"${{ github.sha }}\",\"jobId\":\"${{ github.job }}\",\"runId\":\"${{ github.run_id }}\",\"contractHash\":\"$hash\",\"packageName\":\"$package_name\"}" || true
+              echo
+            done
           done
       - uses: actions/attest-build-provenance@v1
         with:
           subject-path: dist/*.wasm
       - uses: actions/upload-artifact@v4
         with:
-          name: budget-treasury-${{ steps.name.outputs.tag }}
+          name: soroban-contracts-${{ steps.name.outputs.tag }}
           path: dist/
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.name.outputs.tag }}" dist/* \
-            --title "budget-treasury ${{ steps.name.outputs.tag }}" \
-            --notes "Verified build (SEP-55) of budget-treasury, Proof of Spend reference implementation. Deploy this WASM with scripts/deploy.sh --wasm." \
+            --title "Truway Soroban contracts ${{ steps.name.outputs.tag }}" \
+            --notes "Verified SEP-55 builds of budget-treasury (Proof of Spend) and kyc-registry (KYC/KYB). Verify the selected asset with gh attestation verify and deploy using the matching deployment helper." \
             --target "${{ github.sha }}" --prerelease
