@@ -46,6 +46,7 @@
         "version": { "type": ["string", "null"] },
         "deployed_at": { "$ref": "#/$defs/isoDate" },
         "deployer": { "$ref": "#/$defs/stellarAccountId" },
+        "primary_verifier": { "$ref": "#/$defs/stellarAccountId" },
         "deployed_by": { "type": ["string", "null"] },
         "admins": {
           "type": "array",
@@ -71,6 +72,7 @@
         "source_commit": { "type": ["string", "null"] },
         "deployed_at": { "$ref": "#/$defs/isoDate" },
         "deployer": { "$ref": "#/$defs/stellarAccountId" },
+        "primary_verifier": { "$ref": "#/$defs/stellarAccountId" },
         "token": { "type": ["string", "null"] },
         "event_schema": { "type": ["string", "null"] },
         "purpose": { "type": "string" },
