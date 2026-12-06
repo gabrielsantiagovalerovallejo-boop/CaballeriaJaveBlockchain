@@ -7,10 +7,10 @@ import re
 import sys
 from pathlib import Path
 
-INTERFACE_RE = re.compile(r"export interface Client\\s*\\{([\\s\\S]*?)\\n\\}", re.MULTILINE)
-METHOD_RE = re.compile(r"^\\s{2}([a-z][a-z0-9_]*):\\s*(.+?)\\s*$", re.MULTILINE)
-ERRORS_RE = re.compile(r"export\\s+const\\s+Errors\\s*=\\s*\\{(.*?)\\n\\}", re.DOTALL)
-ERROR_ENTRY_RE = re.compile(r'^\\s*(\\d+)\\s*:\\s*\\{\\s*message\\s*:\\s*"([A-Z][A-Za-z0-9_]*)"\\s*\\}', re.MULTILINE)
+INTERFACE_RE = re.compile(r"export interface Client\s*\{([\s\S]*?)\n\}", re.MULTILINE)
+METHOD_RE = re.compile(r"^\s{2}([a-z][a-z0-9_]*):\s*(.+?)\s*$", re.MULTILINE)
+ERRORS_RE = re.compile(r"export\s+const\s+Errors\s*=\s*\{(.*?)\n\}", re.DOTALL)
+ERROR_ENTRY_RE = re.compile(r'^\s*(\d+)\s*:\s*\{\s*message\s*:\s*"([A-Z][A-Za-z0-9_]*)"\s*\}', re.MULTILINE)
 
 
 def parse_methods(source: str) -> dict[str, str]:
@@ -18,7 +18,7 @@ def parse_methods(source: str) -> dict[str, str]:
     if not match:
         return {}
     return {
-        name: re.sub(r"\\s+", " ", signature).strip()
+        name: re.sub(r"\s+", " ", signature).strip()
         for name, signature in METHOD_RE.findall(match.group(1))
     }
 
