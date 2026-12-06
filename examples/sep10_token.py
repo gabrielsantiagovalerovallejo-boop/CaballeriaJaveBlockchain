@@ -9,6 +9,7 @@ import binascii
 import json
 import math
 import time
+from urllib.parse import urlsplit
 
 
 class Sep10TokenError(ValueError):
@@ -42,12 +43,31 @@ def subject_from_sep10_token(token, *, now=None):
     if not isinstance(algorithm, str) or algorithm.lower() == "none":
         raise Sep10TokenError("SEP-10 token must use a signed JWT algorithm.")
     subject = claims.get("sub")
-    if not isinstance(subject, str) or not subject.startswith("G"):
-        raise Sep10TokenError("SEP-10 token does not identify a Stellar account subject.")
+    if not isinstance(subject, str) or not subject.startswith("G") or ":" in subject:
+        raise Sep10TokenError(
+            "SEP-10 token must identify one non-muxed Stellar G-account subject."
+        )
+    issuer = claims.get("iss")
+    if not isinstance(issuer, str) or not issuer:
+        raise Sep10TokenError("SEP-10 token must contain an issuer claim.")
+    try:
+        issuer_url = urlsplit(issuer)
+    except ValueError:
+        raise Sep10TokenError("SEP-10 token issuer must be a valid HTTPS URI.") from None
+    if issuer_url.scheme != "https" or not issuer_url.hostname:
+        raise Sep10TokenError("SEP-10 token issuer must be a valid HTTPS URI.")
+    issued_at = claims.get("iat")
     expiry = claims.get("exp")
-    if isinstance(expiry, bool) or not isinstance(expiry, (int, float)) or not math.isfinite(expiry):
-        raise Sep10TokenError("SEP-10 token must contain a numeric expiry claim.")
+    for claim_name, claim_value in (("issued-at", issued_at), ("expiry", expiry)):
+        if (
+            isinstance(claim_value, bool)
+            or not isinstance(claim_value, (int, float))
+            or not math.isfinite(claim_value)
+        ):
+            raise Sep10TokenError(f"SEP-10 token must contain a numeric {claim_name} claim.")
     current_time = time.time() if now is None else float(now)
-    if expiry <= current_time:
-        raise Sep10TokenError("SEP-10 token has expired; authenticate again.")
+    if issued_at > current_time + 60:
+        raise Sep10TokenError("SEP-10 token issued-at claim is in the future.")
+    if expiry <= issued_at or expiry <= current_time:
+        raise Sep10TokenError("SEP-10 token has expired or has an invalid lifetime; authenticate again.")
     return subject
