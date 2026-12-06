@@ -82,6 +82,10 @@ used as a substitute for changing the other.
 
 An approval is valid only while the current ledger sequence is strictly less
 than `expires_at_ledger`. It is invalid on the expiry ledger itself.
+The registry also rejects approval expiries at or beyond the shared persistent
+storage TTL horizon (currently `ttl::BUMP_TO`, 120 days in ledgers). Set a
+shorter risk-based review interval; do not advertise a longer validity period
+than the record's storage lifetime can guarantee without being read.
 Non-approved statuses store expiry `0`. A failed or ambiguous provider check
 must never be converted into an approval for availability or convenience.
 
