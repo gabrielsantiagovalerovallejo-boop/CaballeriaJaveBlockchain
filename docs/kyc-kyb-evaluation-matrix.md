@@ -63,7 +63,7 @@ SEP-12 does not standardize donor/foundation type names.
 Implemented controls include HTTPS-only provider URLs, disabled redirects,
 bounded request/response sizes, short network timeouts, strict JSON parsing,
 file-type signature and response-metadata checks, authenticated SEP-12 customer
-erasure requests, and generic provider errors that do not echo response bodies. The examples avoid printing customer fields, document bytes,
+erasure requests, and generic provider errors that do not echo response bodies. Registry attestation and revocation CLI calls are now bounded by explicit timeouts; if a broadcast times out, the helper reports an unknown ledger outcome and requires read-only reconciliation before retrying. The examples avoid printing customer fields, document bytes,
 JWTs or secret seeds. CI also runs Gitleaks against repository history to detect accidentally committed credentials; any discovered live credential must still be revoked or rotated. The registry stores only the Stellar subject address,
 KYC/KYB kind, status and expiry; provider IDs and identity evidence remain
 off-chain.
@@ -118,7 +118,9 @@ links the commit history and identifies concrete examples. During the
 presentation, explain the actual division of responsibilities and show the
 author-filtered history; do not imply all 130 commits were exclusively KYC/KYB.
 
-## External completion gates
+## Build and external completion gates
+
+The release workflow now builds and attests both deployable WASM artifacts, checks the KYC registry's `kyc-registry/1` event-schema metadata, and publishes a dedicated `kyc_registry_<tag>.wasm` release asset. The KYC deployment helper can verify the release-asset attestation and workflow provenance before uploading it. CI also checks the registry metadata in the WASM build.
 
 The repository cannot honestly claim a fully completed live challenge until
 all of the following are available:
@@ -127,8 +129,9 @@ all of the following are available:
   published donor and foundation customer types, and required field schema.
 - Two controlled test accounts and fictional donor/foundation data that satisfy
   that anchor's actual requirements.
-- A funded verifier account and a deployed KYC registry on testnet.
+- A funded verifier account and a KYC registry deployed on testnet from the reviewed, provenance-verified release asset; the resulting contract ID, WASM hash, release tag and source commit must be recorded in `deployments/testnet.json`.
 - Live provider responses and testnet transaction/event evidence.
+- A successful CI run for the exact source commit used to create the release.
 
 Do not commit provider credentials, seed phrases, JWTs, customer IDs, identity
 documents or real personal data to satisfy the demonstration checklist.
