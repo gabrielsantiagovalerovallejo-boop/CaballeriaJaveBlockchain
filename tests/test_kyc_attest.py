@@ -13,7 +13,7 @@ class KycAttestTests(unittest.TestCase):
             customer_id="private-customer-id", registry="C" + "R" * 55,
             subject="G" + "A" * 55, verifier="G" + "B" * 55,
             source_account="kyc-verifier", expires_at_ledger=900,
-            network="testnet", submit=True,
+            network="testnet", submit=True, confirm_binding=True, confirm_review=True,
         )
         self.environment = {
             "SEP12_TOKEN": "short-lived-secret-token",

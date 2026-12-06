@@ -19,6 +19,8 @@ TYPE_VARIABLES = {
 def attest(args, *, environ=None, status_reader=customer_status, runner=subprocess.run):
     """Check SEP-12 and optionally submit an explicitly confirmed registry decision."""
     env = os.environ if environ is None else environ
+    if not args.confirm_binding or not args.confirm_review:
+        raise StatusCheckError("Explicit binding and human-review confirmations are required.")
     type_variable, kind = TYPE_VARIABLES[args.role]
     customer_type = env.get(type_variable, "").strip()
     token = env.get("SEP12_TOKEN", "").strip()
