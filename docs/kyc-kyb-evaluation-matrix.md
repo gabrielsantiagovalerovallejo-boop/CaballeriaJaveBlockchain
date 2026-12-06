@@ -114,7 +114,6 @@ all of the following are available:
   that anchor's actual requirements.
 - A funded verifier account and a deployed KYC registry on testnet.
 - Live provider responses and testnet transaction/event evidence.
-- Provider and testnet transaction/event evidence; repository contribution history is already documented separately.
 
 Do not commit provider credentials, seed phrases, JWTs, customer IDs, identity
 documents or real personal data to satisfy the demonstration checklist.
