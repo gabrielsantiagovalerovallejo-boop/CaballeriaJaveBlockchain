@@ -1,9 +1,20 @@
+import base64
 import io
+import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from types import SimpleNamespace
 
 from examples import kyc_attest
+
+
+def make_sep10_token(subject):
+    def segment(value):
+        raw = json.dumps(value, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+    return segment({"alg": "RS256", "typ": "JWT"}) + "." + segment({
+        "sub": subject, "exp": 4102444800,
+    }) + ".signature-from-anchor"
 
 
 class KycAttestTests(unittest.TestCase):
@@ -16,7 +27,7 @@ class KycAttestTests(unittest.TestCase):
             network="testnet", submit=True, confirm_binding=True, confirm_review=True,
         )
         self.environment = {
-            "SEP12_TOKEN": "short-lived-secret-token",
+            "SEP12_TOKEN": make_sep10_token(self.args.subject),
             "SEP12_ORGANIZATION_TYPE": "business-kyb",
             "SEP10_SECRET_KEY": "local-secret-seed",
             "KEEP_ME": "safe",
@@ -43,6 +54,20 @@ class KycAttestTests(unittest.TestCase):
             raise AssertionError(f"Unexpected command: {command}")
 
         return run
+
+
+    def test_sep10_token_subject_must_match_the_on_chain_subject(self):
+        self.environment["SEP12_TOKEN"] = make_sep10_token("G" + "C" * 55)
+        calls = []
+        with self.assertRaisesRegex(
+            kyc_attest.StatusCheckError, "does not match the on-chain subject"
+        ):
+            kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: self.fail("provider must not be queried"),
+                runner=lambda *args, **kwargs: calls.append(args),
+            )
+        self.assertEqual(calls, [])
 
     def test_accepted_case_checks_signer_and_authorization_before_kyb_submission(self):
         calls = []
@@ -72,7 +97,7 @@ class KycAttestTests(unittest.TestCase):
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
         self.assertEqual(child_env["KEEP_ME"], "safe")
         self.assertNotIn(self.args.customer_id, output.getvalue())
-        self.assertNotIn("short-lived-secret-token", output.getvalue())
+        self.assertNotIn(self.environment["SEP12_TOKEN"], output.getvalue())
 
     def test_donor_processing_clears_any_prior_approval(self):
         self.args.role = "donor"
@@ -165,7 +190,7 @@ class KycAttestTests(unittest.TestCase):
             )
         self.assertEqual(result, 9)
         self.assertIn("transaction failed", errors.getvalue())
-        self.assertNotIn("short-lived-secret-token", errors.getvalue())
+        self.assertNotIn(self.environment["SEP12_TOKEN"], errors.getvalue())
 
     def test_submission_without_confirmed_readback_is_not_reported_as_complete(self):
         calls = []
