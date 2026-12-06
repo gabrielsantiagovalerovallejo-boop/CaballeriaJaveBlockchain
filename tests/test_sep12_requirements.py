@@ -64,6 +64,19 @@ class Sep12RequirementsTests(unittest.TestCase):
                     "https://anchor.example.test/kyc", "donor", "jwt",
                     opener=RecordingOpener(payload))
 
+    def test_accepted_response_must_not_list_unmet_required_fields(self):
+        for fields in (
+            {"photo_id_front": {"type": "binary", "description": "ID image"}},
+            {"photo_id_front": {"type": "binary", "optional": False}},
+        ):
+            with self.subTest(fields=fields), self.assertRaisesRegex(
+                sep12_requirements.StatusCheckError, "still lists a required field"
+            ):
+                sep12_requirements.customer_requirements(
+                    "https://anchor.example.test/kyc", "donor", "jwt",
+                    opener=RecordingOpener({"status": "ACCEPTED", "fields": fields}),
+                )
+
     def test_rejects_non_https_before_request(self):
         opener = RecordingOpener({"status": "ACCEPTED"})
         with self.assertRaises(sep12_requirements.StatusCheckError):
