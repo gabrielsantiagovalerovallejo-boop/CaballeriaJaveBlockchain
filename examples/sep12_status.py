@@ -29,6 +29,15 @@ TYPE_VARIABLES = {"donor": "SEP12_DONOR_TYPE", "organization": "SEP12_ORGANIZATI
 MAX_RESPONSE_BYTES = 1024 * 1024
 TIMEOUT_SECONDS = 10
 
+def is_safe_bearer_token(value):
+    """Accept a bounded, printable compact bearer token without header whitespace."""
+    return (
+        isinstance(value, str) and 0 < len(value) <= 8192
+        and value == value.strip()
+        and all(33 <= ord(char) <= 126 for char in value)
+    )
+
+
 def is_safe_provider_identifier(value, *, max_length=1024):
     """Bound opaque anchor IDs and reject whitespace padding/control characters."""
     return (
@@ -57,7 +66,7 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
         or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not is_safe_provider_identifier(customer_type, max_length=128) or not isinstance(token, str) or not token.strip():
+    if not is_safe_provider_identifier(customer_type, max_length=128) or not is_safe_bearer_token(token):
         raise StatusCheckError("Provider type and SEP-10 token are required.")
     if customer_id is not None and not is_safe_provider_identifier(customer_id):
         raise StatusCheckError("Customer ID cannot be blank. Use token lookup to omit it.")
