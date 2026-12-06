@@ -27,6 +27,18 @@ CUSTOMER_STATUSES = ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED")
 TYPE_VARIABLES = {"donor": "SEP12_DONOR_TYPE", "organization": "SEP12_ORGANIZATION_TYPE"}
 MAX_RESPONSE_BYTES = 1024 * 1024
 TIMEOUT_SECONDS = 10
+
+def is_safe_provider_identifier(value, *, max_length=1024):
+    """Bound opaque anchor IDs and reject whitespace padding/control characters."""
+    return (
+        isinstance(value, str) and 0 < len(value) <= max_length
+        and value == value.strip()
+        and not any(
+            ord(char) < 32 or ord(char) == 127
+            or 0xD800 <= ord(char) <= 0xDFFF
+            for char in value
+        )
+)
 PROVIDER_ERRORS = {
     HTTPStatus.UNAUTHORIZED: "Check that the token is valid for this provider.",
     HTTPStatus.FORBIDDEN: "The token does not grant access to this verification request.",
@@ -44,9 +56,9 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
         or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not isinstance(customer_type, str) or not customer_type.strip() or not isinstance(token, str) or not token.strip():
+    if not is_safe_provider_identifier(customer_type, max_length=128) or not isinstance(token, str) or not token.strip():
         raise StatusCheckError("Provider type and SEP-10 token are required.")
-    if customer_id is not None and (not isinstance(customer_id, str) or not customer_id.strip()):
+    if customer_id is not None and not is_safe_provider_identifier(customer_id):
         raise StatusCheckError("Customer ID cannot be blank. Use token lookup to omit it.")
 
     customer_type = customer_type.strip()
