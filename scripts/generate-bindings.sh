@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Generates the TypeScript client for budget-treasury from the release WASM
-# into bindings/typescript/budget-treasury.
+# Generates the TypeScript invocation client for budget-treasury from the release WASM.
+# The deploy helper is intentionally omitted: v0.5 treasury deployment must go
+# through scripts/deploy.sh so the KYC registry and foundation are bound.
 #
 # Usage: scripts/generate-bindings.sh
 #
@@ -27,10 +28,16 @@ if ! stellar contract info meta --wasm "$wasm" 2>/dev/null | grep -Fq "event_sch
   exit 1
 fi
 
-out=bindings/typescript/budget-treasury
+if [ "${BINDINGS_CHECK:-}" = 1 ]; then
+  out=target/bindings-check/budget-treasury
+  rm -rf "$out"
+else
+  out=bindings/typescript/budget-treasury
+fi
 stellar contract bindings typescript \
   --wasm "$wasm" \
   --output-dir "$out" \
   --overwrite
+python3 -B scripts/strip_binding_deploy.py "$out/src/index.ts"
 
 echo "Generated $out from commit $(git rev-parse --short HEAD)."
