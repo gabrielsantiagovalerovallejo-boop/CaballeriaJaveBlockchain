@@ -203,6 +203,8 @@ entry = {
     "source_commit": os.environ["DEPLOY_SOURCE_COMMIT"],
     "deployed_at": os.environ["DEPLOY_DATE"],
     "deployer": os.environ["DEPLOY_DEPLOYER"],
+    "version": "0.5.0",
+    "kyc_gate": "required",
     "admins": json.loads(os.environ["DEPLOY_ADMINS_JSON"]),
     "token": os.environ["DEPLOY_TOKEN"],
     "token_symbol": os.environ["DEPLOY_SYMBOL"],
