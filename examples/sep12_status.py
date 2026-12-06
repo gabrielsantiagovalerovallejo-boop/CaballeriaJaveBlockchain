@@ -39,7 +39,8 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
     provider = urlsplit(server)
     if (
         provider.scheme != "https" or not provider.hostname
-        or provider.username is not None or provider.query or provider.fragment
+        or provider.username is not None or provider.password is not None
+        or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
     if not customer_type.strip() or not token.strip():
@@ -47,6 +48,8 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
     if customer_id is not None and not customer_id.strip():
         raise StatusCheckError("Customer ID cannot be blank. Use token lookup to omit it.")
 
+    customer_type = customer_type.strip()
+    token = token.strip()
     query_fields = {"type": customer_type}
     if customer_id is not None:
         query_fields["id"] = customer_id
@@ -117,7 +120,7 @@ def main(argv=None):
         server = args.server or discover_sep12_server(args.home_domain)
         status = customer_status(server, args.customer_id, customer_type, token)
     except (StatusCheckError, Sep12DiscoveryError, ValueError) as error:
-        message = str(error) if isinstance(error, StatusCheckError) else "Invalid SEP-12 configuration."
+        message = str(error) if isinstance(error, (StatusCheckError, Sep12DiscoveryError)) else "Invalid SEP-12 configuration."
         print(message, file=sys.stderr)
         return 1
 
