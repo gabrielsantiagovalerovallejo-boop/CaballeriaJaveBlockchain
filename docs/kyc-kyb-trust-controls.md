@@ -1,0 +1,136 @@
+# KYC/KYB privacy and trust controls
+
+This control profile complements the [operations runbook](kyc-kyb-operations.md),
+[threat model](kyc-kyb-threat-model.md) and
+[case-to-ledger reconciliation checklist](kyc-kyb-reconciliation-checklist.md).
+It is an implementation and operating standard for this challenge, not a legal
+certification or independent security audit.
+
+## 1. What a donor or foundation can verify independently
+
+A public reviewer can use the Stellar ledger and read-only tools to verify:
+
+- the registry contract address and network being queried;
+- the subject Stellar address and whether the record is KYC (`Kyc`) or KYB
+  (`Kyb`);
+- the latest recorded status and expiry ledger;
+- whether an approval is currently active (`current_ledger < expires_at_ledger`);
+- which verifier address signed the status update;
+- whether the transaction and `verification_updated` event came from the
+  expected registry contract;
+- the verifier permission history (`verifier_granted`, `verifier_revoked`)
+  and primary-verifier handoff events.
+
+The registry deliberately does **not** prove a person's civil identity, the
+legal existence of a foundation, the correctness of an anchor's decision, or
+that the reviewer examined genuine documents. Those claims depend on the
+trusted anchor, the protected case system, the review process and the identity
+of the verifier organisation. Public ledger evidence must not be presented as
+proof of more than it establishes.
+
+## 2. Required separation of duties
+
+For each donor KYC or foundation KYB decision:
+
+1. An intake operator creates a case and records the provider customer ID in
+   the restricted case system.
+2. A reviewer independently checks the anchor result, required evidence,
+   address binding and the relevant donor/foundation legal identity.
+3. A different authorised verifier submits the on-chain decision whenever
+   staffing permits. The verifier records the reviewer's approval reference
+   and the policy version in the restricted case system.
+4. A second operator reconciles the transaction, event, subject, kind, status,
+   expiry and signer against the case before the decision is communicated.
+5. A compliance owner periodically reviews verifier permissions, upcoming
+   expiries, revocations and exceptions.
+
+A Stellar signature proves that the corresponding account authorised a
+transaction. It does not prove that two different humans participated. Do not
+claim enforced dual control unless the verifier account's actual signing
+threshold or smart-account policy requires it.
+
+### Stronger verifier custody
+
+For deployments that require enforced separation, use a verifier account with
+a documented multi-signature threshold or an audited Soroban smart account
+whose `__check_auth` policy requires independent approvals. Soroban
+`require_auth` supports account authorization; the contract does not implement
+a second-reviewer workflow itself. The current `kyc_attest.py` helper assumes
+one Stellar CLI source-account alias and does not collect multiple external
+signatures, so a threshold-controlled signer requires a compatible signing
+and submission workflow before it can be used operationally.
+
+Never share a verifier seed between reviewers. Keep primary and delegate keys
+under separate custody, grant delegates only the permissions they need, and
+reconcile every access change to its emitted event.
+
+## 3. Public verification receipt
+
+For each published decision, provide a privacy-reviewed receipt containing
+only:
+
+- network and registry contract ID;
+- subject Stellar address, if the subject has consented to public linkage;
+- subject kind (`Kyc` or `Kyb`);
+- status and expiry ledger;
+- verifier public address;
+- transaction hash, event ID and ledger sequence;
+- a public policy/version identifier that contains no case-specific details.
+
+The receipt must not contain names, emails, phone numbers, addresses, document
+numbers, dates of birth, provider customer IDs, file IDs, document hashes,
+reviewer notes, SEP-10 JWTs or secret seeds. Do not publish an unsalted hash of
+a low-entropy personal field as a substitute for removing it: such values can
+often be guessed.
+
+Keep the mapping from receipt to internal case reference in the restricted
+case system. A public receipt is an index to ledger evidence, not a substitute
+for the protected case file. A public subject address plus its KYC/KYB status
+may itself be personal data; publish it only after privacy and legal approval.
+
+## 4. Privacy lifecycle
+
+- Collect only fields required by the anchor and the organisation's policy.
+- Use short-lived SEP-10 bearer tokens; never place tokens or signing seeds in
+  command-line arguments, source code, repository files, screenshots or logs.
+- Keep identity files and customer-to-address bindings in an access-controlled
+  case system. The repository's `private-kyc/` ignore rule is a safeguard,
+  not a substitute for access control or review before commit.
+- Restrict file access by role, encrypt storage and backups, record access, and
+  set a retention schedule with legal-hold exceptions.
+- Use the SEP-12 deletion helper only after authorisation. A successful DELETE
+  response is evidence that the provider accepted the request; it does not
+  prove that backups, file objects or independently held case records were
+  erased.
+- Revoke an on-chain approval when policy requires it. Revocation prevents the
+  current approval from being treated as active, but cannot erase the public
+  address, previous events or transaction history.
+- Never use real donor or foundation identity evidence in repository fixtures
+  or public challenge demonstrations.
+
+## 5. Fail-closed decision rules
+
+| Input or condition | Required result |
+|---|---|
+| SEP-12 `ACCEPTED` plus reviewer approval and confirmed address binding | Eligible for an `Approved` record with a future expiry |
+| `PROCESSING`, `NEEDS_INFO`, unknown status or malformed response | Never approve; clear a stale approval to `Unverified` when synchronizing |
+| `REJECTED` | Record `Rejected` after reviewer confirmation |
+| Provider unavailable or timeout | Do not create a new approval; escalate and apply revocation policy |
+| Approval expired | Treat as not verified until a new review and attestation |
+| Customer-to-address binding uncertain | Stop; do not submit a registry transaction |
+| Verifier signer mismatch or inactive permission | Stop before broadcasting |
+| Exact status/expiry read-back fails | Treat the operation as unconfirmed and reconcile before retrying |
+
+The revocation helper verifies the exact `Revoked` status and zero expiry with
+`has_record` (expected `true`), not `is_verified` (expected `false`). The
+latter alone cannot distinguish a revoked record from rejected, unverified,
+missing or expired state.
+
+## 6. References
+
+- [Stellar Soroban authorization](https://developers.stellar.org/docs/learn/fundamentals/contract-development/authorization)
+- [Stellar signatures and multisig](https://developers.stellar.org/docs/learn/fundamentals/transactions/signatures-multisig)
+- [Stellar events](https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/events)
+- [SEP-10](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0010.md)
+- [SEP-12](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md)
+- [SEP-53: Sign and Verify Messages](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md)
