@@ -39,6 +39,15 @@ class Sep12StatusTests(unittest.TestCase):
         self.assertEqual(parse_qs(url.query), {"id": ["demo+id"], "type": [f"demo-{role}"]})
         return json.loads(output.getvalue())
 
+    def test_provider_identifiers_are_bounded_and_terminal_safe(self):
+        self.assertTrue(sep12_status.is_safe_provider_identifier("customer-123"))
+        self.assertTrue(sep12_status.is_safe_provider_identifier(
+            "foundation kyb", max_length=128,
+        ))
+        for value in ("", " padded ", "line\\nbreak", "x" * 1025, chr(0xD800)):
+            with self.subTest(value=repr(value)):
+                self.assertFalse(sep12_status.is_safe_provider_identifier(value))
+
     def test_only_accepted_is_verified_for_either_role(self):
         for role in ("donor", "organization"):
             for status in ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED", "UNRECOGNIZED"):
