@@ -6,24 +6,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-DEPLOY_STUB = '''  /** Deployment is intentionally routed through scripts/deploy.sh so the
-   * KYC registry and foundation account are validated and bound at creation.
+DEPLOY_STUB = '''  /** KYC registry and foundation_subject are mandatory deployment bindings.
    * @deprecated Use the repository deployment helper; this method always throws.
    */
   static async deploy<T = Client>(
-    _args: {
-      admins: Array<string>;
-      token: string;
-      token_symbol: string;
-      kyc_registry: string;
-      foundation_subject: string;
-    },
-    _options: MethodOptions &
-      Omit<ContractClientOptions, "contractId"> & {
-        wasmHash: Buffer | string;
-        salt?: Buffer | Uint8Array;
-        format?: "hex" | "base64";
-      }
+    _args: any,
+    _options: any
   ): Promise<AssembledTransaction<T>> {
     throw new Error("Deploy through scripts/deploy.sh with a verified KYC registry and foundation subject.");
   }
@@ -32,7 +20,7 @@ DEPLOY_STUB = '''  /** Deployment is intentionally routed through scripts/deploy
 
 def strip_deploy_helper(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    if "kyc_registry: string" in text and "Deploy through scripts/deploy.sh with a verified KYC registry and foundation subject." in text:
+    if "KYC registry and foundation_subject are mandatory deployment bindings." in text and "Deploy through scripts/deploy.sh with a verified KYC registry and foundation subject." in text:
         return
     start = text.find("  static async deploy<")
     if start != -1:
