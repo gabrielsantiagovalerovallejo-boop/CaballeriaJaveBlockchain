@@ -44,16 +44,16 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
         or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not customer_type.strip() or not token.strip():
+    if not isinstance(customer_type, str) or not customer_type.strip() or not isinstance(token, str) or not token.strip():
         raise StatusCheckError("Provider type and SEP-10 token are required.")
-    if customer_id is not None and not customer_id.strip():
+    if customer_id is not None and (not isinstance(customer_id, str) or not customer_id.strip()):
         raise StatusCheckError("Customer ID cannot be blank. Use token lookup to omit it.")
 
     customer_type = customer_type.strip()
     token = token.strip()
     query_fields = {"type": customer_type}
     if customer_id is not None:
-        query_fields["id"] = customer_id
+        query_fields["id"] = customer_id.strip()
     query = urlencode(query_fields)
     path = provider.path.rstrip("/") + "/customer"
     endpoint = urlunsplit(provider._replace(path=path, query=query))
