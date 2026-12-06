@@ -80,7 +80,7 @@ def list_customer_files(server, token, *, file_id=None, customer_id=None, opener
             not is_safe_provider_identifier(returned_id)
             or not is_safe_provider_identifier(content_type, max_length=128)
             or type(size) is not int or size < 0
-            or (expires_at is not None and not isinstance(expires_at, str))
+            or (expires_at is not None and not is_safe_provider_identifier(expires_at, max_length=64))
         ):
             raise StatusCheckError("SEP-12 file endpoint returned invalid file metadata.")
         safe_files.append({
