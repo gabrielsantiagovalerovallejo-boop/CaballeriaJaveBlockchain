@@ -105,6 +105,11 @@ this gate and is explicitly a demo instance. It must not be presented as a
 KYC-gated treasury. A new treasury deployment is required to exercise the
 integrated trust path.
 
+The gate covers the accounting `fund` entrypoint. Direct token transfers to
+the treasury address cannot be intercepted by Soroban and do not create a
+project/source allocation or `project_funded` event; they are unallocated
+surplus, not accepted project funding.
+
 For the demonstration, publish the provider home domain and documented types,
 identify the verifier organisation and public signer address, show who reviewed
 each fictional case, and retain the corresponding transaction/event references.
