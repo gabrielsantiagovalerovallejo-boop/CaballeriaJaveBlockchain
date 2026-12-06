@@ -21,7 +21,7 @@ class KycRevokeTests(unittest.TestCase):
         }
 
     def runner(self, calls, *, signer=None, authorized="true\n",
-               readback="true\n", tx_returncode=0):
+               readback="true\n", active="false\n", tx_returncode=0):
         signer = signer or self.args.verifier
         def run(command, *, check, env, capture_output=False, text=False):
             calls.append((command, check, env))
@@ -33,6 +33,8 @@ class KycRevokeTests(unittest.TestCase):
                 return SimpleNamespace(returncode=tx_returncode, stdout="submitted")
             if "has_record" in command:
                 return SimpleNamespace(returncode=0, stdout=readback)
+            if "is_verified" in command:
+                return SimpleNamespace(returncode=0, stdout=active)
             raise AssertionError(command)
         return run
 
