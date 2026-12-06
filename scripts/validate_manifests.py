@@ -74,6 +74,26 @@ def validate_entry(label: str, entry: object, *, is_retired: bool = False) -> li
     if label.endswith("contracts.kyc-registry") and contract_id is not None and primary_verifier is None:
         errors.append(f"{label}: active KYC registry missing required field 'primary_verifier'")
 
+    if label.endswith("contracts.budget-treasury"):
+        gate = entry.get("kyc_gate")
+        version = entry.get("version")
+        version_match = re.match(r"^(\\d+)\\.(\\d+)\\.(\\d+)", version) if isinstance(version, str) else None
+        version_tuple = tuple(int(part) for part in version_match.groups()) if version_match else None
+        requires_gate = gate == "required" or (version_tuple is not None and version_tuple >= (0, 5, 0))
+        if gate not in (None, "required", "not_enforced_legacy_demo"):
+            errors.append(f"{label}: kyc_gate must be 'required' or 'not_enforced_legacy_demo'")
+        if requires_gate:
+            if gate != "required":
+                errors.append(f"{label}: budget-treasury v0.5.0+ must declare kyc_gate='required'")
+            registry = entry.get("kyc_registry")
+            foundation = entry.get("foundation_subject")
+            if not is_valid_strkey(registry, (STRKEY_CONTRACT,)):
+                errors.append(f"{label}: KYC-gated treasury requires a valid kyc_registry contract address")
+            if not is_valid_strkey(foundation, (STRKEY_ACCOUNT,)):
+                errors.append(f"{label}: KYC-gated treasury requires a valid foundation_subject account address")
+        elif gate == "not_enforced_legacy_demo" and (entry.get("kyc_registry") or entry.get("foundation_subject")):
+            errors.append(f"{label}: legacy demo gate marker cannot include active KYC gate bindings")
+
     admins = entry.get("admins")
     if admins is not None:
         if not isinstance(admins, list) or len(admins) < 2:
