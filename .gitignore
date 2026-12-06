@@ -28,3 +28,7 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local identity evidence and SEP-12 payloads (never commit personal data)
+private-kyc/
+*.kyc-private.json
