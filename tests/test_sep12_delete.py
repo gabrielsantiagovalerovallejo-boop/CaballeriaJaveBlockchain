@@ -59,7 +59,7 @@ class Sep12DeleteTests(unittest.TestCase):
         self.assertEqual(request.get_header("Authorization"), "Bearer jwt")
         self.assertEqual(timeout, sep12_delete.TIMEOUT_SECONDS)
 
-    def test_accepts_muxed_and_contract_accounts_without_memo(self):
+    def test_accepts_standard_and_contract_accounts_without_memo(self):
         for account in (self.account, strkey("C", 2 << 3, b"\x03" * 32)):
             with self.subTest(account_prefix=account[0]):
                 opener = RecordingOpener(FakeResponse())
@@ -115,7 +115,7 @@ class Sep12DeleteTests(unittest.TestCase):
         ))
         for memo, memo_type in (
             ("-1", "id"), ("18446744073709551616", "id"),
-            ("not-base64", "hash"), ("eA==", "hash"), ("x" * 29, "text"),
+            ("not-base64", "hash"), ("eA==", "hash"), (" ", "text"),
         ):
             with self.subTest(memo_type=memo_type, memo=memo[:12]):
                 with self.assertRaises(sep12_delete.StatusCheckError):
