@@ -108,7 +108,7 @@ class Sep12FileTests(unittest.TestCase):
 
     def test_rejects_mismatched_file_metadata(self):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
-            source.write(b"\\xff\\xd8\\xffdemo")
+            source.write(b"\xff\xd8\xffdemo")
             source.flush()
             for payload in (
                 {"file_id": "file-1", "content_type": "image/png", "size": 7},
