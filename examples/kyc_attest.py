@@ -57,7 +57,7 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     child_env.pop("SEP12_TOKEN", None)
     child_env.pop("SEP10_SECRET_KEY", None)
     try:
-        result = runner(command, check=False, env=child_env, capture_output=True, text=True)
+        result = runner(command, check=False, env=child_env)
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
         return 1
