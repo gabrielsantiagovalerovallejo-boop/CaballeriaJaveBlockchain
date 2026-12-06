@@ -91,6 +91,13 @@ instance. It is not evidence of the integrated KYC-gated funding path. Do not
 reuse it as a trusted deployment; deploy a new treasury against the current
 KYC registry first.
 
+The gate applies to the accounting `fund` entrypoint. Soroban cannot intercept
+an external token contract's direct transfer to the treasury address; such a
+transfer does not create a project/source allocation or `project_funded`
+event. It must be treated as unallocated surplus, not as an accepted donation
+for a project. Reconcile the token balance against all `project_funded` events
+and source balances before reporting funded totals.
+
 ## 2. Required separation of duties
 
 For each donor KYC or foundation KYB decision:
