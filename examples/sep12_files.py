@@ -112,7 +112,7 @@ def upload_and_submit(server, customer_type, token, file_path, field_name, field
         raise StatusCheckError("Additional customer fields must be a JSON object.")
     if not is_safe_provider_identifier(customer_type, max_length=128):
         raise StatusCheckError("Provider customer type is required.")
-    if not isinstance(token, str) or not token.strip():
+    if not is_safe_bearer_token(token):
         raise StatusCheckError("SEP-10 token is required.")
     if any(not isinstance(key, str) or not key.strip() for key in fields):
         raise StatusCheckError("SEP-12 field names must be non-empty strings.")
