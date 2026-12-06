@@ -34,7 +34,9 @@ prove that the underlying identity review was correct.
    command-line arguments, source files, shell history, screenshots or logs.
 4. Retrieve the status for the intended customer and donor verification type.
    The supplied read-only helper treats only `ACCEPTED` as verified. A
-   `PROCESSING`, `NEEDS_INFO` or `REJECTED` result is not an approval.
+   `PROCESSING`, `NEEDS_INFO` or `REJECTED` result is not an approval. When synchronizing
+   the registry, the attestation helper writes `Unverified` for `PROCESSING`/`NEEDS_INFO` and
+   `Rejected` for `REJECTED`, clearing any previous approval.
 5. Independently confirm that the provider customer record is bound to the
    Stellar address in the case. This off-chain binding is a verifier
    responsibility; the registry deliberately does not store customer IDs or
