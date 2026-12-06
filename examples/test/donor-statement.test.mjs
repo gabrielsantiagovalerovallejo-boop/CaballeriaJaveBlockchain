@@ -65,6 +65,11 @@ test('Markdown and CSV exporters format donor statements and escape special char
   assert.match(md, /\| USDC \| 1 \| 1000\.0000000 \| 350\.0000000 \| 650\.0000000 \| 35\.00% \|/);
   assert.match(md, /## On-ledger funding custody/);
 
+  stmt.source = '<img src=x onerror=alert(1)>';
+  const escapedMd = formatDonorStatementMarkdown(stmt);
+  assert.ok(escapedMd.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.equal(escapedMd.includes('<img src=x onerror=alert(1)>'), false);
+
   const csv = formatDonorStatementCsv(stmt);
   const lines = csv.trim().split('\n');
   assert.equal(lines.length, 2);
