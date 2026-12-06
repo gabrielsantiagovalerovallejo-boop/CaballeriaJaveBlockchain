@@ -121,8 +121,8 @@ class Sep10AuthTests(unittest.TestCase):
     def test_rejects_stellar_toml_for_a_different_network(self):
         opener = RecordingOpener([
             response(
-                'NETWORK_PASSPHRASE = "Public Global Stellar Network ; September 2015"\\n'
-                'WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\\n'
+                'NETWORK_PASSPHRASE = "Public Global Stellar Network ; September 2015"\n'
+                'WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\n'
                 'SIGNING_KEY = "GSERVER"'
             ),
         ])
