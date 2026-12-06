@@ -556,6 +556,7 @@ fn funding_rejects_a_donor_at_the_kyc_expiry_ledger() {
     assert_eq!(c.token.balance(&c.client.address), 0);
 }
 
+#[test]
 fn funding_overflow_is_rejected_before_tokens_are_transferred() {
     let c = setup();
     let key = crate::types::FundKey {
