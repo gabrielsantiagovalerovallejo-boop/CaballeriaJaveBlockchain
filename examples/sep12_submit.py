@@ -41,7 +41,7 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
         or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not customer_type.strip() or not token.strip():
+    if not isinstance(customer_type, str) or not customer_type.strip() or not isinstance(token, str) or not token.strip():
         raise StatusCheckError("Provider type and SEP-10 token are required.")
     if not isinstance(fields, dict) or not fields:
         raise StatusCheckError("The SEP-12 data file must contain a non-empty JSON object.")
@@ -49,7 +49,7 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
         raise StatusCheckError("SEP-12 field names must be non-empty strings.")
     if RESERVED_FIELDS.intersection(fields):
         raise StatusCheckError("The data file must contain customer fields only; protocol fields are supplied separately.")
-    if customer_id is not None and not customer_id.strip():
+    if customer_id is not None and (not isinstance(customer_id, str) or not customer_id.strip()):
         raise StatusCheckError("Customer ID cannot be blank.")
 
     payload = dict(fields)
@@ -94,6 +94,9 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
     customer_id_result = result.get("id") if isinstance(result, dict) else None
     if not isinstance(customer_id_result, str) or not customer_id_result.strip():
         raise StatusCheckError("SEP-12 provider response did not contain a customer ID.")
+    customer_id_result = customer_id_result.strip()
+    if customer_id is not None and customer_id_result != customer_id.strip():
+        raise StatusCheckError("SEP-12 provider returned a different customer ID for an update.")
     return customer_id_result
 
 
