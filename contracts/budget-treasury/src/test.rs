@@ -318,7 +318,15 @@ fn a_spent_line_cannot_change_accounting_chart() {
     assert_eq!(
         c.client.try_propose(
             &c.coordinator,
-            &budget(&c, src.clone(), symbol_short!("IFRS"), 100_0000000),
+            &Action::SetBudget(BudgetChange {
+                project: project(&c.env),
+                line: food(&c.env),
+                source: src.clone(),
+                chart: symbol_short!("IFRS"),
+                account: Symbol::new(&c.env, "5135"),
+                currency: symbol_short!("COP"),
+                amount: 100_0000000,
+            }),
         ),
         Err(Ok(Error::ChartMismatch))
     );
@@ -1115,7 +1123,13 @@ fn deploy_with_admins(env: &Env, admins: soroban_sdk::Vec<Address>) {
     let token = env
         .register_stellar_asset_contract_v2(Address::generate(env))
         .address();
-    env.register(BudgetTreasury, (admins, token, symbol_short!("USDC")));
+    let verifier = Address::generate(env);
+    let registry = env.register(KycRegistryContract, (verifier,));
+    let foundation = Address::generate(env);
+    env.register(
+        BudgetTreasury,
+        (admins, token, symbol_short!("USDC"), registry, foundation),
+    );
 }
 
 #[test]
