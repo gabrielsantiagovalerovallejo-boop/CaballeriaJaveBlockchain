@@ -180,7 +180,7 @@ jobs:
           NODE_TYPESCRIPT: ${{ needs.examples.result }}
           WASM_BUILD: ${{ needs.build.result }}
         run: |
-          printf '%s\\n' "secret-scan=$SECRET_SCAN" "lint=$LINT" "rust-tests=$RUST_TESTS" "python=$PYTHON_CHECKS" "node-typescript=$NODE_TYPESCRIPT" "wasm=$WASM_BUILD"
+          printf '%s\n' "secret-scan=$SECRET_SCAN" "lint=$LINT" "rust-tests=$RUST_TESTS" "python=$PYTHON_CHECKS" "node-typescript=$NODE_TYPESCRIPT" "wasm=$WASM_BUILD"
           test "$SECRET_SCAN" = success
           test "$LINT" = success
           test "$RUST_TESTS" = success

@@ -4,7 +4,9 @@ PYTHON ?= python3
 
 all: fmt-check lint test build
 
-# Full local quality gate; install requirements-kyc.txt and Node dependencies first.\nci: fmt-check lint test check-all test-examples build\n
+# Full local quality gate; install requirements-kyc.txt and Node dependencies first.
+ci: fmt-check lint test check-all test-examples build
+
 fmt:
 	cargo fmt --all
 
