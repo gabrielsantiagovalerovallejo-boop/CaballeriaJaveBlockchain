@@ -37,13 +37,14 @@ def strip_deploy_helper(path: Path) -> None:
         end = text.find("  constructor(public readonly options", start)
         if end == -1:
             raise SystemExit(f"{path}: found Client.deploy but not the Client constructor")
+        generated_deploy = text[start:end]
+        if "kyc_registry" not in generated_deploy or "foundation_subject" not in generated_deploy:
+            raise SystemExit(f"{path}: generated constructor is missing mandatory KYC gate arguments")
         text = text[:start] + DEPLOY_STUB + text[end:]
+    elif "kyc_registry: string" in text and "Deploy through scripts/deploy.sh" in text:
+        return
     else:
-        marker = "  constructor(public readonly options"
-        index = text.find(marker)
-        if index == -1:
-            raise SystemExit(f"{path}: could not find generated Client constructor")
-        text = text[:index] + DEPLOY_STUB + text[index:]
+        raise SystemExit(f"{path}: generated Client.deploy helper is missing")
     path.write_text(text, encoding="utf-8")
 
 
