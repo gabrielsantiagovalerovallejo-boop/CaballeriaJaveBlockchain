@@ -12,6 +12,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import (
     MAX_RESPONSE_BYTES,
     TIMEOUT_SECONDS,
@@ -97,7 +98,9 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=TYPE_VARIABLES)
-    parser.add_argument("--server", required=True, help="Trusted SEP-12 HTTPS base URL")
+    endpoint = parser.add_mutually_exclusive_group(required=True)
+    endpoint.add_argument("--server", help="Trusted SEP-12 HTTPS base URL")
+    endpoint.add_argument("--home-domain", help="Discover KYC_SERVER from the anchor stellar.toml (SEP-1)")
     parser.add_argument("--data-file", required=True, help="Local JSON file containing anchor-required SEP-9 fields")
     parser.add_argument("--customer-id", help="Existing provider customer ID to update")
     args = parser.parse_args(argv)
@@ -111,8 +114,9 @@ def main(argv=None):
     try:
         with open(args.data_file, "r", encoding="utf-8") as source:
             fields = json.load(source)
+        server = args.server or discover_sep12_server(args.home_domain)
         customer_id = submit_customer(
-            args.server, customer_type, token, fields, customer_id=args.customer_id,
+            server, customer_type, token, fields, customer_id=args.customer_id,
         )
     except OSError:
         print("Could not read the SEP-12 data file.", file=sys.stderr)
@@ -120,7 +124,7 @@ def main(argv=None):
     except json.JSONDecodeError:
         print("SEP-12 data file must contain valid JSON.", file=sys.stderr)
         return 1
-    except StatusCheckError as error:
+    except (StatusCheckError, Sep12DiscoveryError) as error:
         print(str(error), file=sys.stderr)
         return 1
 
