@@ -23,7 +23,7 @@ class KycAttestTests(unittest.TestCase):
         }
 
     def runner(self, calls, *, signer=None, authorized="true\n",
-               readback="true\n", tx_returncode=0):
+               readback="true\n", active="true\n", tx_returncode=0):
         signer = signer or self.args.verifier
 
         def run(command, *, check, env, capture_output=False, text=False):
@@ -38,6 +38,8 @@ class KycAttestTests(unittest.TestCase):
                 )
             if "has_record" in command:
                 return SimpleNamespace(returncode=0, stdout=readback)
+            if "is_verified" in command:
+                return SimpleNamespace(returncode=0, stdout=active)
             raise AssertionError(f"Unexpected command: {command}")
 
         return run
@@ -52,7 +54,7 @@ class KycAttestTests(unittest.TestCase):
                 runner=self.runner(calls),
             )
         self.assertEqual(result, 0)
-        self.assertEqual(len(calls), 4)
+        self.assertEqual(len(calls), 5)
         self.assertEqual(calls[0][0][:3], ["stellar", "keys", "address"])
         self.assertIn("is_verifier", calls[1][0])
         command, check, child_env = calls[2]
@@ -65,6 +67,7 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(readback[readback.index("has_record") + 1], "--subject")
         self.assertEqual(readback[readback.index("--status") + 1], "Approved")
         self.assertEqual(readback[readback.index("--expires_at_ledger") + 1], "900")
+        self.assertIn("is_verified", calls[4][0])
         self.assertNotIn("SEP12_TOKEN", child_env)
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
         self.assertEqual(child_env["KEEP_ME"], "safe")
@@ -148,6 +151,18 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(result, 3)
         self.assertEqual(len(calls), 4)
         self.assertIn("read-back did not match", errors.getvalue())
+
+    def test_approved_record_that_is_not_currently_active_fails_closed(self):
+        calls = []
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=self.runner(calls, active="false\n"),
+            )
+        self.assertEqual(result, 3)
+        self.assertIn("not currently active", errors.getvalue())
 
     def test_signer_mismatch_stops_before_registry_transaction(self):
         calls = []
