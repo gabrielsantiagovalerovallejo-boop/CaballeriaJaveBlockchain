@@ -28,7 +28,15 @@ class KycAttestTests(unittest.TestCase):
 
         def runner(command, *, check, env, capture_output=False, text=False):
             calls.append((command, check, env))
-            return SimpleNamespace(returncode=0, stdout="true\n" if "--send=no" in command else "")
+            if command[:3] == ["stellar", "keys", "address"]:
+                output = self.args.verifier + "\\n"
+            elif "is_verifier" in command:
+                output = "true\\n"
+            elif "--send=no" in command:
+                output = "true\\n"
+            else:
+                output = ""
+            return SimpleNamespace(returncode=0, stdout=output)
 
         with redirect_stdout(output):
             result = kyc_attest.attest(
@@ -36,14 +44,16 @@ class KycAttestTests(unittest.TestCase):
                 status_reader=lambda *args: "ACCEPTED", runner=runner,
             )
         self.assertEqual(result, 0)
-        self.assertEqual(len(calls), 2)
-        command, check, child_env = calls[0]
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(calls[0][0][:3], ["stellar", "keys", "address"])
+        self.assertIn("is_verifier", calls[1][0])
+        command, check, child_env = calls[2]
         self.assertFalse(check)
         self.assertEqual(command[command.index("--kind") + 1], "Kyb")
         self.assertEqual(command[command.index("--status") + 1], "Approved")
         self.assertEqual(command[command.index("--subject") + 1], self.args.subject)
         self.assertEqual(command[command.index("--expires_at_ledger") + 1], "900")
-        readback, _, _ = calls[1]
+        readback, _, _ = calls[3]
         self.assertEqual(readback[readback.index("--send=no") + 1], "--")
         self.assertEqual(readback[readback.index("is_verified") + 1], "--subject")
         self.assertEqual(readback[readback.index("--kind") + 1], "Kyb")
@@ -59,8 +69,12 @@ class KycAttestTests(unittest.TestCase):
 
         def runner(command, *, check, env, capture_output=False, text=False):
             calls.append(command)
+            if command[:3] == ["stellar", "keys", "address"]:
+                return SimpleNamespace(returncode=0, stdout=self.args.verifier + "\\n")
+            if "is_verifier" in command:
+                return SimpleNamespace(returncode=0, stdout="true\\n")
             if "--send=no" in command:
-                return SimpleNamespace(returncode=0, stdout="false\n")
+                return SimpleNamespace(returncode=0, stdout="false\\n")
             return SimpleNamespace(returncode=0, stdout="")
 
         output = io.StringIO()
@@ -72,8 +86,8 @@ class KycAttestTests(unittest.TestCase):
                 status_reader=lambda *args: "PROCESSING", runner=runner,
             )
         self.assertEqual(result, 0)
-        self.assertEqual(calls[0][calls[0].index("--status") + 1], "Unverified")
-        self.assertEqual(calls[1][calls[1].index("--kind") + 1], "Kyc")
+        self.assertEqual(calls[2][calls[2].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[3][calls[3].index("--kind") + 1], "Kyc")
         self.assertIn("is_verified returned false", output.getvalue())
 
     def test_rejected_provider_status_is_written_as_rejected(self):
@@ -90,7 +104,7 @@ class KycAttestTests(unittest.TestCase):
             status_reader=lambda *args: "REJECTED", runner=runner,
         )
         self.assertEqual(result, 0)
-        self.assertEqual(calls[0][calls[0].index("--status") + 1], "Rejected")
+        self.assertEqual(calls[2][calls[2].index("--status") + 1], "Rejected")
 
 
     def test_needs_info_status_is_kept_unverified_on_chain(self):
@@ -107,7 +121,7 @@ class KycAttestTests(unittest.TestCase):
             status_reader=lambda *args: "NEEDS_INFO", runner=runner,
         )
         self.assertEqual(result, 0)
-        self.assertEqual(calls[0][calls[0].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[2][calls[2].index("--status") + 1], "Unverified")
 
     def test_preview_does_not_broadcast(self):
         self.args.submit = False
@@ -148,8 +162,40 @@ class KycAttestTests(unittest.TestCase):
                 status_reader=lambda *args: "ACCEPTED", runner=runner,
             )
         self.assertEqual(result, 3)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 4)
         self.assertIn("read-back did not confirm", errors.getvalue())
+
+    def test_signer_mismatch_stops_before_registry_transaction(self):
+        calls = []
+        def runner(command, *, check, env, capture_output=False, text=False):
+            calls.append(command)
+            return SimpleNamespace(returncode=0, stdout="G" + "C" * 55 + "\\n")
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED", runner=runner,
+            )
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("does not match", errors.getvalue())
+
+    def test_unauthorized_verifier_stops_before_broadcast(self):
+        calls = []
+        def runner(command, *, check, env, capture_output=False, text=False):
+            calls.append(command)
+            if command[:3] == ["stellar", "keys", "address"]:
+                return SimpleNamespace(returncode=0, stdout=self.args.verifier + "\\n")
+            return SimpleNamespace(returncode=0, stdout="false\\n")
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED", runner=runner,
+            )
+        self.assertEqual(result, 2)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("not authorized", errors.getvalue())
 
     def test_invalid_expiry_is_rejected(self):
         for value in ("0", "-1", "not-a-ledger"):
