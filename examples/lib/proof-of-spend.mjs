@@ -115,18 +115,21 @@ export function encodeScValSymbol(name) {
 /**
  * Builds a Soroban JSON-RPC 2.0 `getEvents` payload filtered by Proof of Spend event name.
  */
-export function buildGetEventsRequest({
+/**
+ * Builds a Soroban JSON-RPC getEvents request for any valid contract event symbol.
+ */
+export function buildGetContractEventsRequest({
   contractId,
   startLedger,
-  eventName = 'expense_recorded',
+  eventName,
   limit = 50,
   cursor,
 }) {
   if (typeof contractId !== 'string' || contractId.trim().length === 0) {
     throw new Error('Missing contractId for getEvents request.');
   }
-  if (!PROOF_OF_SPEND_EVENTS.includes(eventName)) {
-    throw new Error(`Unsupported Proof of Spend event "${eventName}".`);
+  if (typeof eventName !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(eventName)) {
+    throw new Error('eventName must be a valid Soroban symbol.');
   }
   if (cursor !== undefined && (typeof cursor !== 'string' || cursor.trim() === '')) {
     throw new Error('cursor must be a non-empty string when provided.');
@@ -156,6 +159,16 @@ export function buildGetEventsRequest({
       pagination: { ...(cursor !== undefined ? { cursor } : {}), limit },
     },
   };
+}
+
+/**
+ * Builds a getEvents request restricted to the published Proof of Spend schema.
+ */
+export function buildGetEventsRequest(args) {
+  if (!PROOF_OF_SPEND_EVENTS.includes(args.eventName ?? 'expense_recorded')) {
+    throw new Error(`Unsupported Proof of Spend event "${args.eventName}".`);
+  }
+  return buildGetContractEventsRequest(args);
 }
 
 async function rpcCall(rpcUrl, body, fetchImpl) {
