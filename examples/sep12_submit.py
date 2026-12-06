@@ -58,7 +58,7 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
         payload["id"] = customer_id.strip()
     try:
         request_body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, UnicodeError):
         raise StatusCheckError("SEP-12 customer fields must be JSON-serializable.") from None
     if len(request_body) > MAX_RESPONSE_BYTES:
         raise StatusCheckError("SEP-12 customer data exceeded the request size limit.")
