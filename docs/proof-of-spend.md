@@ -28,7 +28,9 @@ and the hash of its supporting document; the two-person approval behind every ch
 the ledger, earmarked by funding source.
 
 **Not covered yet:** procurement and contracting, payments to individual beneficiaries (which need
-selective disclosure), milestones and impact.
+selective disclosure), milestones and impact. Identity verification is also outside the
+`proof-of-spend/1` event standard; the reference `budget-treasury` composes with the separate
+KYC/KYB registry and requires an active donor/foundation pair before accepting funds.
 
 ## 3. Conformance
 
