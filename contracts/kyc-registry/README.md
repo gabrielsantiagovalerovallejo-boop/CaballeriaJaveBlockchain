@@ -16,6 +16,7 @@ decision whose expiry ledger is strictly greater than the current ledger.
 | `is_verifier(address)` | Checks whether an address can update decisions. |
 | `set_status(caller, subject, kind, status, expires_at_ledger)` | Lets a verifier approve, reject, revoke or clear a decision. |
 | `get_verification(subject, kind)` | Returns the stored status and expiry, defaulting to `Unverified` and `0`. |
+| `has_record(subject, kind, status, expires_at_ledger)` | Confirms an exact stored status/expiry pair for reliable audit read-back. |
 | `is_verified(subject, kind)` | Checks whether an approval is currently valid. |
 
 Primary-verifier rotation is a two-step handshake: the current primary proposes a successor, and that exact address must sign the acceptance. Until acceptance, the current primary remains authoritative. Proposal, acceptance and cancellation emit `primary_verifier_transfer_proposed`, `primary_verifier_transfer_accepted` and `primary_verifier_transfer_cancelled` events. The current primary can cancel a pending handoff; cancelling when none exists is an idempotent no-op. Replacing a pending successor emits a cancellation event for the superseded address before the new proposal; repeating the same pending proposal is an idempotent no-op. Existing delegates remain active across rotation; the new primary can manage them after acceptance.
