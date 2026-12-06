@@ -143,7 +143,7 @@ jobs:
             | grep -F 'event_schema: kyc-registry/1'
       - name: Check the committed TypeScript invocation API against generated WASM
         run: |
-          BINDINGS_CHECK=1 ./scripts/generate-bindings.sh
+          SKIP_BINDING_BUILD=1 BINDINGS_CHECK=1 ./scripts/generate-bindings.sh
           python -B scripts/check_typescript_binding_api.py \
             target/bindings-check/budget-treasury/src/index.ts \
             bindings/typescript/budget-treasury/src/index.ts
