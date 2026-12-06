@@ -77,6 +77,18 @@ describe('receipt hashing and verification', () => {
     );
   });
 
+  it('hashes large files incrementally without changing the SHA-256 result', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-pos-stream-hash-'));
+    try {
+      const file = join(dir, 'large-receipt.bin');
+      const bytes = Buffer.alloc(1024 * 1024 + 137, 0x5a);
+      writeFileSync(file, bytes);
+      assert.equal(verifyReceiptHash(file, hashBytes(bytes)).match, true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('verifies matching and tampered supporting documents', () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-pos-'));
     try {
