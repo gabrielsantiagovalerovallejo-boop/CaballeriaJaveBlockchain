@@ -175,7 +175,7 @@ omitting customer-provided values and free-text case messages.
 
 \`\`\`bash
 python -m examples.sep12_requirements donor \\
-  --server https://anchor.example.org/kyc --customer-id "$DONOR_CUSTOMER_ID"
+  --home-domain anchor.example.org --customer-id "$DONOR_CUSTOMER_ID"
 \`\`\`
 
 Use \`--by-token\` when the provider identifies the customer from the SEP-10
