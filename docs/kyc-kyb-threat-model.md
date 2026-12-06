@@ -12,8 +12,8 @@ independent security audit, legal assessment or certification.
    (`Kyc` or `Kyb`), and becomes invalid at its expiry ledger.
 3. No identity documents, personal data, provider customer identifiers or
    provider credentials are stored on-chain.
-4. Verifier delegation and primary-key handoffs are attributable through
-   contract events.
+4. Verifier delegation, primary-key handoffs and each status attestation are
+   attributable to the signing Stellar address through contract events.
 5. Off-chain status checks fail closed when the provider response is missing,
    malformed, unknown or unavailable.
 
@@ -48,6 +48,7 @@ must not be treated as interchangeable trust domains.
 | Bearer token sent to another host | Provider account compromise | HTTPS-only URL validation and redirects disabled | Operator must configure the correct trusted host |
 | PII leaked through ledger or logs | Irreversible public disclosure | Minimal on-chain schema; examples avoid printing provider details | Operators can still place sensitive data in transaction arguments or logs |
 | False provider-to-address association | Wrong real-world subject receives approval | Explicit off-chain binding and reviewer confirmation | The binding is not cryptographically proven by the registry |
+| Unattributed status decision | Donors cannot identify which verifier made a decision | `verification_updated` indexes the subject, kind and signing verifier address | Public address attribution does not establish the human identity or review quality behind the key |
 | Persistent storage archival | Record becomes unavailable to consumers | TTL extension on relevant reads and writes | Operators must understand Soroban TTL economics and monitor lifecycle |
 
 ## 4. Abuse cases to test before deployment
