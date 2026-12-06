@@ -153,6 +153,12 @@ deletion evidence in the protected case system, not on-chain.
 Before erasing the provider record, revoke any active on-chain approval for the
 same subject and kind. This prevents a stale registry approval from remaining
 usable after the off-chain case is closed:
+The Stellar ledger is immutable: revocation disables the active approval but
+does not erase the public subject address, prior status events or transaction
+history. Treat the address/status association as potentially personal data;
+obtain the required legal and privacy approval before anchoring it publicly.
+Do not put names, document numbers, provider IDs or document hashes on-chain.
+
 
 ```bash
 python -m examples.kyc_revoke organization \
