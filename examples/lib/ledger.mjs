@@ -119,7 +119,7 @@ export function formatTrialBalanceMarkdown(tb) {
   }
   out.push('', '## Currency totals', '', '| Currency | Total debits | Total credits | Balanced |', '|---|---:|---:|---|');
   for (const t of tb.totals) {
-    out.push(`| ${t.currency} | ${t.totalDebitsFormatted} | ${t.totalCreditsFormatted} | ${t.balanced ? 'YES' : 'NO'} |`);
+    out.push(`| ${escapeMarkdownTableCell(t.currency)} | ${t.totalDebitsFormatted} | ${t.totalCreditsFormatted} | ${t.balanced ? 'YES' : 'NO'} |`);
   }
   out.push('');
   return out.join('\n');
