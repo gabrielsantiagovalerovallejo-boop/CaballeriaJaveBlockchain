@@ -73,20 +73,30 @@ transaction hashes for the approval and revocation.
 - Run `python -m examples.sep12_demo --unavailable` and show the separate provider error.
 - Show that querying a new address returns `false`, then approve both demo profiles.
 - Confirm the donor and organisation queries return `true` for their respective roles.
-- Preview the donor decision before broadcasting:
+- Preview the donor KYC decision before broadcasting:
   ```bash
   python -m examples.kyc_attest donor --home-domain "$ANCHOR_HOME_DOMAIN" \
     --customer-id "$DONOR_CUSTOMER_ID" --registry "$REGISTRY_ID" \
     --subject "$DONOR_ADDRESS" --verifier "$VERIFIER" \
     --source-account kyc-verifier --network testnet \
-    --expires-at-ledger "$EXPIRY_LEDGER" \
+    --expires-at-ledger "$DONOR_EXPIRY_LEDGER" \
     --confirm-binding --confirm-review
   ```
-  If the real provider status is `ACCEPTED`, choose an expiry within the registry's
-  TTL horizon and use the same expiry for preview and submission. For `REJECTED`,
-  `PROCESSING` or `NEEDS_INFO`, omit `--expires-at-ledger` and use `--submit`; those
-  outcomes are stored with expiry `0`. The contract rejects approvals whose
-  expiry is outside its persistent-storage TTL horizon.
+  If the donor status is `ACCEPTED`, repeat the command with `--submit` and
+  the same expiry. For `REJECTED`, `PROCESSING`, `NEEDS_INFO` or `UNKNOWN`,
+  omit `--expires-at-ledger` and submit after review; those states are stored
+  with expiry `0`.
+- Repeat the preview and submission for the foundation KYB record:
+  ```bash
+  python -m examples.kyc_attest organization --home-domain "$ANCHOR_HOME_DOMAIN" \
+    --customer-id "$ORG_CUSTOMER_ID" --registry "$REGISTRY_ID" \
+    --subject "$ORG_ADDRESS" --verifier "$VERIFIER" \
+    --source-account kyc-verifier --network testnet \
+    --expires-at-ledger "$ORG_EXPIRY_LEDGER" \
+    --confirm-binding --confirm-review
+  ```
+  For an `ACCEPTED` KYB case, repeat with `--submit` and the same expiry.
+  For any non-approved status, omit the expiry flag and use `--submit`.
 - Revoke the donor through the reviewed helper and confirm that KYB remains independent:
   ```bash
   python -m examples.kyc_revoke donor --registry "$REGISTRY_ID" \
