@@ -48,7 +48,7 @@ must not be treated as interchangeable trust domains.
 | Provider outage or unfamiliar status | Availability pressure leads to unsafe approval | SEP-12 helper accepts only known statuses and only `ACCEPTED` is positive | Human operators could bypass the helper or misinterpret a provider |
 | Bearer token sent to another host | Provider account compromise | HTTPS-only URL validation and redirects disabled | Operator must configure the correct trusted host |
 | Compromised home-domain metadata advertises a hostile KYC endpoint | Customer data and bearer token disclosed to an attacker | Resolve SEP-1 only from the explicitly trusted home domain; require HTTPS and reject URL credentials, query strings, fragments and redirects | Trust in the home domain and its DNS/TLS control remains an external dependency |
-| PII leaked through ledger or logs | Irreversible public disclosure | Minimal on-chain schema; examples avoid printing provider details | The public subject address and its verification history may themselves be personal data when linkable; revocation cannot erase ledger history |
+| PII leaked through ledger or logs | Irreversible public disclosure | Minimal on-chain schema; examples avoid printing provider details; CI scans repository history for exposed credentials | The public subject address and its verification history may themselves be personal data when linkable; revocation cannot erase ledger history; secret scanning cannot revoke a credential already exposed |
 | Provider deletion response mistaken for complete erasure | Retained personal data or false compliance claim | Authenticated SEP-12 DELETE helper reports only provider acceptance; operations must reconcile provider and case-system retention | Backups, legal holds and third-party systems may retain records under separate policies |
 | False provider-to-address association | Wrong real-world subject receives approval | Explicit off-chain binding and reviewer confirmation | The binding is not cryptographically proven by the registry |
 | Unattributed status decision | Donors cannot identify which verifier made a decision | `verification_updated` indexes the subject, kind and signing verifier address | Public address attribution does not establish the human identity or review quality behind the key |
@@ -100,7 +100,7 @@ must not be treated as interchangeable trust domains.
 
 Before any production deployment, the responsible team should:
 
-- complete the test matrix above and retain reproducible test results;
+- complete the test matrix above and retain reproducible test results;\n- keep the repository-history secret scan passing and rotate/revoke any credential found in prior commits;
 - review the contract source, WASM hash, deployment address and signer custody;
 - define provider allowlisting, token issuance, rotation and revocation;
 - define risk-based review intervals and ledger-expiry conversion procedures;
