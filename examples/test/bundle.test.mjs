@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { REPO_ROOT } from '../lib/proof-of-spend.mjs';
+import { verifyAuditBundle } from '../lib/bundle.mjs';
 
 const bundleScript = resolve(REPO_ROOT, 'examples/verify-bundle.mjs');
 const sampleFixture = resolve(REPO_ROOT, 'examples/fixtures/sample-events.json');
@@ -32,6 +33,23 @@ describe('verify-bundle CLI', () => {
       assert.equal(out.matchedReceipts.length, 2);
       assert.equal(out.missingReceipts.length, 0);
       assert.equal(out.invariants.ok, true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('selects duplicate-content receipt paths deterministically', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-bundle-order-'));
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      writeFileSync(join(receiptsDir, 'z-copy.txt'), 'abc');
+      writeFileSync(join(receiptsDir, 'a-original.txt'), 'abc');
+      const result = verifyAuditBundle({
+        events: JSON.parse(requireFixture()).events,
+        receiptsDir,
+      });
+      assert.equal(result.matchedReceipts[0].file, 'a-original.txt');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -7,22 +7,37 @@ import { buildProofOfSpendReport } from './report.mjs';
 
 function indexReceiptFiles(rootDir) {
   const byHash = new Map();
+  const files = [];
 
   const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    for (const entry of entries) {
       const fullPath = join(dir, entry.name);
+      if (entry.isSymbolicLink()) {
+        throw new Error('Symbolic links are not allowed in a receipt bundle: ' + fullPath);
+      }
       if (entry.isDirectory()) {
         walk(fullPath);
       } else if (entry.isFile()) {
-        const digest = hashFile(fullPath);
-        if (!byHash.has(digest)) {
-          byHash.set(digest, relative(rootDir, fullPath).replace(/\\/g, '/'));
-        }
+        files.push(fullPath);
+      } else {
+        throw new Error('Unsupported file type in receipt bundle: ' + fullPath);
       }
     }
   };
 
   walk(rootDir);
+  files.sort((a, b) =>
+    relative(rootDir, a).localeCompare(relative(rootDir, b)),
+  );
+  for (const file of files) {
+    const digest = hashFile(file);
+    if (!byHash.has(digest)) {
+      byHash.set(digest, relative(rootDir, file).replace(/\\/g, '/'));
+    }
+  }
   return byHash;
 }
 
