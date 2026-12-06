@@ -86,6 +86,13 @@ export function buildTrialBalance(events, { treasuryCurrency = 'USDC' } = {}) {
   };
 }
 
+function escapeMarkdownTableCell(value) {
+  return String(value ?? '-')
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r\n|\r|\n/g, '<br>');
+}
+
 /**
  * Formats a Trial Balance as human-readable Markdown tables.
  */
@@ -107,7 +114,7 @@ export function formatTrialBalanceMarkdown(tb) {
   );
   for (const a of tb.accounts) {
     out.push(
-      `| ${a.currency} | ${a.chart} | ${a.account} | ${a.debitsFormatted} | ${a.creditsFormatted} | ${a.netBalanceFormatted} | ${a.entryCount} |`,
+      `| ${[a.currency, a.chart, a.account].map(escapeMarkdownTableCell).join(' | ')} | ${a.debitsFormatted} | ${a.creditsFormatted} | ${a.netBalanceFormatted} | ${a.entryCount} |`,
     );
   }
   out.push('', '## Currency totals', '', '| Currency | Total debits | Total credits | Balanced |', '|---|---:|---:|---|');
