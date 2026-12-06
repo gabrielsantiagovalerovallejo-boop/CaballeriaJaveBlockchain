@@ -19,6 +19,18 @@ A payment on Stellar proves that money moved. [Proof of Spend](docs/proof-of-spe
 to which account, backed by which document and approved by whom. Any contract can implement it,
 and anyone can rebuild a budget execution report or a general ledger from the events alone.
 
+## Probar la página de verificación (demo en vivo)
+
+Muestra en tiempo real si el donante (KYC) y la fundación (KYB) están verificados
+en el contrato `kyc-registry` de Stellar Testnet. Es de solo lectura: no firma
+transacciones ni pide llaves.
+
+    cd web
+    python3 -m http.server 8080
+
+Abre http://localhost:8080 (requiere internet). Para ver el cambio de estado,
+revoca una verificación con `set_status` (ver `docs/kyc-testnet.md`) y pulsa "Actualizar".
+
 ## Contracts
 
 | Contract | Status | What it does | Reference |
