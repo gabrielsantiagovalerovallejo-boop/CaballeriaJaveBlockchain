@@ -134,10 +134,10 @@ if [ -n "$wasm" ]; then
     echo "Release tag '$release' is not present locally. Fetch the tag before deploying." >&2
     exit 1
   }
-  gh release verify-asset "$release" "$wasm" --repo santimaxx/CaballeriaJaveBlockchain
   gh attestation verify "$wasm" \
     --repo santimaxx/CaballeriaJaveBlockchain \
-    --signer-workflow santimaxx/CaballeriaJaveBlockchain/.github/workflows/release.yml
+    --signer-workflow santimaxx/CaballeriaJaveBlockchain/.github/workflows/release.yml \
+    --source-ref "refs/tags/$release"
   verified=true
   source_commit="$(git rev-parse --short "$release_commit")"
 else
