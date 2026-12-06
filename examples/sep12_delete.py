@@ -45,7 +45,7 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
     if memo_type is not None and memo is None:
         raise StatusCheckError("Memo type requires a memo.")
     if memo_type == "id":
-        if not re.fullmatch(r"\d{1,20}", memo) or int(memo) > (2**64 - 1):
+        if not re.fullmatch(r"[0-9]{1,20}", memo) or int(memo) > (2**64 - 1):
             raise StatusCheckError("ID memo must be an unsigned 64-bit integer.")
     if memo_type == "hash":
         try:
