@@ -54,6 +54,7 @@ must not be treated as interchangeable trust domains.
 | Unattributed status decision | Donors cannot identify which verifier made a decision | `verification_updated` indexes the subject, kind and signing verifier address | Public address attribution does not establish the human identity or review quality behind the key |
 | Persistent storage archival | Record becomes unavailable to consumers | TTL extension on relevant reads and writes | Operators must understand Soroban TTL economics and monitor lifecycle |
 | CLI or RPC timeout during a status broadcast | Operator may repeat a transaction whose first submission actually succeeded | Attestation and revocation helpers use bounded subprocess timeouts and report an unknown outcome after broadcast timeout | Operator must inspect transaction history and perform exact read-back before retrying |
+| Direct token transfer to treasury address | Tokens arrive without donor/foundation KYC checks or a project source allocation | The accounting `fund` entrypoint is KYC-gated; direct token transfers do not create `FundKey` balances or `project_funded` events | Reconcile unallocated token-balance surplus; direct transfers are not recognised as project funding |
 
 ## 4. Abuse cases to test before deployment
 
