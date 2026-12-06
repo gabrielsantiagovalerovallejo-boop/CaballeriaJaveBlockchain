@@ -5,21 +5,44 @@ identity named `kyc-verifier` and public Stellar addresses controlled by the tea
 demo donor and organisation. Use fictional profiles. A verifier should link the checked profile
 to its address off the ledger before recording a real decision.
 
-## Deploy with the primary verifier
+## Build, verify and deploy with the primary verifier
+
+Create a version tag after CI passes. The release workflow now builds and
+attests **both** `budget-treasury` and `kyc-registry`. It checks that the
+registry WASM declares `event_schema: kyc-registry/1`, publishes a named WASM
+asset and a SHA-256 manifest, and attaches GitHub build provenance.
+
+Download the registry asset and fetch its tag locally:
+
+```bash
+RELEASE_TAG="vX.Y.Z"
+mkdir -p dist
+gh release download "$RELEASE_TAG" --repo santimaxx/CaballeriaJaveBlockchain \
+  --pattern "kyc_registry_${RELEASE_TAG}.wasm" --dir dist
+git fetch --tags origin "$RELEASE_TAG"
+```
+
+Deploy the exact release asset (the helper verifies that it belongs to the
+release and that its signed provenance came from this repository's release
+workflow before uploading it):
 
 ```bash
 VERIFIER="$(stellar keys address kyc-verifier)"
-make deploy-kyc NETWORK=testnet DEPLOY_ARGS="--source kyc-verifier --verifier $VERIFIER"
+make deploy-kyc NETWORK=testnet DEPLOY_ARGS="--source kyc-verifier --verifier $VERIFIER --wasm dist/kyc_registry_${RELEASE_TAG}.wasm --release $RELEASE_TAG"
 REGISTRY_ID="$(python -c 'import json; print(json.load(open("deployments/testnet.json"))["contracts"]["kyc-registry"]["contract_id"])')"
 ```
 
-The deployment helper requires a clean working tree, confirms that the source
-identity resolves to the primary verifier address (the constructor requires
-that verifier's signature), builds the KYC registry, uploads/deploys the WASM,
-and records the contract ID, WASM hash, event schema, source commit and primary
-verifier in `deployments/testnet.json`. The build is explicitly recorded as local and
-not SEP-55 attested (`build_verified: false`). Review and commit the updated
-manifest before proceeding.
+The helper requires a clean working tree, verifies the release asset with
+`gh release verify-asset` and `gh attestation verify`, checks the expected
+event-schema and source-repository metadata, confirms that the source identity
+resolves to the primary verifier address, and records the contract ID, WASM
+hash, release tag, source commit, event schema and verifier in
+`deployments/testnet.json` with `build_verified: true`. Review and commit the
+updated deployment manifest.
+
+For an explicitly local development build, omit both `--wasm` and
+`--release`. The helper builds the registry itself and correctly records
+`build_verified: false`; that mode is not a SEP-55-verified deployment.
 
 ## Contract-only smoke test (bypasses SEP-12)
 
