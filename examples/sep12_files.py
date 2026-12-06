@@ -55,8 +55,13 @@ def upload_file(server, token, file_path, *, opener=OPENER):
     if len(data) != size:
         raise StatusCheckError("Identity file changed while it was being read.")
     content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    if content_type not in ALLOWED_CONTENT_TYPES:
-        raise StatusCheckError("Only JPEG, PNG and PDF identity files are supported.")
+    signatures = {
+        "image/jpeg": data.startswith(b"\\xff\\xd8\\xff"),
+        "image/png": data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+        "application/pdf": data.startswith(b"%PDF-"),
+    }
+    if content_type not in ALLOWED_CONTENT_TYPES or not signatures.get(content_type, False):
+        raise StatusCheckError("Identity file extension and content must match JPEG, PNG or PDF.")
     filename = re.sub(r"[^A-Za-z0-9._-]", "_", path.name)[:120] or "identity-file"
     boundary = "sep12-" + secrets.token_hex(16)
     body = (
