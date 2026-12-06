@@ -13,6 +13,8 @@ CONTRACT_IMPL_RE = re.compile(r"#\[contractimpl\]\s*impl[^{]*\{([\s\S]*?)\n\}", 
 FN_NAME_RE = re.compile(r"^\s*(?:pub\s+)?fn\s+([a-z_][a-z0-9_]*)\s*\(", re.MULTILINE)
 README_FN_RE = re.compile(r"^\|\s*`([a-z_][a-z0-9_]*)\([^\`]*\)`\s*\|", re.MULTILINE)
 INTERFACE_RE = re.compile(r"pub\s+trait\s+KycRegistryInterface\s*\{([\s\S]*?)\n\}", re.MULTILINE)
+CONTRACT_META_RE = re.compile(r'contractmeta!\(key\s*=\s*"event_schema",\s*val\s*=\s*"([^"]+)"\s*\)')
+EXPECTED_EVENT_SCHEMA = "kyc-registry/1"
 EVENT_NAME_RE = re.compile(r"^pub\s+struct\s+([A-Z][A-Za-z0-9_]*)\s*\{", re.MULTILINE)
 EVENT_DOC_RE = re.compile(r"^\|\s*`([A-Z][A-Za-z0-9_]*)`\s*\|", re.MULTILINE)
 EVENT_FIELD_RE = re.compile(r"^\s*pub\s+([a-z][a-z0-9_]*)\s*:", re.MULTILINE)
