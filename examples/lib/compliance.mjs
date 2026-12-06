@@ -157,10 +157,10 @@ export function formatComplianceMarkdown(audit) {
   if (audit.invariants.violations.length > 0 || audit.governance.findings.length > 0 || hasReportFindings) {
     lines.push('## Findings', '');
     for (const v of audit.invariants.violations) {
-      lines.push(`- [Invariant ${v.invariant} / ${v.code}] (event #${v.index}): ${v.message}`);
+      lines.push(`- [Invariant ${v.invariant} / ${v.code}] (event #${v.index}): ${markdownText(v.message)}`);
     }
     for (const f of audit.governance.findings) {
-      lines.push(`- [Governance / ${f.code}] (event #${f.index}): ${f.message}`);
+      lines.push(`- [Governance / ${f.code}] (event #${f.index}): ${markdownText(f.message)}`);
     }
     for (const d of audit.reportChecks.discrepancies) {
       const event = d.proposal_id === null || d.proposal_id === undefined
