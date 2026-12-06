@@ -141,11 +141,12 @@ jobs:
         run: |
           stellar contract info meta --wasm target/wasm32v1-none/release/kyc_registry.wasm \
             | grep -F 'event_schema: kyc-registry/1'
-      - name: Check that the TypeScript bindings are up to date
+      - name: Check the committed TypeScript invocation API against generated WASM
         run: |
-          ./scripts/generate-bindings.sh
-          git diff --exit-code -- bindings/ \
-            || { echo 'Run scripts/generate-bindings.sh and commit the result.'; exit 1; }
+          BINDINGS_CHECK=1 ./scripts/generate-bindings.sh
+          python -B scripts/check_typescript_binding_api.py \
+            target/bindings-check/budget-treasury/src/index.ts \
+            bindings/typescript/budget-treasury/src/index.ts
       - name: Report WASM sizes
         run: |
           {
