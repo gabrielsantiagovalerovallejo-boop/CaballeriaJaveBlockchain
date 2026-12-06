@@ -9,7 +9,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
-from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError
+from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, StatusCheckError
 
 
 class NoRedirect(HTTPRedirectHandler):
