@@ -253,6 +253,18 @@ impl KycRegistryContract {
         Ok(())
     }
 
+    /// Checks the exact stored status and expiry for audit/read-back workflows.
+    pub fn has_record(
+        env: Env,
+        subject: Address,
+        kind: SubjectKind,
+        status: VerificationStatus,
+        expires_at_ledger: u32,
+    ) -> bool {
+        let record = Self::get_verification(env, subject, kind);
+        record.status == status && record.expires_at_ledger == expires_at_ledger
+    }
+
     /// Returns the stored verification record for a subject and kind (defaults to Unverified).
     pub fn get_verification(env: Env, subject: Address, kind: SubjectKind) -> VerificationRecord {
         ttl::extend_instance(&env);
