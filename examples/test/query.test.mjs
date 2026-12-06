@@ -96,6 +96,28 @@ describe('filterProofOfSpendEvents', () => {
 });
 
 describe('query-events CLI', () => {
+  it('rejects missing values for every value-taking flag', () => {
+    for (const flag of [
+      '--type', '--project', '--source', '--line', '--currency',
+      '--chart', '--signer', '--min-ledger', '--max-ledger',
+      '--min-amount', '--max-amount', '--format',
+    ]) {
+      const result = spawnSync(process.execPath, [queryScript, sampleFixture, flag], {
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 1, flag);
+      assert.match(result.stderr, /requires a value|must be a non-negative integer/, flag);
+    }
+  });
+
+  it('rejects an empty event type filter instead of returning every event', () => {
+    const result = spawnSync(process.execPath, [queryScript, sampleFixture, '--type', ''], {
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--type requires a value/);
+  });
+
   it('supports JSON and JSONL output and rejects malformed numeric flags', () => {
     const res = spawnSync(
       process.execPath,
