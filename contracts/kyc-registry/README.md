@@ -24,8 +24,9 @@ Granting and revoking a delegate emits `verifier_granted` and `verifier_revoked`
 events, respectively. Repeating an existing grant or revocation is idempotent and emits no
 duplicate event. Removing a delegate keeps that delegate's previous decisions in effect until
 they expire or an authorized verifier updates them. A revoked, rejected or unverified record has an expiry
-of `0`. The `verification_updated` event indexes the subject address and kind and carries
-the new status and expiry. Customer IDs, provider credentials and identity documents stay off
+of `0`. The `verification_updated` event indexes the subject address, kind and authorising
+verifier address, and carries the new status and expiry. Donors and organisations can
+attribute each decision to the verifier key that signed it. Customer IDs, provider credentials and identity documents stay off
 the ledger.
 
 Run `cargo test -p kyc-registry` for the authorization, expiration and integration tests. See
