@@ -78,7 +78,7 @@ discrepancies and duplicate receipt records in `reportChecks`, alongside the agg
 
 | Make target | Script | Purpose and safeguards |
 |---|---|---|
-| `make deploy` | `scripts/deploy.sh` | Deploy the budget treasury with its configured admins and asset token |
+| `make deploy` | `scripts/deploy.sh` | Deploy a treasury bound to an already-deployed KYC registry and a foundation account; mainnet requires attested WASM and registry builds |
 | `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Deploy a KYC registry from a GitHub release asset after verifying its release and workflow provenance, or use an explicitly unverified local build; the CLI signer must match the primary verifier and mainnet requires explicit confirmation |
 
 The CI workflow is available for manual execution as well as push and pull-request checks. If no run appears automatically, open the repository's **Actions → CI → Run workflow**, select `main`, and inspect the `Lint`, `Test` and `Python tests and manifest checks` jobs before deployment.
