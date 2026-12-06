@@ -129,12 +129,15 @@ periods, and audit access. Logs should contain operational correlation IDs and
 sanitised outcomes only; do not log bearer tokens, raw provider responses or
 identity documents.
 
-When an approved retention or erasure request applies, use the authenticated
-SEP-12 deletion helper only after checking legal holds and the organisation's
-retention policy. A provider's HTTP 200 confirms acceptance of that request;
-it does not prove deletion from backups, internal case systems or other
-processors. Reconcile the provider's deletion evidence and all separately
-controlled copies before closing the request.
+When an approved retention or erasure request applies, first confirm the
+subject/address binding and revoke any active on-chain approval for the affected
+kind. Then use the authenticated SEP-12 deletion helper only after checking
+legal holds and the organisation's retention policy. A provider's HTTP 200
+confirms acceptance of that request; it does not prove deletion from backups,
+internal case systems or other processors. Reconcile the provider's deletion
+evidence, registry revocation event and all separately controlled copies before
+closing the request. KYC and KYB are separate records: revoke only the kind
+covered by the approved request unless policy requires both to be withdrawn.
 
 ## 7. Reconciliation and exception handling
 
