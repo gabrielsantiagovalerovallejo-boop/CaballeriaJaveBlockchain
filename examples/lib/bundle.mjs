@@ -11,7 +11,7 @@ function indexReceiptFiles(rootDir) {
 
   const walk = (dir) => {
     const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
     );
     for (const entry of entries) {
       const fullPath = join(dir, entry.name);
@@ -30,7 +30,7 @@ function indexReceiptFiles(rootDir) {
 
   walk(rootDir);
   files.sort((a, b) =>
-    relative(rootDir, a).localeCompare(relative(rootDir, b)),
+    relative(rootDir, a) < relative(rootDir, b) ? -1 : relative(rootDir, a) > relative(rootDir, b) ? 1 : 0,
   );
   for (const file of files) {
     const digest = hashFile(file);

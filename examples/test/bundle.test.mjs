@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -50,6 +50,34 @@ describe('verify-bundle CLI', () => {
         receiptsDir,
       });
       assert.equal(result.matchedReceipts[0].file, 'a-original.txt');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects symbolic links in the receipt directory', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-bundle-symlink-'));
+    try {
+      const receiptsDir = join(dir, 'receipts');
+      mkdirSync(receiptsDir, { recursive: true });
+      const outside = join(dir, 'outside-receipt.txt');
+      writeFileSync(outside, 'abc');
+      try {
+        symlinkSync(outside, join(receiptsDir, 'linked-receipt.txt'));
+      } catch (err) {
+        if (err?.code === 'EPERM' && process.platform === 'win32') {
+          t.skip('Symlink creation is not permitted in this Windows environment');
+          return;
+        }
+        throw err;
+      }
+      assert.throws(
+        () => verifyAuditBundle({
+          events: JSON.parse(requireFixture()).events,
+          receiptsDir,
+        }),
+        /Symbolic links are not allowed in a receipt bundle/,
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
