@@ -23,29 +23,24 @@
       "deployed_at": null
     },
     "budget-treasury": {
-      "contract_id": "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN",
-      "wasm_hash": "183dd156444f4bd3a6073702e1eaf7df42ba4ec5720997429ab5cd793c6262ca",
-      "source_commit": "6a5acb6",
-      "version": "0.4.0",
-      "kyc_gate": "not_enforced_legacy_demo",
-      "deployed_at": "2026-11-07",
-      "deployed_by": "truway-backend TreasuryService.setup (single-use deployer account, not a member)",
+      "contract_id": "CDU4LTBTYOCAJ3OXBGW4FACCGRZVJ4C2W7T2CJCHPN3XPBY5R63FEOPR",
+      "wasm_hash": "a32988e57f84182200d61acd237beec4422b4565b3247a453fb46b25cea6772a",
+      "source_commit": "0637412",
+      "deployed_at": "2026-12-06",
+      "deployer": "GDKWMNB27RWIR3OONQK6T4KJEGFLPBWSHEIVC4EGKYSFGDOHIS4SYPKU",
+      "version": "0.5.0",
+      "kyc_gate": "required",
       "admins": [
-        "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH",
-        "GBHMELMAOGSIFEWVU7LMBZXEYWSRVHW63GHWD526IIRHTLKIYCEVSQER"
+        "GBDBJTHG6AIFSR5IRNDFTISIW5U6VFGEXXTFZHCPLGONHAHEYGT7YU5I",
+        "GCFBQPESW75JH3Z4VUAEC3PPMATNTFJ2Q7YWNLJUH46IH5FRWMXMWBM5"
       ],
-      "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-      "token_symbol": "USDC",
+      "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "token_symbol": "XLM",
+      "kyc_registry": "CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX",
+      "foundation_subject": "GDX52SDXRXJN5EQGAQKIF6Z3XR2DWBGJIXRFKHORBH5U2NXWTCRQSIPJ",
       "event_schema": "proof-of-spend/1",
-      "purpose": "Legacy demo instance of a sample organisation (demo data), deployed before mandatory donor KYC and foundation KYB funding checks were added. It is not a KYC-gated treasury and must not be used as evidence of the integrated trust path. Members are demo signers held by the platform on testnet until per-person signing ships (ADR 0003, point 4).",
       "build_verified": false,
-      "evidence": {
-        "team_allocation_proposed": "https://stellar.expert/explorer/testnet/tx/bb2f9d77ea3fb4047d9f4218d3a2544a435941d9d65e12de8db225cb838b826d",
-        "team_allocation_approved_by_second_member": "https://stellar.expert/explorer/testnet/tx/f982b51413834610b481bd73982a5cd82b0bfdf0d12be3a24e26d2189f7758c1",
-        "field_operator_added_by_two_admins": "https://stellar.expert/explorer/testnet/tx/4b7082fc3ca01ab4ac405a6c70bd225101898e0d94dc78d7ed61e3918547b81d",
-        "expense_proposed_by_field_operator": "https://stellar.expert/explorer/testnet/tx/a9c264a338569e8e731545035f31f98827b55089a621c96f6ee7b3c39eb43481",
-        "expense_recorded_by_second_member": "https://stellar.expert/explorer/testnet/tx/ce2e11245a3c05612a1e2aa4f28eefd1961e6e0464fe03da29d5bb07b8b66c06"
-      }
+      "release": null
     },
     "kyc-registry": {
       "contract_id": "CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX",
@@ -139,6 +134,32 @@
       "source_commit": null,
       "deployed_at": "2026-07-04",
       "note": "Deployed before this repository existed, from code prior to the 2026-09-22 fixes. Do not use."
+    },
+    "budget-treasury-6a5acb6": {
+      "contract_id": "CCDKD5G2OPQUCAWODXWR7JPZJWENNZMKQU5E3J6HSPIUY5ZFWC3QWWZN",
+      "wasm_hash": "183dd156444f4bd3a6073702e1eaf7df42ba4ec5720997429ab5cd793c6262ca",
+      "source_commit": "6a5acb6",
+      "version": "0.4.0",
+      "kyc_gate": "not_enforced_legacy_demo",
+      "deployed_at": "2026-11-07",
+      "deployed_by": "truway-backend TreasuryService.setup (single-use deployer account, not a member)",
+      "admins": [
+        "GBGS46GSNUBTNWKZ5L6FDEBTJ4DSGMHA6J5PSS6N5ZDJ2OJTBKMFJ4MH",
+        "GBHMELMAOGSIFEWVU7LMBZXEYWSRVHW63GHWD526IIRHTLKIYCEVSQER"
+      ],
+      "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "token_symbol": "USDC",
+      "event_schema": "proof-of-spend/1",
+      "purpose": "Legacy demo instance of a sample organisation (demo data), deployed before mandatory donor KYC and foundation KYB funding checks were added. It is not a KYC-gated treasury and must not be used as evidence of the integrated trust path. Members are demo signers held by the platform on testnet until per-person signing ships (ADR 0003, point 4).",
+      "build_verified": false,
+      "evidence": {
+        "team_allocation_proposed": "https://stellar.expert/explorer/testnet/tx/bb2f9d77ea3fb4047d9f4218d3a2544a435941d9d65e12de8db225cb838b826d",
+        "team_allocation_approved_by_second_member": "https://stellar.expert/explorer/testnet/tx/f982b51413834610b481bd73982a5cd82b0bfdf0d12be3a24e26d2189f7758c1",
+        "field_operator_added_by_two_admins": "https://stellar.expert/explorer/testnet/tx/4b7082fc3ca01ab4ac405a6c70bd225101898e0d94dc78d7ed61e3918547b81d",
+        "expense_proposed_by_field_operator": "https://stellar.expert/explorer/testnet/tx/a9c264a338569e8e731545035f31f98827b55089a621c96f6ee7b3c39eb43481",
+        "expense_recorded_by_second_member": "https://stellar.expert/explorer/testnet/tx/ce2e11245a3c05612a1e2aa4f28eefd1961e6e0464fe03da29d5bb07b8b66c06"
+      },
+      "superseded_by": "CDU4LTBTYOCAJ3OXBGW4FACCGRZVJ4C2W7T2CJCHPN3XPBY5R63FEOPR"
     }
   }
 }
