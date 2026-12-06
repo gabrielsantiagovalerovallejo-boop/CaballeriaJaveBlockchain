@@ -82,7 +82,7 @@ def revoke(args, *, environ=None, runner=subprocess.run):
         print("Revocation was submitted, but read-back could not run; reconcile manually.", file=sys.stderr)
         return 3
     lines = (checked.stdout or "").strip().lower().splitlines()
-    if checked.returncode != 0 or not lines or lines[-1].strip() != "false":
+    if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
         print("Revocation was submitted, but exact Revoked status/expiry read-back did not match.", file=sys.stderr)
         return 3
     print(f"{args.role} registry revocation confirmed by a read-only Soroban query.")
