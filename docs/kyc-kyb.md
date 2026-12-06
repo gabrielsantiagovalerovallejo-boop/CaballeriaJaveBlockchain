@@ -70,6 +70,28 @@ challenge, not a payment. The SEP-12 status helper does not upload identity docu
 provider details or write to Stellar. The result reflects the anchor's verification at the time
 of the request.
 
+## Submit or update a customer through SEP-12
+
+For a new donor or organisation profile, prepare a local JSON file containing only the
+anchor-required SEP-9 customer fields. Do not commit it, paste it into a terminal command,
+or include it in a recording. The submit helper sends an authenticated `PUT /customer`
+request, accepts the SEP-12 `200` or `202` response, and prints only the provider customer ID:
+
+```bash
+mkdir -p private-kyc
+chmod 700 private-kyc
+# Create private-kyc/donor.json using the exact fields required by your anchor.
+CUSTOMER_ID="$(python -m examples.sep12_submit donor \
+  --server https://anchor.example.org/kyc --data-file private-kyc/donor.json)"
+```
+
+Use `organization` and the anchor's KYB field schema for a foundation. Set
+`SEP12_DONOR_TYPE` and `SEP12_ORGANIZATION_TYPE` to the provider's documented values.
+The customer ID stays off-chain and is passed to `sep12_status.py` for status polling.
+This JSON helper is for text fields; if the anchor requires binary identity files, use its
+approved hosted intake or a SEP-12 multipart/file client rather than embedding documents
+in JSON or logging them.
+
 ## Attest a reviewed case to the registry
 
 After obtaining `SEP12_TOKEN`, configure the provider's role-specific type and run the
