@@ -10,12 +10,12 @@ class StripBindingDeployTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "index.ts"
             path.write_text(
-                "export class Client extends ContractClient {\\n"
-                "  static async deploy<T = Client>(args: Args, options: Options) {\\n"
-                "    return ContractClient.deploy(args, options)\\n"
-                "  }\\n"
-                "  constructor(public readonly options: ContractClientOptions) {}\\n"
-                "}\\n",
+                "export class Client extends ContractClient {\n"
+                "  static async deploy<T = Client>(args: Args, options: Options) {\n"
+                "    return ContractClient.deploy(args, options)\n"
+                "  }\n"
+                "  constructor(public readonly options: ContractClientOptions) {}\n"
+                "}\n",
                 encoding="utf-8",
             )
             strip_binding_deploy.strip_deploy_helper(path)
@@ -31,9 +31,9 @@ class StripBindingDeployTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "index.ts"
             path.write_text(
-                "export class Client extends ContractClient {\\n"
-                "  constructor(public readonly options: ContractClientOptions) {}\\n"
-                "}\\n",
+                "export class Client extends ContractClient {\n"
+                "  constructor(public readonly options: ContractClientOptions) {}\n"
+                "}\n",
                 encoding="utf-8",
             )
             strip_binding_deploy.strip_deploy_helper(path)
