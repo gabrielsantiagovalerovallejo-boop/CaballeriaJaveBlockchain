@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-hygiene check-all build bindings deploy clean
+.PHONY: all fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-hygiene check-all build bindings deploy deploy-kyc clean
 
 all: fmt-check lint test build
 
@@ -76,6 +76,11 @@ bindings: build
 deploy:
 	@test -n "$(NETWORK)" || (echo "Set NETWORK=testnet|mainnet" >&2; exit 1)
 	./scripts/deploy.sh $(NETWORK) $(DEPLOY_ARGS)
+
+# Usage: make deploy-kyc NETWORK=testnet DEPLOY_ARGS="--source kyc-verifier --verifier <G...>"
+deploy-kyc:
+	@test -n "$(NETWORK)" || (echo "Set NETWORK=testnet|mainnet" >&2; exit 1)
+	./scripts/deploy-kyc-registry.sh $(NETWORK) $(DEPLOY_ARGS)
 
 clean:
 	cargo clean
