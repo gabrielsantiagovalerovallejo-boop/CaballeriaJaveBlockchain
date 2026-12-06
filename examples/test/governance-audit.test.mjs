@@ -31,6 +31,27 @@ describe('auditGovernanceEvents', () => {
     }
   });
 
+  it('rejects invalid member roles and blank member addresses without changing the roster', () => {
+    const res = auditGovernanceEvents(
+      [
+        { type: 'member_added', member: 'GA3', role: 'Owner' },
+        { type: 'member_added', member: '   ', role: 'Operator' },
+        { type: 'member_removed', member: '' },
+      ],
+      { initialAdmins: ['GA1', 'GA2'] },
+    );
+
+    assert.equal(res.ok, false);
+    assert.deepEqual(res.findings.map((finding) => finding.code), [
+      'invalid_member_role',
+      'invalid_member',
+      'invalid_member',
+    ]);
+    assert.deepEqual(res.members, { GA1: 'Admin', GA2: 'Admin' });
+    assert.deepEqual(res.roleCounts, { admins: 2, approvers: 0, operators: 0, total: 2 });
+    assert.equal(res.quorumHeld, true);
+  });
+
   it('tracks member roles, quorum, proposals and post-upgrade event count cleanly', () => {
     const res = auditGovernanceEvents(
       [
