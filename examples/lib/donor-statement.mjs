@@ -211,7 +211,7 @@ export function formatDonorStatementMarkdown(stmt) {
     );
     for (const e of stmt.expenditures) {
       out.push(
-        `| ${escapeMd(e.type)} | ${e.proposal_id ?? '-'} | ${escapeMd(e.project)} | ${escapeMd(e.line)} | ${escapeMd(`${e.chart}:${e.account}`)} | ${escapeMd(e.currency)} | ${e.amountFormatted} | \`${escapeMd(e.receipt_hash)}\` | ${e.distinctSigners ? 'YES' : 'NO'} |`,
+        `| ${escapeMd(e.type)} | ${escapeMd(e.proposal_id)} | ${escapeMd(e.project)} | ${escapeMd(e.line)} | ${escapeMd(`${e.chart}:${e.account}`)} | ${escapeMd(e.currency)} | ${e.amountFormatted} | \`${escapeMd(e.receipt_hash)}\` | ${e.distinctSigners ? 'YES' : 'NO'} |`,
       );
     }
     out.push('');

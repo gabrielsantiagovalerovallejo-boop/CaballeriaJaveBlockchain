@@ -97,7 +97,7 @@ describe('buildComplianceAudit', () => {
         proposer: 'G1', approver: 'G2',
       },
       {
-        type: 'expense_recorded', proposal_id: 10, project: 'p', source: 's', line: 'l',
+        type: 'expense_recorded', proposal_id: '10<img src=x onerror=alert(1)>', project: 'p', source: 's', line: 'l',
         chart: 'IFRS', account: '5135', currency: 'COP', amount: '10',
         receipt_hash: hash, proposer: 'G1', approver: 'G2',
       },
@@ -116,7 +116,8 @@ describe('buildComplianceAudit', () => {
     const md = formatComplianceMarkdown(audit);
     assert.match(md, /\[Report \/ chart_mismatch\]/);
     assert.match(md, /\[Report \/ duplicate_receipt\]/);
-    assert.match(md, /proposal #10/);
+    assert.ok(md.includes('proposal #10&lt;img src=x onerror=alert(1)&gt;'));
+    assert.equal(md.includes('<img src=x onerror=alert(1)>'), false);
     assert.match(md, /proposal #11/);
     assert.match(md, /project p \/ source s \/ line l/);
   });

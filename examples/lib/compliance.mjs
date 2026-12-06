@@ -177,7 +177,7 @@ export function formatComplianceMarkdown(audit) {
     }
     for (const duplicate of audit.reportChecks.duplicateReceipts) {
       lines.push(
-        `- [Report / duplicate_receipt] Receipt ${duplicate.receipt_hash} is used by proposals #${duplicate.first_proposal_id} and #${duplicate.duplicate_proposal_id}.`,
+        `- [Report / duplicate_receipt] Receipt ${duplicate.receipt_hash} is used by proposals #${markdownText(duplicate.first_proposal_id)} and #${markdownText(duplicate.duplicate_proposal_id)}.`,
       );
     }
     for (const chart of audit.reportChecks.unknownCharts) {

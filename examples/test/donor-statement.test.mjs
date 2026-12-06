@@ -70,6 +70,11 @@ test('Markdown and CSV exporters format donor statements and escape special char
   assert.ok(escapedMd.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.equal(escapedMd.includes('<img src=x onerror=alert(1)>'), false);
 
+  stmt.expenditures[0].proposal_id = '<img src=x onerror=alert(1)>';
+  const proposalMd = formatDonorStatementMarkdown(stmt);
+  assert.ok(proposalMd.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.equal(proposalMd.includes('<img src=x onerror=alert(1)>'), false);
+
   const csv = formatDonorStatementCsv(stmt);
   const lines = csv.trim().split('\n');
   assert.equal(lines.length, 2);

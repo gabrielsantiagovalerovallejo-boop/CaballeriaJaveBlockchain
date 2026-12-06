@@ -154,7 +154,7 @@ export function formatEvidenceMatrixMarkdown(matrix) {
     for (const m of matrix.matched) {
       const fileList = m.files.map((f) => `${f.path} (${f.bytes} B)`).join(', ');
       out.push(
-        `| ${m.index} | ${escapeMd(m.type)} | ${m.proposal_id ?? '-'} | ${escapeMd(m.project)} | ${escapeMd(m.line)} | \`${escapeMd(m.receipt_hash)}\` | ${escapeMd(fileList)} |`,
+        `| ${m.index} | ${escapeMd(m.type)} | ${escapeMd(m.proposal_id)} | ${escapeMd(m.project)} | ${escapeMd(m.line)} | \`${escapeMd(m.receipt_hash)}\` | ${escapeMd(fileList)} |`,
       );
     }
     out.push('');
@@ -168,7 +168,7 @@ export function formatEvidenceMatrixMarkdown(matrix) {
     );
     for (const m of matrix.missing) {
       out.push(
-        `| ${m.index} | ${escapeMd(m.type)} | ${m.proposal_id ?? '-'} | ${escapeMd(m.project)} | ${escapeMd(m.line)} | \`${escapeMd(m.receipt_hash)}\` |`,
+        `| ${m.index} | ${escapeMd(m.type)} | ${escapeMd(m.proposal_id)} | ${escapeMd(m.project)} | ${escapeMd(m.line)} | \`${escapeMd(m.receipt_hash)}\` |`,
       );
     }
     out.push('');
