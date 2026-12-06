@@ -34,6 +34,7 @@ if [ "${BINDINGS_CHECK:-}" = 1 ]; then
 else
   out=bindings/typescript/budget-treasury
 fi
+mkdir -p "$(dirname "$out")"
 stellar contract bindings typescript \
   --wasm "$wasm" \
   --output-dir "$out" \
