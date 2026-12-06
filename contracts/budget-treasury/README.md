@@ -54,6 +54,7 @@ proposed and again when approved.
 Error codes are part of the interface and are never renumbered.
 
 The KYC registry address and foundation subject are fixed at treasury deployment. The constructor probes the registry's shared `is_pair_verified` interface so an incompatible or missing registry cannot be configured silently. A funding transaction calls that method with the authenticated donor address and the configured foundation address; the check is performed in one registry invocation and must be active at the current ledger. There is no permissionless bypass or post-deployment disable switch. To change the foundation or registry, deploy a new treasury and migrate funds under an approved process.
+The gate applies to the treasury's accounting `fund` entrypoint. A direct token transfer to the treasury address cannot be intercepted by a Soroban contract; it does not create a `FundKey` allocation or `project_funded` event and is not recognised as project funding. Donors must use `fund`, and operators must reconcile any unallocated token-balance surplus.
 
 ### Vetoes
 
