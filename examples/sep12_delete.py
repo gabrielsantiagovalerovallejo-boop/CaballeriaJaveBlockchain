@@ -11,7 +11,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
-from .sep12_status import TIMEOUT_SECONDS, StatusCheckError
+from .sep12_status import TIMEOUT_SECONDS, StatusCheckError, is_safe_bearer_token
 
 ACCOUNT_FORMATS = {"G": (6 << 3, 32), "C": (2 << 3, 32)}
 
@@ -52,7 +52,7 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
     if not valid_account(account):
         raise StatusCheckError("SEP-12 deletion requires a valid Stellar G... or C... account.")
-    if not isinstance(token, str) or not token.strip():
+    if not is_safe_bearer_token(token):
         raise StatusCheckError("SEP-10 token is required.")
     if memo is not None and (not isinstance(memo, str) or not memo.strip()):
         raise StatusCheckError("Memo cannot be blank.")
