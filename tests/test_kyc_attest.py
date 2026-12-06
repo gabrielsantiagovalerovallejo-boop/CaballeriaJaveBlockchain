@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from types import SimpleNamespace
@@ -37,7 +38,7 @@ class KycAttestTests(unittest.TestCase):
                readback="true\n", active="true\n", tx_returncode=0):
         signer = signer or self.args.verifier
 
-        def run(command, *, check, env, capture_output=False, text=False):
+        def run(command, *, check, env, capture_output=False, text=False, timeout=None):
             calls.append((command, check, env))
             if command[:3] == ["stellar", "keys", "address"]:
                 return SimpleNamespace(returncode=0, stdout=signer + "\n")
@@ -190,6 +191,29 @@ class KycAttestTests(unittest.TestCase):
             )
         self.assertEqual(result, 9)
         self.assertIn("transaction failed", errors.getvalue())
+        self.assertNotIn(self.environment["SEP12_TOKEN"], errors.getvalue())
+
+
+    def test_submission_timeout_requires_manual_reconciliation(self):
+        calls = []
+        base_runner = self.runner(calls)
+
+        def timed_runner(command, **kwargs):
+            if "set_status" in command:
+                calls.append((command, kwargs.get("check"), kwargs.get("env")))
+                raise subprocess.TimeoutExpired(command, kyc_attest.CLI_TIMEOUT_SECONDS)
+            return base_runner(command, **kwargs)
+
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=timed_runner,
+            )
+        self.assertEqual(result, 3)
+        self.assertEqual(len(calls), 3)
+        self.assertIn("ledger outcome is unknown", errors.getvalue())
         self.assertNotIn(self.environment["SEP12_TOKEN"], errors.getvalue())
 
     def test_submission_without_confirmed_readback_is_not_reported_as_complete(self):
