@@ -115,7 +115,7 @@ historical events were altered or removed:
 node examples/diff-events.mjs baseline-q1.jsonl current-q2.jsonl --format markdown
 ```
 
-## 3. Sharing Audits Publicly Without Exposing Sensitive Labels
+## 4. Sharing Audits Publicly Without Exposing Sensitive Labels
 
 If a public transparency portal should display verifiable financial totals without revealing
 human-readable project, budget line, or donor names, hash those identifiers deterministically
