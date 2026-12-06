@@ -146,7 +146,7 @@ describe('buildComplianceAudit', () => {
     const audit = buildComplianceAudit([
       {
         type: 'budget_set', project: 'p', source: 's', line: 'l',
-        chart: 'UNKNOWN|CHART', account: '1', currency: 'COP',
+        chart: 'UNKNOWN|CHART<img src=x onerror=alert(1)>', account: '1', currency: 'COP',
         budget: '100', proposer: 'G1', approver: 'G2',
       },
     ]);
@@ -154,7 +154,8 @@ describe('buildComplianceAudit', () => {
     const md = formatComplianceMarkdown(audit);
     assert.match(md, /Report discrepancies:\*\* 0/);
     assert.match(md, /Unregistered charts:\*\* 1/);
-    assert.ok(md.includes('UNKNOWN\\|CHART'));
+    assert.ok(md.includes('UNKNOWN\\|CHART&lt;img src=x onerror=alert(1)&gt;'));
+    assert.equal(md.includes('<img src=x onerror=alert(1)>'), false);
   });
 
   it('escapes untrusted member identifiers in governance finding messages', () => {

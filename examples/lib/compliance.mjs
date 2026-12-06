@@ -88,6 +88,9 @@ export function buildComplianceAudit(events, { initialAdmins = [] } = {}) {
 function markdownText(value) {
   return String(value ?? '-')
     .replace(/\\/g, '\\\\')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\|/g, '\\|')
     .replace(/\r\n|\r|\n/g, ' ');
 }
