@@ -57,8 +57,8 @@ def upload_file(server, token, file_path, *, opener=None):
         raise StatusCheckError("Identity file changed while it was being read.")
     content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     signatures = {
-        "image/jpeg": data.startswith(b"\\xff\\xd8\\xff"),
-        "image/png": data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+        "image/jpeg": data.startswith(b"\xff\xd8\xff"),
+        "image/png": data.startswith(b"\x89PNG\r\n\x1a\n"),
         "application/pdf": data.startswith(b"%PDF-"),
     }
     if content_type not in ALLOWED_CONTENT_TYPES or not signatures.get(content_type, False):
