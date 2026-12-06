@@ -23,7 +23,7 @@ export function filterProofOfSpendEvents(events, criteria = {}) {
     try {
       if (typeof value === 'bigint') return value;
       if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
-      if (typeof value === 'string' && /^-?\\d+$/.test(value.trim())) return BigInt(value.trim());
+      if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) return BigInt(value.trim());
     } catch {
       // Use one stable validation error for malformed amount bounds.
     }
@@ -31,7 +31,7 @@ export function filterProofOfSpendEvents(events, criteria = {}) {
   };
   const parseLedgerBound = (value, name) => {
     if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return value;
-    if (typeof value === 'string' && /^\\d+$/.test(value.trim())) {
+    if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
       const parsed = Number(value.trim());
       if (Number.isSafeInteger(parsed)) return parsed;
     }

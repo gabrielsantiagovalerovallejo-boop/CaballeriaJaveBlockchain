@@ -303,7 +303,7 @@ describe('Proof of Spend reference indexer', () => {
       assert.equal(calls, 1);
       assert.equal(result.indexedCount, 0);
       assert.equal(readFileSync(outputPath, 'utf8').split('\n').filter(Boolean).length, 2500);
-      assert.equal(loadCheckpoint(checkpointPath).seenIds.length, 2500 > 10000 ? 10000 : 2500);
+      assert.equal(loadCheckpoint(checkpointPath).seenIds.length, 2500);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
