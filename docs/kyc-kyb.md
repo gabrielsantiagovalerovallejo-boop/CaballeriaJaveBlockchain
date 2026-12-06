@@ -162,23 +162,23 @@ compliance.
 
 ## Upload binary identity evidence through SEP-12
 
-When the anchor requests a binary SEP-9 field (for example \`photo_id_front\`),
-use the file helper. It sends the file as a single \`multipart/form-data\`
-\`POST /customer/files\`, receives the provider's \`file_id\`, and then links
-that ID in the corresponding \`PUT /customer\` field
-(\`photo_id_front_file_id\`). The helper accepts JPEG, PNG and PDF files up
+When the anchor requests a binary SEP-9 field (for example `photo_id_front`),
+use the file helper. It sends the file as a single `multipart/form-data`
+`POST /customer/files`, receives the provider's `file_id`, and then links
+that ID in the corresponding `PUT /customer` field
+(`photo_id_front_file_id`). The helper accepts JPEG, PNG and PDF files up
 to 10 MiB, requires HTTPS, disables redirects, and does not print file bytes
 or provider response bodies.
 
-\`\`\`bash
-python -m examples.sep12_files donor \\
-  --home-domain anchor.example.org \\
-  --file-field photo_id_front --file private-kyc/id-front.jpg \\
-  --data-file private-kyc/donor-fields.json
-\`\`\`
+```bash
+CUSTOMER_ID="$(python -m examples.sep12_files donor \
+  --home-domain anchor.example.org \
+  --file-field photo_id_front --file private-kyc/id-front.jpg \
+  --data-file private-kyc/donor-fields.json)"
+```
 
 Use the exact binary field name returned by the anchor's authenticated
-\`GET /customer\` response; the example field above is illustrative. The
+`GET /customer` response; the example field above is illustrative. The
 file upload is performed before the customer PUT, as required by SEP-12's
 file-reference flow. If the second request fails, the uploaded file may remain
 unreferenced until the provider's expiry policy removes it; reconcile before
@@ -194,17 +194,17 @@ policy.
 
 Before collecting or updating customer data, query the anchor's current
 requirements. The helper exposes the status and missing-field schema
-(\`type\`, \`description\`, \`optional\`, and \`choices\`) while deliberately
+(`type`, `description`, `optional`, and `choices`) while deliberately
 omitting customer-provided values and free-text case messages.
 
-\`\`\`bash
-python -m examples.sep12_requirements donor \\
+```bash
+python -m examples.sep12_requirements donor \
   --home-domain anchor.example.org --customer-id "$DONOR_CUSTOMER_ID"
-\`\`\`
+```
 
-Use \`--by-token\` when the provider identifies the customer from the SEP-10
-JWT. For \`NEEDS_INFO\`, collect only the fields returned by the anchor and
-submit them through \`sep12_submit.py\` or \`sep12_files.py\`; repeat the GET
+Use `--by-token` when the provider identifies the customer from the SEP-10
+JWT. For `NEEDS_INFO`, collect only the fields returned by the anchor and
+submit them through `sep12_submit.py` or `sep12_files.py`; repeat the GET
 after each update until the anchor reports a terminal state. The schema is
 provider-defined and must not be guessed or hard-coded. Binary fields should
 use the file-upload helper above.
