@@ -9,6 +9,7 @@ Checks:
 3. Makefile contains no space-indented recipe lines (all recipes use tabs).
 4. JSON files in deployments/, docs/schemas/, examples/fixtures/, and
    examples/package.json parse as valid JSON.
+5. Shell scripts have a Bash shebang, strict mode, executable bit and valid syntax.
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -111,7 +114,25 @@ def check_scripts_hygiene(repo_root: Path = REPO_ROOT) -> list[str]:
         if f"examples/{cli.name}" not in cli_docs_text:
             errors.append(f"examples/{cli.name}: not documented in docs/cli-tools.md")
 
-    # 4. Validate JSON files across key directories
+    # 4. Validate shell script permissions and syntax
+    for shell_script in sorted(scripts_dir.glob("*.sh")):
+        rel = f"scripts/{shell_script.name}"
+        lines = shell_script.read_text(encoding="utf-8").splitlines()
+        if not lines or lines[0].strip() != "#!/usr/bin/env bash":
+            errors.append(f"{rel}: missing Bash shebang on line 1")
+        if "set -euo pipefail" not in lines:
+            errors.append(f"{rel}: missing strict Bash mode (set -euo pipefail)")
+        if not shell_script.stat().st_mode & stat.S_IXUSR:
+            errors.append(f"{rel}: missing executable owner bit")
+        result = subprocess.run(
+            ["bash", "-n", str(shell_script)],
+            capture_output=True, text=True, check=False,
+        )
+        if result.returncode != 0:
+            detail = result.stderr.strip().splitlines()
+            errors.append(f"{rel}: Bash syntax check failed ({detail[-1] if detail else 'unknown error'})")
+
+    # 5. Validate JSON files across key directories
     json_globs = [
         repo_root / "deployments",
         repo_root / "docs" / "schemas",
