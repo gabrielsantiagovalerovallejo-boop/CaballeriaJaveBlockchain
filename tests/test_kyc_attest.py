@@ -28,7 +28,7 @@ class KycAttestTests(unittest.TestCase):
 
         def runner(command, *, check, env, capture_output, text):
             calls.append((command, check, env))
-            return SimpleNamespace(returncode=0, stdout="true\\n" if "--send=no" in command else "")
+            return SimpleNamespace(returncode=0, stdout="true\n" if "--send=no" in command else "")
 
         with redirect_stdout(output):
             result = kyc_attest.attest(
@@ -99,7 +99,7 @@ class KycAttestTests(unittest.TestCase):
             calls.append(command)
             if len(calls) == 1:
                 return SimpleNamespace(returncode=0, stdout="transaction submitted")
-            return SimpleNamespace(returncode=0, stdout="false\\n")
+            return SimpleNamespace(returncode=0, stdout="false\n")
 
         errors = io.StringIO()
         with redirect_stderr(errors):
