@@ -24,9 +24,8 @@ gh release download "$RELEASE_TAG" --repo santimaxx/CaballeriaJaveBlockchain \
 git fetch --tags origin "$RELEASE_TAG"
 ```
 
-Deploy the exact release asset (the helper verifies that it belongs to the
-release and that its signed provenance came from this repository's release
-workflow before uploading it):
+Deploy the exact release asset (the helper verifies its signed provenance came
+from this repository's release workflow and is bound to the exact version tag):
 
 ```bash
 VERIFIER="$(stellar keys address kyc-verifier)"
@@ -34,8 +33,8 @@ make deploy-kyc NETWORK=testnet DEPLOY_ARGS="--source kyc-verifier --verifier $V
 REGISTRY_ID="$(python -c 'import json; print(json.load(open("deployments/testnet.json"))["contracts"]["kyc-registry"]["contract_id"])')"
 ```
 
-The helper requires a clean working tree, verifies the release asset with
-`gh release verify-asset` and `gh attestation verify`, checks the expected
+The helper requires a clean working tree, verifies the artifact with
+`gh attestation verify` including the exact `refs/tags/$RELEASE_TAG` source ref, checks the expected
 event-schema and source-repository metadata, confirms that the source identity
 resolves to the primary verifier address, and records the contract ID, WASM
 hash, release tag, source commit, event schema and verifier in
