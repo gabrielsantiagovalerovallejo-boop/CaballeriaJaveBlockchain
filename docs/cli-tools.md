@@ -80,6 +80,8 @@ discrepancies and duplicate receipt records in `reportChecks`, alongside the agg
 | `make deploy` | `scripts/deploy.sh` | Deploy the budget treasury with its configured admins and asset token |
 | `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Build, deploy and record the KYC registry only when the CLI signer matches the primary verifier; mainnet requires explicit confirmation |
 
+The CI workflow is available for manual execution as well as push and pull-request checks. If no run appears automatically, open the repository's **Actions → CI → Run workflow**, select `main`, and inspect the `Lint`, `Test` and `Python tests and manifest checks` jobs before deployment.
+
 ## 5. Composable End-to-End Audit Pipeline
 
 ```bash
