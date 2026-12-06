@@ -9,7 +9,7 @@ from examples import kyc_trust_check
 
 REGISTRY = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4"
 DONOR = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
-FOUNDATION = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
+FOUNDATION = "GABAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEJXA"
 
 
 class KycTrustCheckTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class KycTrustCheckTests(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             result = kyc_trust_check.main(
-                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION[:-1] + "G"],
+                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION],
                 runner=runner,
             )
         self.assertEqual(result, 0)
@@ -46,7 +46,7 @@ class KycTrustCheckTests(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             result = kyc_trust_check.main(
-                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION[:-1] + "G"],
+                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION],
                 runner=runner,
             )
         self.assertEqual(result, 1)
@@ -56,7 +56,7 @@ class KycTrustCheckTests(unittest.TestCase):
     def test_unknown_cli_output_fails_closed(self):
         with redirect_stderr(io.StringIO()) as error:
             result = kyc_trust_check.main(
-                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION[:-1] + "G"],
+                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION],
                 runner=lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout="maybe"),
             )
         self.assertEqual(result, 2)
@@ -65,7 +65,7 @@ class KycTrustCheckTests(unittest.TestCase):
     def test_cli_error_or_missing_binary_produces_no_trust_result(self):
         with redirect_stderr(io.StringIO()) as error:
             result = kyc_trust_check.main(
-                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION[:-1] + "G"],
+                [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION],
                 runner=lambda *args, **kwargs: SimpleNamespace(returncode=1, stdout=""),
             )
         self.assertEqual(result, 2)
@@ -74,7 +74,7 @@ class KycTrustCheckTests(unittest.TestCase):
         with patch.object(kyc_trust_check.subprocess, "run", side_effect=FileNotFoundError()):
             with redirect_stderr(io.StringIO()) as missing:
                 result = kyc_trust_check.main(
-                    [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION[:-1] + "G"],
+                    [REGISTRY, "--donor", DONOR, "--foundation", FOUNDATION],
                 )
         self.assertEqual(result, 2)
         self.assertIn("Install Stellar CLI 27", missing.getvalue())
@@ -86,7 +86,7 @@ class KycTrustCheckTests(unittest.TestCase):
             self.assertRaises(SystemExit) as raised,
         ):
             kyc_trust_check.main(
-                [DONOR, "--donor", DONOR, "--foundation", FOUNDATION[:-1] + "G"],
+                [DONOR, "--donor", DONOR, "--foundation", FOUNDATION],
             )
         self.assertEqual(raised.exception.code, 2)
         run.assert_not_called()
