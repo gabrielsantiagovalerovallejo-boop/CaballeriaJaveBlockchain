@@ -8,12 +8,18 @@ to its address off the ledger before recording a real decision.
 ## Deploy with the primary verifier
 
 ```bash
-stellar contract build --package kyc-registry --locked
-VERIFIER=$(stellar keys address kyc-verifier)
-REGISTRY_ID=$(stellar contract deploy \
-  --network testnet --source-account kyc-verifier \
-  --wasm target/wasm32v1-none/release/kyc_registry.wasm -- --verifier "$VERIFIER")
+VERIFIER="$(stellar keys address kyc-verifier)"
+make deploy-kyc NETWORK=testnet DEPLOY_ARGS="--source kyc-verifier --verifier $VERIFIER"
+REGISTRY_ID="$(python -c 'import json; print(json.load(open("deployments/testnet.json"))["contracts"]["kyc-registry"]["contract_id"])')"
 ```
+
+The deployment helper requires a clean working tree, confirms that the source
+identity resolves to the primary verifier address (the constructor requires
+that verifier's signature), builds the KYC registry, uploads/deploys the WASM,
+and records the contract ID, WASM hash, source commit and primary verifier in
+`deployments/testnet.json`. The build is explicitly recorded as local and
+not SEP-55 attested (`build_verified: false`). Review and commit the updated
+manifest before proceeding.
 
 ## Contract-only smoke test (bypasses SEP-12)
 
@@ -60,9 +66,9 @@ transaction hashes for the approval and revocation.
 ## Demo checklist
 
 - Install `requirements-kyc.txt`, obtain a SEP-10 JWT from the trusted anchor with
-  `examples/sep10_auth.py`, and show that the token is used as the SEP-12 Bearer credential.
+  `python -m examples.sep10_auth`, and show that the token is used as the SEP-12 Bearer credential.
 - Submit fictional donor and foundation fields with `python -m examples.sep12_submit donor --home-domain <ANCHOR_HOME_DOMAIN> --data-file private-kyc/donor.json` and the equivalent `organization` command; retain the returned customer IDs off-chain. The helper discovers `KYC_SERVER` from SEP-1 and falls back to `TRANSFER_SERVER`.
-- Poll each returned ID with `examples/sep12_status.py` and show the provider's actual status for both KYC and KYB.
+- Poll each returned ID with `python -m examples.sep12_status` and show the provider's actual status for both KYC and KYB.
 - Run `python -m examples.sep12_demo` as a separate offline fallback, showing `ACCEPTED` alongside one non-accepted result.
 - Run `python -m examples.sep12_demo --unavailable` and show the separate provider error.
 - Show that querying a new address returns `false`, then approve both demo profiles.
@@ -71,7 +77,7 @@ transaction hashes for the approval and revocation.
 - Run `python -m examples.kyc_attest donor ... --confirm-binding --confirm-review` first
   without `--submit` to preview, then repeat with `--submit` to broadcast only after a reviewer
   confirms the off-chain binding and case decision.
-- Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer. The `kyc_attest --submit` command also performs a read-only `is_verified` check after submission and confirms `true` for accepted cases and `false` for non-approved cases.
+- Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer. The `kyc_attest --submit` command verifies the exact status/expiry with `has_record` and additionally checks `is_verified` for an active approval.
 - Keep any real identity information and credentials out of the demo recording. The local
   SEP-10 signing helper is for a dedicated testnet key only; production wallets must sign
   challenges client-side and must never send their secret seed to the application.
