@@ -145,7 +145,7 @@ class KycAttestTests(unittest.TestCase):
             )
         self.assertEqual(result, 3)
         self.assertEqual(len(calls), 4)
-        self.assertIn("read-back did not confirm", errors.getvalue())
+        self.assertIn("read-back did not match", errors.getvalue())
 
     def test_signer_mismatch_stops_before_registry_transaction(self):
         calls = []
