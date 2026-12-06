@@ -36,7 +36,7 @@ class KycAttestTests(unittest.TestCase):
                 return SimpleNamespace(
                     returncode=tx_returncode, stdout="transaction submitted",
                 )
-            if "is_verified" in command:
+            if "has_record" in command:
                 return SimpleNamespace(returncode=0, stdout=readback)
             raise AssertionError(f"Unexpected command: {command}")
 
@@ -78,19 +78,19 @@ class KycAttestTests(unittest.TestCase):
                 self.args,
                 environ={"SEP12_TOKEN": "token", "SEP12_DONOR_TYPE": "donor-kyc"},
                 status_reader=lambda *args: "PROCESSING",
-                runner=self.runner(calls, readback="false\n"),
+                runner=self.runner(calls),
             )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
         self.assertEqual(calls[2][0][calls[2][0].index("--kind") + 1], "Kyc")
-        self.assertIn("is_verified returned false", output.getvalue())
+        self.assertIn("Unverified with expiry ledger 0 confirmed", output.getvalue())
 
     def test_rejected_provider_status_is_written_as_rejected(self):
         calls = []
         result = kyc_attest.attest(
             self.args, environ=self.environment,
             status_reader=lambda *args: "REJECTED",
-            runner=self.runner(calls, readback="false\n"),
+            runner=self.runner(calls),
         )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Rejected")
@@ -100,7 +100,7 @@ class KycAttestTests(unittest.TestCase):
         result = kyc_attest.attest(
             self.args, environ=self.environment,
             status_reader=lambda *args: "NEEDS_INFO",
-            runner=self.runner(calls, readback="false\n"),
+            runner=self.runner(calls),
         )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
