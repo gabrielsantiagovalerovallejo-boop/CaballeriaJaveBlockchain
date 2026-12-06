@@ -12,12 +12,12 @@ class TypeScriptBindingApiTests(unittest.TestCase):
             generated = root / "generated.ts"
             committed = root / "committed.ts"
             source = (
-                "export const Errors = {\\n"
-                '  18: {message:"CounterpartyNotVerified"}\\n'
-                "}\\n"
-                "export interface Client {\\n"
-                "  fund: ({from}: {from: string}) => Promise<Result>\\n"
-                "}\\n"
+                "export const Errors = {\n"
+                '  18: {message:"CounterpartyNotVerified"}\n'
+                "}\n"
+                "export interface Client {\n"
+                "  fund: ({from}: {from: string}) => Promise<Result>\n"
+                "}\n"
             )
             generated.write_text(source, encoding="utf-8")
             committed.write_text(source, encoding="utf-8")
@@ -32,13 +32,13 @@ class TypeScriptBindingApiTests(unittest.TestCase):
             generated = root / "generated.ts"
             committed = root / "committed.ts"
             generated.write_text(
-                'export const Errors = {\\n  18: {message:"CounterpartyNotVerified"}\\n}\\n'
-                "export interface Client {\\n  fund: (options?: MethodOptions) => Promise<Result>\\n}\\n",
+                'export const Errors = {\n  18: {message:"CounterpartyNotVerified"}\n}\n'
+                "export interface Client {\n  fund: (options?: MethodOptions) => Promise<Result>\n}\n",
                 encoding="utf-8",
             )
             committed.write_text(
-                'export const Errors = {\\n  17: {message:"InvalidRecipient"}\\n}\\n'
-                "export interface Client {\\n  funds: (options?: MethodOptions) => Promise<Result>\\n}\\n",
+                'export const Errors = {\n  17: {message:"InvalidRecipient"}\n}\n'
+                "export interface Client {\n  funds: (options?: MethodOptions) => Promise<Result>\n}\n",
                 encoding="utf-8",
             )
             errors = check_typescript_binding_api.check_bindings(generated, committed)
