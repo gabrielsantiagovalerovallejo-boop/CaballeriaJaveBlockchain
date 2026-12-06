@@ -14,6 +14,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep_domain import normalize_home_domain
+from .sep12_status import is_safe_bearer_token
 
 try:
     import tomllib
@@ -152,8 +153,8 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             token_payload = _json_object(_read_response(response), "token")
         token = token_payload.get("token")
-        if not isinstance(token, str) or not token.strip():
-            raise Sep10Error("SEP-10 provider did not issue a session token.")
+        if not is_safe_bearer_token(token):
+            raise Sep10Error("SEP-10 provider did not issue a valid session token.")
         return token
     except Sep10Error:
         raise
