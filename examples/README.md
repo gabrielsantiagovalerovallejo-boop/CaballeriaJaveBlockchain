@@ -3,7 +3,7 @@
 ## KYC / KYB verification (SEP-12 and `kyc-registry`)
 
 [`sep12_status.py`](sep12_status.py) reads a donor or organisation's verification status from an
-anchor using SEP-12, and [`registry_status.py`](registry_status.py) queries the deployed
+anchor using SEP-12, [`sep10_auth.py`](sep10_auth.py) performs the SEP-10 challenge/signature/JWT flow for a controlled testnet signer, [`kyc_attest.py`](kyc_attest.py) attests a reviewed `ACCEPTED` case and confirms it with an on-chain read-back, and [`registry_status.py`](registry_status.py) queries the deployed
 `kyc-registry` contract without a signer. See the [KYC/KYB guide](../docs/kyc-kyb.md) and
 [testnet walkthrough](../docs/kyc-testnet.md) for a test with fictional data.
 
