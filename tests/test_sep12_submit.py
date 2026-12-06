@@ -1,6 +1,9 @@
 import io
 import json
 import unittest
+import tempfile
+from contextlib import redirect_stdout
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
@@ -88,6 +91,28 @@ class Sep12SubmitTests(unittest.TestCase):
             sep12_submit.submit_customer(
                 self.server, "donor-kyc", "token", self.fields, opener=opener,
             )
+
+
+    def test_cli_prints_only_provider_id_not_customer_fields(self):
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".json") as source:
+            json.dump(self.fields, source)
+            source.flush()
+            output = io.StringIO()
+            with (
+                patch.dict("os.environ", {
+                    "SEP12_TOKEN": "short-lived-jwt",
+                    "SEP12_DONOR_TYPE": "donor-kyc",
+                }, clear=True),
+                patch.object(sep12_submit, "OPENER", self.opener),
+                redirect_stdout(output),
+            ):
+                result = sep12_submit.main([
+                    "donor", "--server", self.server, "--data-file", source.name,
+                ])
+        self.assertEqual(result, 0)
+        self.assertEqual(output.getvalue(), "provider-customer-123\\n")
+        self.assertNotIn("Fictional", output.getvalue())
+        self.assertNotIn("Donor", output.getvalue())
 
     def test_http_errors_do_not_disclose_provider_body(self):
         error = HTTPError(self.server, 401, "private customer details", {}, None)
