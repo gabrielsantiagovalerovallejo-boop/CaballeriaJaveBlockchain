@@ -557,6 +557,30 @@ fn funding_rejects_a_donor_at_the_kyc_expiry_ledger() {
 }
 
 #[test]
+fn funding_rejects_a_foundation_at_the_kyb_expiry_ledger() {
+    let c = setup();
+    c.registry_client.set_status(
+        &c.registry_verifier,
+        &c.funder,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &1000,
+    );
+    c.env.ledger().set_sequence_number(900);
+
+    assert_eq!(
+        c.client.try_fund(
+            &c.funder,
+            &project(&c.env),
+            &funder_a(&c.env),
+            &1,
+        ),
+        Err(Ok(Error::CounterpartyNotVerified))
+    );
+    assert_eq!(c.token.balance(&c.client.address), 0);
+}
+
+#[test]
 fn funding_overflow_is_rejected_before_tokens_are_transferred() {
     let c = setup();
     let key = crate::types::FundKey {
