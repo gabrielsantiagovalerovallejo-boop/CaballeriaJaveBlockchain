@@ -1,11 +1,11 @@
 PYTHON ?= python3
 
-.PHONY: all ci fmt fmt-check lint test test-python test-kyc test-examples check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-bindings check-hygiene check-all build bindings deploy deploy-kyc clean
+.PHONY: all ci fmt fmt-check lint test test-python test-kyc test-examples test-typescript check-manifests check-docs check-toolchain check-schemas check-errors check-events check-storage check-charts check-kyc check-ttl check-workspace check-bindings check-hygiene check-all build bindings deploy deploy-kyc clean
 
 all: fmt-check lint test build
 
 # Full local quality gate; install requirements-kyc.txt and Node dependencies first.
-ci: fmt-check lint test check-all test-examples build
+ci: fmt-check lint test check-all test-examples test-typescript build
 
 fmt:
 	cargo fmt --all
@@ -14,10 +14,10 @@ fmt-check:
 	cargo fmt --all -- --check
 
 lint: fmt-check
-	cargo clippy --workspace --all-targets -- -D warnings
+	cargo clippy --locked --workspace --all-targets -- -D warnings
 
 test:
-	cargo test --workspace
+	cargo test --locked --workspace
 	$(MAKE) test-python
 
 test-python:
@@ -29,6 +29,10 @@ test-kyc:
 
 test-examples:
 	npm --prefix examples test
+
+test-typescript:
+	npm --prefix bindings/typescript/budget-treasury install --no-package-lock --ignore-scripts
+	npm --prefix bindings/typescript/budget-treasury run build
 
 check-manifests:
 	$(PYTHON) -B scripts/validate_manifests.py
