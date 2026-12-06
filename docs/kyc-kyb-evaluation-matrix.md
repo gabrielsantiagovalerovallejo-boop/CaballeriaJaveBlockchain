@@ -138,6 +138,8 @@ all of the following are available:
 - Two controlled test accounts and fictional donor/foundation data that satisfy
   that anchor's actual requirements.
 - A funded verifier account and a KYC registry deployed on testnet from the reviewed, provenance-verified release asset; the resulting contract ID, WASM hash, release tag and source commit must be recorded in `deployments/testnet.json`.
+- A new KYC-gated `budget-treasury` deployed with the same registry and the foundation account bound at construction; the manifest must record both addresses.
+- A funding simulation showing rejection when either donor KYC or foundation KYB is missing, revoked or expired, and success only when both are active.
 - Live provider responses and testnet transaction/event evidence.
 - A successful CI run for the exact source commit used to create the release.
 
