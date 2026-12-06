@@ -48,6 +48,7 @@ JWT, upload a customer, or create an on-chain record.
 | SEP-12 status query | `examples/sep12_status.py` |
 | Missing-field schema and `NEEDS_INFO` | `examples/sep12_requirements.py` |
 | Binary evidence upload and file references | `examples/sep12_files.py` |
+| Authenticated customer-data deletion | `examples/sep12_delete.py` |
 | KYC/KYB status-to-registry mapping | `examples/kyc_attest.py` |
 
 Anchor-specific field names, accepted customer types, optional endpoints,
