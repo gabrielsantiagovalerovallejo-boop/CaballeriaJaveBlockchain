@@ -20,8 +20,10 @@ Readers must ignore events from contracts whose meta does not declare
 
 Defined in [`contracts/kyc-registry/src/events.rs`](../contracts/kyc-registry/src/events.rs).
 Verification updates are emitted on every `set_status` call; delegate-management events are
-emitted only when the permission state changes. Customer IDs, credentials and identity
-documents stay off the ledger.
+emitted only when the permission state changes. Replacing a pending primary-verifier
+successor emits a cancellation event for the superseded address before the new proposal;
+repeating the same pending proposal emits no duplicate event. Customer IDs, credentials and
+identity documents stay off the ledger.
 
 | Event | Topics | Data |
 |---|---|---|
