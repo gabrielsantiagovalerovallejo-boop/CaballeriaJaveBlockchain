@@ -95,7 +95,12 @@ The text-field helper sends JSON. For binary SEP-9 fields, the `sep12_files` hel
 ## Attest a reviewed case to the registry
 
 After obtaining `SEP12_TOKEN`, configure the provider's role-specific type and run the
-attestation helper. It requires explicit confirmation of both the off-chain customer/address
+attestation helper. The SEP-10 JWT must be unexpired and its `sub` claim must exactly match
+`--subject`; otherwise the command stops before querying SEP-12 or submitting a registry
+transaction. The helper parses the claim but does not verify the JWT signature itself: the
+anchor validates that signature when it receives the Bearer token through SEP-12. This prevents
+an operator from accidentally attaching a valid session for one wallet to a different on-chain
+subject. The helper also requires explicit confirmation of the off-chain customer/address
 binding and the human review. It never writes the provider customer ID or identity documents to
 Stellar. Without `--submit`, it previews the result; with `--submit`, it sends the approved
 status to the registry using the configured Stellar CLI signer:
