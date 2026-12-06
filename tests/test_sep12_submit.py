@@ -148,5 +148,25 @@ class Sep12SubmitTests(unittest.TestCase):
         self.assertNotIn("private customer details", str(raised.exception))
 
 
+    def test_cli_can_discover_sep12_server_from_home_domain(self):
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".json") as source:
+            json.dump(self.fields, source)
+            source.flush()
+            discovery = patch("examples.sep12_submit.discover_sep12_server",
+                              return_value="https://discovered.anchor.test/kyc")
+            with (
+                discovery as discover,
+                patch.dict("os.environ", {
+                    "SEP12_TOKEN": "short-lived-jwt",
+                    "SEP12_DONOR_TYPE": "donor-kyc",
+                }, clear=True),
+                patch.object(sep12_submit, "OPENER", self.opener),
+            ):
+                self.assertEqual(sep12_submit.main([
+                    "donor", "--home-domain", "anchor.test", "--data-file", source.name,
+                ]), 0)
+            discover.assert_called_once_with("anchor.test")
+        self.assertEqual(urlsplit(self.opener.requests[0][0].full_url).netloc, "discovered.anchor.test")
+
 if __name__ == "__main__":
     unittest.main()
