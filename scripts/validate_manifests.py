@@ -77,7 +77,7 @@ def validate_entry(label: str, entry: object, *, is_retired: bool = False) -> li
     if label.endswith("contracts.budget-treasury"):
         gate = entry.get("kyc_gate")
         version = entry.get("version")
-        version_match = re.match(r"^(\\d+)\\.(\\d+)\\.(\\d+)", version) if isinstance(version, str) else None
+        version_match = re.match(r"^(\d+)\.(\d+)\.(\d+)", version) if isinstance(version, str) else None
         version_tuple = tuple(int(part) for part in version_match.groups()) if version_match else None
         requires_gate = gate == "required" or (version_tuple is not None and version_tuple >= (0, 5, 0))
         if gate not in (None, "required", "not_enforced_legacy_demo"):
