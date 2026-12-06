@@ -49,6 +49,7 @@ off-chain case using a protected case reference.
 | Verifier | Was the primary or an active delegate at the time of the update |
 | Provider result | `ACCEPTED` at decision time for an approval |
 | Address binding | Independently confirmed and recorded off-chain |
+| On-chain read-back | `has_record` confirms exact status/expiry; `is_verified` is true for active approvals |
 | Evidence handling | Stored in the approved restricted system, not on-chain |
 
 ## 3. Expiry and stale approval review
