@@ -11,9 +11,9 @@ anchor using SEP-12, [`sep12_requirements.py`](sep12_requirements.py) exposes th
 The bilateral check is read-only. It returns success only when both the donor's `Kyc` and the foundation's `Kyb` record are active at the queried ledger state:
 
 ```bash
-python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \\
-  --donor "$DONOR_STELLAR_ADDRESS" \\
-  --foundation "$FOUNDATION_STELLAR_ADDRESS" \\
+python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \
+  --donor "$DONOR_STELLAR_ADDRESS" \
+  --foundation "$FOUNDATION_STELLAR_ADDRESS" \
   --network testnet
 ```
 
