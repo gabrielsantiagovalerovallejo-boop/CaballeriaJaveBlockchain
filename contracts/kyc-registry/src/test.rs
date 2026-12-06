@@ -88,6 +88,74 @@ fn test_approved_kyc_and_kyb_within_expiry() {
 }
 
 #[test]
+fn bilateral_verification_uses_both_subject_kinds_and_one_snapshot() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+    let foundation = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+    assert!(!client.is_pair_verified(&donor, &foundation));
+
+    client.set_status(
+        &verifier,
+        &foundation,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &600,
+    );
+    assert!(client.is_pair_verified(&donor, &foundation));
+
+    // Revoking one side breaks the pair but never changes the other side.
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Revoked,
+        &0,
+    );
+    assert!(!client.is_pair_verified(&donor, &foundation));
+    assert!(client.is_verified(&foundation, &SubjectKind::Kyb));
+}
+
+#[test]
+fn bilateral_verification_expires_at_the_earlier_subject_boundary() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+    let foundation = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &200,
+    );
+    client.set_status(
+        &verifier,
+        &foundation,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &300,
+    );
+
+    env.ledger().set_sequence_number(199);
+    assert!(client.is_pair_verified(&donor, &foundation));
+    env.ledger().set_sequence_number(200);
+    assert!(!client.is_pair_verified(&donor, &foundation));
+    assert!(client.is_verified(&foundation, &SubjectKind::Kyb));
+}
+
+#[test]
 fn test_expired_verification_returns_false() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
