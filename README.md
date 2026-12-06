@@ -24,7 +24,7 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 | Contract | Status | What it does | Reference |
 |---|---|---|---|
 | `budget-treasury` | Active, testnet | Reference implementation of Proof of Spend: budget lines per funder, expenses and payments with two signers and a supporting document | [README](contracts/budget-treasury/README.md) |
-| `kyc-registry` | Active, dev/testnet | On-chain KYC/KYB verification registry managed by a primary verifier and authorised delegates | [README](contracts/kyc-registry/README.md) |
+| `kyc-registry` | Implemented; testnet deployment pending | On-chain KYC/KYB verification registry managed by a primary verifier and authorised delegates | [README](contracts/kyc-registry/README.md) |
 | `fund-tracker` | Legacy | Budget allocated to each project, attested by the platform | [README](contracts/fund-tracker/README.md) |
 | `expense-anchor` | Legacy | Expenses anchored by the platform with the hash of their receipt | [README](contracts/expense-anchor/README.md) |
 | `sbt-badge` | Legacy | Non-transferable reputation badges | [README](contracts/sbt-badge/README.md) |
