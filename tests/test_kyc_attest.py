@@ -99,7 +99,7 @@ class KycAttestTests(unittest.TestCase):
         def runner(command, *, check, env, capture_output=False, text=False):
             calls.append(command)
             if "--send=no" in command:
-                return SimpleNamespace(returncode=0, stdout="false\\n")
+                return SimpleNamespace(returncode=0, stdout="false\n")
             return SimpleNamespace(returncode=0, stdout="")
 
         result = kyc_attest.attest(
