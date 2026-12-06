@@ -11,7 +11,7 @@ class StripBindingDeployTests(unittest.TestCase):
             path = Path(tmp) / "index.ts"
             path.write_text(
                 "export class Client extends ContractClient {\n"
-                "  static async deploy<T = Client>(args: Args, options: Options) {\n"
+                "  static async deploy<T = Client>(args: {kyc_registry: string; foundation_subject: string}, options: Options) {\n"
                 "    return ContractClient.deploy(args, options)\n"
                 "  }\n"
                 "  constructor(public readonly options: ContractClientOptions) {}\n"
