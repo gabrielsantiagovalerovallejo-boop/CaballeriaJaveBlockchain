@@ -1,4 +1,4 @@
-"""Attest an accepted SEP-12 case to the Soroban KYC/KYB registry.
+"""Synchronize a reviewed SEP-12 case to the Soroban KYC/KYB registry.
 
 The command deliberately requires separate operator confirmations for the off-chain
 customer/address binding and human review. It never writes identity data to Stellar.
@@ -134,7 +134,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--submit", action="store_true",
-        help="Broadcast set_status after the SEP-12 response is ACCEPTED.",
+        help="Broadcast the reviewed SEP-12 decision (approval, rejection or unverified).",
     )
     args = parser.parse_args(argv)
     try:
