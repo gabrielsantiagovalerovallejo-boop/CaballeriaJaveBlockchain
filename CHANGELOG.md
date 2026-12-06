@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add authenticated SEP-12 multipart document upload and link the returned file ID through PUT /customer.
+- Bound file size and media types, require HTTPS, disable redirects, and keep evidence out of logs.
+
+
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).

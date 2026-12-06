@@ -137,3 +137,33 @@ It documents the trust boundaries between the anchor, case-management system,
 verifier signers and Soroban registry, plus abuse cases and deployment gates.
 Neither guide is an independent security audit or a statement of legal
 compliance.
+
+## Upload binary identity evidence through SEP-12
+
+When the anchor requests a binary SEP-9 field (for example \`photo_id_front\`),
+use the file helper. It sends the file as a single \`multipart/form-data\`
+\`POST /customer/files\`, receives the provider's \`file_id\`, and then links
+that ID in the corresponding \`PUT /customer\` field
+(\`photo_id_front_file_id\`). The helper accepts JPEG, PNG and PDF files up
+to 10 MiB, requires HTTPS, disables redirects, and does not print file bytes
+or provider response bodies.
+
+\`\`\`bash
+python -m examples.sep12_files donor \\
+  --server https://anchor.example.org/kyc \\
+  --file-field photo_id_front --file private-kyc/id-front.jpg \\
+  --data-file private-kyc/donor-fields.json
+\`\`\`
+
+Use the exact binary field name returned by the anchor's authenticated
+\`GET /customer\` response; the example field above is illustrative. The
+file upload is performed before the customer PUT, as required by SEP-12's
+file-reference flow. If the second request fails, the uploaded file may remain
+unreferenced until the provider's expiry policy removes it; reconcile before
+re-uploading. Never use real identity documents in repository fixtures or
+public demos.
+
+This helper deliberately does not claim to implement every provider's optional
+nested-file conventions, callback handling or customer deletion. Those
+capabilities must be added against the anchor's published schema and retention
+policy.

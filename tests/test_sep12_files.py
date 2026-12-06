@@ -1,0 +1,96 @@
+import io
+import json
+import tempfile
+import unittest
+from urllib.parse import urlsplit
+
+from examples import sep12_files
+
+
+class FakeResponse(io.BytesIO):
+    def __init__(self, body, status=200):
+        super().__init__(body)
+        self.status = status
+    def __enter__(self):
+        return self
+    def __exit__(self, *_):
+        self.close()
+
+
+class RecordingOpener:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+    def open(self, request, *, timeout):
+        self.requests.append((request, timeout))
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+class Sep12FileTests(unittest.TestCase):
+    def test_upload_uses_multipart_and_returns_file_id(self):
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
+            source.write(b"fake-jpeg")
+            source.flush()
+            opener = RecordingOpener([FakeResponse(b'{"file_id":"file-123"}')])
+            file_id = sep12_files.upload_file("https://anchor.example.test/kyc",
+                                              "jwt", source.name, opener=opener)
+        self.assertEqual(file_id, "file-123")
+        request, _ = opener.requests[0]
+        self.assertEqual(request.get_method(), "POST")
+        self.assertEqual(urlsplit(request.full_url).path, "/kyc/customer/files")
+        self.assertEqual(request.get_header("Authorization"), "Bearer jwt")
+        self.assertIn("multipart/form-data; boundary=", request.get_header("Content-type"))
+        self.assertIn(b'name="file"; filename=', request.data)
+        self.assertIn(b"fake-jpeg", request.data)
+
+    def test_upload_is_linked_in_following_customer_put(self):
+        with tempfile.NamedTemporaryFile(suffix=".png") as source:
+            source.write(b"png")
+            source.flush()
+            opener = RecordingOpener([
+                FakeResponse(b'{"file_id":"file-456"}'),
+                FakeResponse(b'{"id":"customer-789"}', 202),
+            ])
+            customer = sep12_files.upload_and_submit(
+                "https://anchor.example.test/kyc", "donor", "jwt", source.name,
+                "photo_id_front", {"first_name": "Fictional"}, opener=opener)
+        self.assertEqual(customer, "customer-789")
+        self.assertEqual([x[0].get_method() for x in opener.requests], ["POST", "PUT"])
+        payload = json.loads(opener.requests[1][0].data)
+        self.assertEqual(payload["photo_id_front_file_id"], "file-456")
+        self.assertEqual(payload["first_name"], "Fictional")
+
+    def test_rejects_invalid_field_and_insecure_url(self):
+        with self.assertRaises(sep12_files.StatusCheckError):
+            sep12_files.upload_and_submit("https://anchor.example.test/kyc", "donor",
+                "jwt", "missing.jpg", "../photo", {}, opener=RecordingOpener([]))
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
+            source.write(b"image")
+            source.flush()
+            with self.assertRaises(sep12_files.StatusCheckError):
+                sep12_files.upload_file("http://anchor.example.test/kyc", "jwt",
+                                        source.name, opener=RecordingOpener([]))
+
+    def test_rejects_unsupported_file_type(self):
+        with tempfile.NamedTemporaryFile(suffix=".txt") as source:
+            source.write(b"text")
+            source.flush()
+            with self.assertRaises(sep12_files.StatusCheckError):
+                sep12_files.upload_file("https://anchor.example.test/kyc", "jwt",
+                                        source.name, opener=RecordingOpener([]))
+
+    def test_rejects_missing_file_id_without_echoing_response(self):
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as source:
+            source.write(b"pdf")
+            source.flush()
+            opener = RecordingOpener([FakeResponse(b'{"private":"sensitive"}')])
+            with self.assertRaisesRegex(sep12_files.StatusCheckError, "file_id"):
+                sep12_files.upload_file("https://anchor.example.test/kyc", "jwt",
+                                        source.name, opener=opener)
+
+
+if __name__ == "__main__":
+    unittest.main()
