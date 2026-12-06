@@ -73,12 +73,36 @@ export function auditGovernanceEvents(events, { initialAdmins = [] } = {}) {
 
     switch (evt.type) {
       case 'member_added': {
+        if (typeof evt.member !== 'string' || evt.member.trim() === '') {
+          findings.push({
+            index: i,
+            code: 'invalid_member',
+            message: 'member_added requires a non-empty member address.',
+          });
+          break;
+        }
+        if (!['Admin', 'Approver', 'Operator'].includes(evt.role)) {
+          findings.push({
+            index: i,
+            code: 'invalid_member_role',
+            message: `member_added has unsupported role "${String(evt.role)}".`,
+          });
+          break;
+        }
         members.set(evt.member, evt.role);
         checkQuorum(i);
         break;
       }
 
       case 'member_removed': {
+        if (typeof evt.member !== 'string' || evt.member.trim() === '') {
+          findings.push({
+            index: i,
+            code: 'invalid_member',
+            message: 'member_removed requires a non-empty member address.',
+          });
+          break;
+        }
         if (initialAdmins.length > 0 && !members.has(evt.member)) {
           findings.push({
             index: i,
