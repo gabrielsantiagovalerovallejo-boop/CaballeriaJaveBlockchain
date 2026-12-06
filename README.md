@@ -30,8 +30,9 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 | `sbt-badge` | Legacy | Non-transferable reputation badges | [README](contracts/sbt-badge/README.md) |
 
 The KYC/KYB implementation walkthrough and challenge evidence map are in
-[`docs/kyc-kyb.md`](docs/kyc-kyb.md) and
-[`docs/kyc-kyb-evaluation-matrix.md`](docs/kyc-kyb-evaluation-matrix.md).
+[`docs/kyc-kyb.md`](docs/kyc-kyb.md),
+[`docs/kyc-kyb-evaluation-matrix.md`](docs/kyc-kyb-evaluation-matrix.md), and the
+[project pitch](docs/pitch-kyc-kyb.md).
 
 ## KYC/KYB verification — completed Stellar Testnet delivery
 
