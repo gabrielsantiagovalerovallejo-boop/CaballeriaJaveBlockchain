@@ -169,4 +169,6 @@ pub enum Error {
     TooManyMembers = 16,
     /// A payment cannot be sent back to the treasury itself.
     InvalidRecipient = 17,
+    /// Funding requires active donor KYC and foundation KYB in the configured registry.
+    CounterpartyNotVerified = 18,
 }
