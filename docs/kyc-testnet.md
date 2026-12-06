@@ -44,6 +44,28 @@ For an explicitly local development build, omit both `--wasm` and
 `--release`. The helper builds the registry itself and correctly records
 `build_verified: false`; that mode is not a SEP-55-verified deployment.
 
+## Deploy a treasury that enforces the KYC/KYB pair
+
+Deploy the registry first. Then deploy the treasury from the same reviewed
+release and bind it to the foundation's SEP-10 account. The registry contract
+ID is read from `deployments/testnet.json`; the deploy helper refuses to create
+a treasury if that entry is missing. For local-only testnet work with an
+unattested registry, set `ALLOW_UNVERIFIED_KYC_REGISTRY=yes` explicitly. Never
+use that override on mainnet.
+
+```bash
+FOUNDATION_ADDRESS="<foundation SEP-10 G... account>"
+TOKEN_CONTRACT="<testnet asset C... contract>"
+make deploy NETWORK=testnet DEPLOY_ARGS="--source treasury-deployer --admin <ADMIN_1> --admin <ADMIN_2> --token $TOKEN_CONTRACT --symbol USDC --foundation $FOUNDATION_ADDRESS --wasm dist/budget_treasury_${RELEASE_TAG}.wasm --release $RELEASE_TAG"
+```
+
+The new treasury stores the registry and foundation subject at construction.
+Its `fund` entrypoint calls `is_pair_verified(donor, foundation)` and rejects
+the transfer unless both the donor's KYC and the foundation's KYB are active
+at the same ledger snapshot. The current manifest's pre-existing treasury is
+a legacy demo deployment and does not have this gate; deploy a new instance
+before claiming the integrated trust path.
+
 ## Contract-only smoke test (bypasses SEP-12)
 
 This section isolates the Soroban contract. For the rubric's end-to-end SEP-10/SEP-12 flow, use the `kyc_attest` workflow in the demo checklist below.
