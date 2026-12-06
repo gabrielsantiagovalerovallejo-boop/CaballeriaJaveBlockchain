@@ -73,4 +73,4 @@ off-chain responsibility, by design, to keep PII off the ledger (see
 
 The revocation helper submitted `Revoked` with expiry `0`, then incorrectly expected `has_record` to return `false`. That query returns `true` when the exact stored status and expiry match; only `is_verified` should return `false` for a revoked record. This caused a successful revocation to be reported as unconfirmed.
 
-**Resolved.** `examples/kyc_revoke.py` now requires `has_record == true` for the exact `Revoked`/zero-expiry record. The regression test covers successful exact read-back and a mismatching response. This review note records the code-level correction; the Python test suite still needs to be executed in CI or a local environment.
+**Resolved.** `examples/kyc_revoke.py` now requires `has_record == true` for the exact `Revoked`/zero-expiry record and separately requires `is_verified == false`. The regression tests cover successful exact read-back, a mismatching record and a contradictory active-state response. This review note records the code-level correction; the Python test suite still needs to be executed in CI or a local environment.
