@@ -267,6 +267,12 @@ export async function fetchContractEvents({
   if (!Number.isSafeInteger(result.latestLedger) || result.latestLedger <= 0) {
     throw new Error('Soroban RPC getEvents response contains an invalid latestLedger.');
   }
+  if (effectiveStart !== undefined && result.latestLedger < effectiveStart) {
+    throw new Error('Soroban RPC getEvents latestLedger precedes the requested start ledger.');
+  }
+  if (result.events.some((event) => !event || typeof event !== 'object' || Array.isArray(event))) {
+    throw new Error('Soroban RPC getEvents response contains a malformed event.');
+  }
   return {
     startLedger: effectiveStart,
     latestLedger: result.latestLedger,
