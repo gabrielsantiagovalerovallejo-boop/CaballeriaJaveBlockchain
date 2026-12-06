@@ -135,7 +135,7 @@ under the organisation's retention and legal-hold policy. The helper requires
 an explicit destructive-action confirmation and accepts only G... or C...
 Stellar account identifiers. For shared G... accounts, it sends optional memo
 parameters in the form-encoded DELETE request body as required by SEP-12.
-requires HTTPS, and never prints the provider response body.
+It requires HTTPS and never prints the provider response body.
 
 ```bash
 python -m examples.sep12_delete \
