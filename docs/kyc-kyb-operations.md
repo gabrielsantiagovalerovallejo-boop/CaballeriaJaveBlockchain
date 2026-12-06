@@ -1,7 +1,7 @@
 # KYC/KYB verifier operations runbook
 
 This runbook describes the human and operational controls around the on-chain
-`kyc-registry`. It complements the [KYC/KYB implementation guide](kyc-kyb.md);
+`kyc-registry`. It complements the [KYC/KYB implementation guide](kyc-kyb.md) and the\n[privacy and trust control profile](kyc-kyb-trust-controls.md);
 it does not replace legal advice, a regulated entity's compliance programme, or
 the applicable anchor's SEP-12 documentation.
 
