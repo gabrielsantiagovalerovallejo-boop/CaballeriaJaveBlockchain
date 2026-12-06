@@ -3,7 +3,7 @@ use truway_common::kyc::SubjectKind;
 
 use crate::VerificationStatus;
 
-/// Topics: `("verification_updated", subject, kind)`.
+/// Topics: `("verification_updated", subject, kind, verifier)`. The verifier is the signer that attested the decision.
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VerificationUpdated {
@@ -11,6 +11,8 @@ pub struct VerificationUpdated {
     pub subject: Address,
     #[topic]
     pub kind: SubjectKind,
+    #[topic]
+    pub verifier: Address,
     pub status: VerificationStatus,
     pub expires_at_ledger: u32,
 }
