@@ -14,6 +14,12 @@ TYPE_VARIABLES = {
     "donor": ("SEP12_DONOR_TYPE", "Kyc"),
     "organization": ("SEP12_ORGANIZATION_TYPE", "Kyb"),
 }
+REGISTRY_STATUSES = {
+    "ACCEPTED": "Approved",
+    "PROCESSING": "Unverified",
+    "NEEDS_INFO": "Unverified",
+    "REJECTED": "Rejected",
+}
 
 
 def attest(args, *, environ=None, status_reader=customer_status, runner=subprocess.run):
@@ -28,14 +34,16 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         raise StatusCheckError(f"Set {type_variable} and SEP12_TOKEN before attesting.")
 
     status = status_reader(args.server, args.customer_id, customer_type, token)
-    if status != "ACCEPTED":
-        print(f"SEP-12 status is {status}; no registry approval was submitted.", file=sys.stderr)
-        return 2
+    if status not in REGISTRY_STATUSES:
+        raise StatusCheckError("SEP-12 status cannot be mapped to a registry decision.")
+    registry_status = REGISTRY_STATUSES[status]
+    expected_verified = status == "ACCEPTED"
 
-    print(f"SEP-12 {args.role} status: ACCEPTED")
-    print("Reviewer confirmed customer-to-Stellar-address binding and case review.")
+    print(f"SEP-12 {args.role} status: {status}")
+    print(f"Proposed on-chain status: {registry_status}")
+    print("Reviewer confirmed customer-to-Stellar-address binding and reviewed the case outcome.")
     if not args.submit:
-        print("No transaction submitted. Add --submit after reviewing the command.")
+        print("No transaction submitted. Add --submit after reviewing the proposed status.")
         return 0
 
     command = [
@@ -49,7 +57,7 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         "--caller", args.verifier,
         "--subject", args.subject,
         "--kind", kind,
-        "--status", "Approved",
+        "--status", registry_status,
         "--expires_at_ledger", str(args.expires_at_ledger),
     ]
     # SEP-10/SEP-12 credentials are not needed by the Stellar CLI subprocess.
@@ -84,10 +92,14 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         print("Registry transaction was submitted, but read-back could not run; reconcile manually.", file=sys.stderr)
         return 3
     lines = (checked.stdout or "").strip().lower().splitlines()
-    if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
-        print("Registry transaction was submitted, but on-chain read-back did not confirm approval.", file=sys.stderr)
+    expected_output = "true" if expected_verified else "false"
+    if checked.returncode != 0 or not lines or lines[-1].strip() != expected_output:
+        print("Registry transaction was submitted, but on-chain read-back did not confirm the expected verification state.", file=sys.stderr)
         return 3
-    print("Registry approval confirmed by a read-only Soroban query.")
+    if expected_verified:
+        print("Registry approval confirmed by a read-only Soroban query.")
+    else:
+        print(f"Non-approved SEP-12 outcome ({status}) is reflected on-chain; is_verified returned false.")
     return 0
 
 
@@ -118,7 +130,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "--confirm-review", action="store_true", required=True,
-        help="Confirm a human reviewer approved the case and evidence.",
+        help="Confirm a human reviewer reviewed the provider result and selected the on-chain decision.",
     )
     parser.add_argument(
         "--submit", action="store_true",
