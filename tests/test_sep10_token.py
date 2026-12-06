@@ -58,6 +58,15 @@ class Sep10TokenTests(unittest.TestCase):
             with self.subTest(claims=claims), self.assertRaises(Sep10TokenError):
                 subject_from_sep10_token(token({"alg": "RS256"}, claims), now=1000)
 
+    def test_rejects_shared_account_subjects_not_supported_by_registry(self):
+        for subject in ("G" + "A" * 55 + ":123", "M" + "A" * 55):
+            claims = {
+                "sub": subject, "iss": "https://anchor.example.test",
+                "iat": 900, "exp": 2000,
+            }
+            with self.subTest(subject=subject), self.assertRaises(Sep10TokenError):
+                subject_from_sep10_token(token({"alg": "RS256"}, claims), now=1000)
+
     def test_rejects_invalid_base64_segments(self):
         with self.assertRaises(Sep10TokenError):
             subject_from_sep10_token("%%%." + self.valid.split(".")[1] + ".sig", now=1000)
