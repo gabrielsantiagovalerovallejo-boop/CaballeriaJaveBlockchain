@@ -1,6 +1,8 @@
 #![no_std]
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env};
+use soroban_sdk::{contract, contracterror, contractimpl, contractmeta, contracttype, Address, Env};
+
+contractmeta!(key = "event_schema", val = "kyc-registry/1");
 use truway_common::kyc::{KycRegistryInterface, SubjectKind};
 use truway_common::ttl;
 
