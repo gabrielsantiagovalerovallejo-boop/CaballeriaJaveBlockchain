@@ -140,8 +140,9 @@ kind. Then use the authenticated SEP-12 deletion helper only after checking
 legal holds and the organisation's retention policy. A provider's HTTP 200
 confirms acceptance of that request; it does not prove deletion from backups,
 internal case systems or other processors. Reconcile the provider's deletion
-evidence, registry revocation event and all separately controlled copies before
-closing the request. KYC and KYB are separate records: revoke only the kind
+evidence, uploaded-file retention/deletion status, registry revocation event
+and all separately controlled copies before closing the request. Do not assume
+customer deletion automatically removes independent file objects or backups. KYC and KYB are separate records: revoke only the kind
 covered by the approved request unless policy requires both to be withdrawn.
 
 ## 7. Reconciliation and exception handling
