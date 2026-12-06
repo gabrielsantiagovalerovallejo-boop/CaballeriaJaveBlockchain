@@ -51,7 +51,8 @@ def discover_sep12_server(home_domain, *, opener=OPENER):
     except Sep12DiscoveryError:
         raise
     except urllib.error.HTTPError as error:
-        error.close()
+        if getattr(error, "fp", None) is not None:
+            error.close()
         raise Sep12DiscoveryError(f"Anchor stellar.toml returned HTTP {error.code}.") from None
     except (TimeoutError, urllib.error.URLError, OSError):
         raise Sep12DiscoveryError("Could not retrieve the anchor stellar.toml file.") from None
