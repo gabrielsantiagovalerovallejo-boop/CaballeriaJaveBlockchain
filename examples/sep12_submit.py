@@ -51,16 +51,22 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
         raise StatusCheckError("Customer ID cannot be blank.")
 
     payload = dict(fields)
-    payload["type"] = customer_type
+    payload["type"] = customer_type.strip()
     if customer_id is not None:
-        payload["id"] = customer_id
+        payload["id"] = customer_id.strip()
+    try:
+        request_body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError):
+        raise StatusCheckError("SEP-12 customer fields must be JSON-serializable.") from None
+    if len(request_body) > MAX_RESPONSE_BYTES:
+        raise StatusCheckError("SEP-12 customer data exceeded the request size limit.")
     endpoint = urlunsplit(provider._replace(path=provider.path.rstrip("/") + "/customer"))
     request = Request(
         endpoint,
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        data=request_body,
         headers={
             "Accept": "application/json",
-            "Authorization": f"Bearer {token}",
+            "Authorization": f"Bearer {token.strip()}",
             "Content-Type": "application/json",
         },
         method="PUT",
