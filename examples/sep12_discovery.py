@@ -4,6 +4,8 @@ import urllib.error
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .sep_domain import normalize_home_domain
+
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.10
@@ -28,19 +30,10 @@ OPENER = build_opener(NoRedirect())
 
 def discover_sep12_server(home_domain, *, opener=OPENER):
     """Return KYC_SERVER, falling back to TRANSFER_SERVER, from stellar.toml."""
-    domain = home_domain.strip().lower().rstrip(".")
     try:
-        parsed_domain = urlsplit(f"https://{domain}") if domain else None
-        domain_host = parsed_domain.hostname if parsed_domain else None
-        domain_port = parsed_domain.port if parsed_domain else None
+        domain = normalize_home_domain(home_domain)
     except ValueError:
-        raise Sep12DiscoveryError("Provide a valid anchor home domain.") from None
-    if (
-        not domain or "://" in domain or "/" in domain or "@" in domain
-        or parsed_domain is None or domain_host != domain
-        or domain_port is not None
-    ):
-        raise Sep12DiscoveryError("Provide the trusted anchor home domain, without a URL path or port.")
+        raise Sep12DiscoveryError("Provide a valid trusted anchor home domain.") from None
 
     url = f"https://{domain}/.well-known/stellar.toml"
     try:
