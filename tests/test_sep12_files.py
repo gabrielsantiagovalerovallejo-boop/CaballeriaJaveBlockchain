@@ -78,7 +78,7 @@ class Sep12FileTests(unittest.TestCase):
 
     def test_rejects_invalid_customer_payload_before_file_upload(self):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
-            source.write(b"\\xff\\xd8\\xffdemo")
+            source.write(b"\xff\xd8\xffdemo")
             source.flush()
             for fields in ({"type": "attacker-type"}, {"bad": float("nan")},
                            {"photo_id_front_file_id": "forged-file-id"}):
