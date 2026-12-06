@@ -20,6 +20,9 @@ export function loadKycDeployment(
   }
   const manifestPath = resolve(REPO_ROOT, 'deployments', `${network}.json`);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  if (manifest.network !== network) {
+    throw new Error(`Deployment manifest network does not match "${network}".`);
+  }
   const registry = manifest.contracts?.['kyc-registry'] ?? {};
   return {
     network: manifest.network,
@@ -76,6 +79,9 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       }
     }
 
+    if (limit > 1000) {
+      throw new Error('--limit must be between 1 and 1000.');
+    }
     const deployment = loadKycDeployment(network, env);
     const selectedContract = contractId || deployment.contractId;
     if (!deployment.rpcUrl) {
