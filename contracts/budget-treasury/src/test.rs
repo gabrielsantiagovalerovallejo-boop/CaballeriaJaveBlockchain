@@ -7,9 +7,9 @@ use crate::{
     Action, BudgetChange, BudgetTreasury, BudgetTreasuryClient, Error, Expense, ExpenseRecorded,
     MemberChange, Payment, PaymentExecuted, ProposalExecuted, ProposalStatus, Role, MAX_MEMBERS,
 };
+use kyc_registry::{KycRegistryContract, KycRegistryContractClient, VerificationStatus};
 use soroban_sdk::testutils::{Address as _, Events as _};
 use soroban_sdk::{symbol_short, token, vec, xdr, Address, BytesN, Env, Event, Symbol};
-use kyc_registry::{KycRegistryContract, KycRegistryContractClient, VerificationStatus};
 use truway_common::kyc::SubjectKind;
 
 struct Ctx {
@@ -535,6 +535,13 @@ fn funding_rejects_a_foundation_without_active_kyb() {
 #[test]
 fn funding_rejects_a_donor_at_the_kyc_expiry_ledger() {
     let c = setup();
+    c.registry_client.set_status(
+        &c.registry_verifier,
+        &c.foundation,
+        &SubjectKind::Kyb,
+        &VerificationStatus::Approved,
+        &1000,
+    );
     c.env.ledger().set_sequence_number(900);
 
     assert_eq!(
