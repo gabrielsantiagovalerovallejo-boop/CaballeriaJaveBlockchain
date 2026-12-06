@@ -64,7 +64,7 @@ Run all 12 verifiers together with `make check-all`, or individually via `Makefi
 | `make check-kyc` | `scripts/check_kyc_spec.py` | `kyc-registry` public interface and events match documentation |
 | `make check-ttl` | `scripts/check_ttl_spec.py` | Shared TTL constants match across `packages/common/src/ttl.rs`, docs, and JS |
 | `make check-workspace` | `scripts/check_cargo_workspace.py` | Cargo workspace safety profile, `soroban-sdk` inheritance, `cdylib` targets, and contract READMEs |
-| `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, and JSON/Makefile hygiene |
+| `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, shell scripts are executable and pass `bash -n`, and JSON/Makefile hygiene |
 | `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Builds, deploys and records the KYC registry only when the CLI signer matches the primary verifier; mainnet requires explicit confirmation |
 
 The Markdown compliance report includes invariant, governance, and report-level findings in one
