@@ -103,6 +103,9 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
         except (UnicodeError, ValueError):
             raise Sep10Error("Anchor returned an invalid stellar.toml file.") from None
 
+        toml_passphrase = stellar_toml.get("NETWORK_PASSPHRASE")
+        if toml_passphrase and toml_passphrase != network_passphrase:
+            raise Sep10Error("Anchor stellar.toml uses a different Stellar network.")
         endpoint = stellar_toml.get("WEB_AUTH_ENDPOINT")
         server_key = stellar_toml.get("SIGNING_KEY")
         if not isinstance(endpoint, str) or not isinstance(server_key, str):
