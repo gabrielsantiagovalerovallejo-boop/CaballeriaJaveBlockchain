@@ -121,6 +121,10 @@ verification status and expiry ledger. Never write names, dates of birth,
 document numbers, addresses, customer IDs, beneficial-owner details, document
 hashes, provider tokens or free-text reviewer notes to contract storage or
 event data.
+The public address/status association and historical events are immutable and
+may be linkable to a person or organisation. Revocation stops current approval;
+it does not erase that public history. Obtain the required privacy/legal approval
+before publishing the association, and never promise on-chain erasure.
 
 Keep the identity evidence and the mapping between the internal case, provider
 customer and Stellar address in an access-controlled off-chain system. Encrypt
