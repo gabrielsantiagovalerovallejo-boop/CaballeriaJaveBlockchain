@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import binascii
 import os
 import re
 import sys
@@ -44,12 +45,12 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
     if memo_type is not None and memo is None:
         raise StatusCheckError("Memo type requires a memo.")
     if memo_type == "id":
-        if not memo.isdecimal() or int(memo) > (2**64 - 1):
+        if not re.fullmatch(r"\\d{1,20}", memo) or int(memo) > (2**64 - 1):
             raise StatusCheckError("ID memo must be an unsigned 64-bit integer.")
     if memo_type == "hash":
         try:
             decoded_memo = base64.b64decode(memo, validate=True)
-        except (ValueError, base64.binascii.Error):
+        except (ValueError, binascii.Error):
             raise StatusCheckError("Hash memo must be valid base64.") from None
         if len(decoded_memo) != 32:
             raise StatusCheckError("Hash memo must decode to exactly 32 bytes.")
