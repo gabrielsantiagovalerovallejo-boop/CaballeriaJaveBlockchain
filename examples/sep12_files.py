@@ -15,6 +15,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError
 from .sep12_submit import MAX_RESPONSE_BYTES, submit_customer
 
@@ -107,7 +108,9 @@ def upload_and_submit(server, customer_type, token, file_path, field_name, field
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=TYPE_VARIABLES)
-    parser.add_argument("--server", required=True)
+    endpoint = parser.add_mutually_exclusive_group(required=True)
+    endpoint.add_argument("--server", help="Trusted SEP-12 HTTPS base URL")
+    endpoint.add_argument("--home-domain", help="Discover KYC_SERVER from the anchor stellar.toml (SEP-1)")
     parser.add_argument("--file-field", required=True)
     parser.add_argument("--file", required=True)
     parser.add_argument("--data-file")
@@ -123,7 +126,8 @@ def main(argv=None):
         if args.data_file:
             with open(args.data_file, "r", encoding="utf-8") as source:
                 fields = json.load(source)
-        customer_id = upload_and_submit(args.server, customer_type, token, args.file,
+        server = args.server or discover_sep12_server(args.home_domain)
+        customer_id = upload_and_submit(server, customer_type, token, args.file,
                                         args.file_field, fields, customer_id=args.customer_id)
     except OSError:
         print("Could not read the SEP-12 data file.", file=sys.stderr)
@@ -131,7 +135,7 @@ def main(argv=None):
     except json.JSONDecodeError:
         print("SEP-12 data file must contain valid JSON.", file=sys.stderr)
         return 1
-    except StatusCheckError as error:
+    except (StatusCheckError, Sep12DiscoveryError) as error:
         print(str(error), file=sys.stderr)
         return 1
     print(customer_id)
