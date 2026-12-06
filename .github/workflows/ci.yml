@@ -109,6 +109,10 @@ jobs:
           node-version: 20
       - name: Run Proof of Spend example tests
         run: npm --prefix examples test
+      - name: Build TypeScript treasury invocation client
+        run: |
+          npm --prefix bindings/typescript/budget-treasury install --no-package-lock --ignore-scripts
+          npm --prefix bindings/typescript/budget-treasury run build
 
   build:
     name: Build WASM
