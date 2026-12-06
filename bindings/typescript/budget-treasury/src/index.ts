@@ -83,7 +83,8 @@ export const Errors = {
   /**
    * A payment cannot be sent back to the treasury itself.
    */
-  17: {message:"InvalidRecipient"}
+  17: {message:"InvalidRecipient"},
+  18: {message:"CounterpartyNotVerified"}
 }
 
 /**
