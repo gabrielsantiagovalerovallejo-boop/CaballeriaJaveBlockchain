@@ -77,7 +77,8 @@ deploy:
 	@test -n "$(NETWORK)" || (echo "Set NETWORK=testnet|mainnet" >&2; exit 1)
 	./scripts/deploy.sh $(NETWORK) $(DEPLOY_ARGS)
 
-# Usage: make deploy-kyc NETWORK=testnet DEPLOY_ARGS="--source kyc-verifier --verifier <G...>"
+# Verified release: make deploy-kyc NETWORK=testnet DEPLOY_ARGS="--source kyc-verifier --verifier <G...> --wasm dist/kyc_registry_vX.Y.Z.wasm --release vX.Y.Z"
+# Local development builds are allowed but are recorded with build_verified=false.
 deploy-kyc:
 	@test -n "$(NETWORK)" || (echo "Set NETWORK=testnet|mainnet" >&2; exit 1)
 	./scripts/deploy-kyc-registry.sh $(NETWORK) $(DEPLOY_ARGS)
