@@ -51,8 +51,8 @@ fails closed and produces no trust result. It does not submit transactions,
 request SEP-10 credentials, or print personal data.
 
 Before an `Approved` decision is written, `examples/kyc_attest.py` now parses
-the SEP-10 compact JWT claims and requires its `sub` account to equal the exact
-`--subject` address. A missing, malformed, expired, unsigned (`alg=none`) or
+the SEP-10 compact JWT claims (`sub`, HTTPS `iss`, `iat` and `exp`) and requires its
+`sub` account to equal the exact `--subject` address. A missing, malformed, expired, unsigned (`alg=none`) or
 mismatched token is rejected before the provider is queried or a registry
 transaction is considered. The anchor still validates the JWT signature when
 it receives the Bearer token through SEP-12; local claim parsing is not a
