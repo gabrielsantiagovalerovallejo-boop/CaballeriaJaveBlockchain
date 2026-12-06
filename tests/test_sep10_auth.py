@@ -176,7 +176,7 @@ class Sep10AuthTests(unittest.TestCase):
 
     def test_rejects_jwt_for_a_different_stellar_account(self):
         opener = RecordingOpener([
-            response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\\nSIGNING_KEY = "GSERVER"'),
+            response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\nSIGNING_KEY = "GSERVER"'),
             response(json.dumps({"transaction": "server-signed-challenge"})),
             response(json.dumps({"token": jwt_for("GOTHER")})),
         ])
