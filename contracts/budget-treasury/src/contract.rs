@@ -2,6 +2,7 @@ use soroban_sdk::{
     contract, contractimpl, contractmeta, panic_with_error, symbol_short, token, Address, BytesN,
     ContractExecutable, Env, Map, Symbol, Vec,
 };
+use truway_common::kyc::KycRegistryClient;
 use truway_common::{ttl, validation};
 
 use crate::events::{
@@ -193,9 +194,19 @@ impl BudgetTreasury {
     /// organisation's own people; Truway, as deployer, is not a member.
     /// `token` is the asset held on the ledger and `token_symbol` its code
     /// (e.g. `USDC`), which payment budget lines must use.
+    /// `kyc_registry` is the deployed KYC/KYB registry and
+    /// `foundation_subject` is the foundation's SEP-10 Stellar account.
+    /// Every funding call requires active donor KYC and foundation KYB.
     /// At least two distinct admins are required, so that the first proposal
     /// can be approved by someone other than its proposer.
-    pub fn __constructor(env: Env, admins: Vec<Address>, token: Address, token_symbol: Symbol) {
+    pub fn __constructor(
+        env: Env,
+        admins: Vec<Address>,
+        token: Address,
+        token_symbol: Symbol,
+        kyc_registry: Address,
+        foundation_subject: Address,
+    ) {
         if admins.is_empty() {
             panic_with_error!(&env, Error::NoAdmins);
         }
@@ -209,14 +220,21 @@ impl BudgetTreasury {
         if !keeps_quorum(&members) {
             panic_with_error!(&env, Error::QuorumLost);
         }
+        // Probe the expected shared interface during deployment so a
+        // wrong address or incompatible registry cannot silently configure
+        // a treasury whose funding path would fail later.
+        let _ = KycRegistryClient::new(&env, &kyc_registry)
+            .is_pair_verified(&foundation_subject, &foundation_subject);
         storage::set_members(&env, &members);
         storage::set_token(&env, &token, &token_symbol);
+        storage::set_kyc_gate(&env, &kyc_registry, &foundation_subject);
         ttl::extend_instance(&env);
     }
 
     /// Moves `amount` of the treasury asset from `from` into the treasury,
-    /// earmarked for `project` by funding `source`. Anyone may fund (e.g. the
-    /// funder directly). Returns what this source now holds for the project.
+    /// earmarked for `project` by funding `source`. The donor must have an
+    /// active KYC record and the configured foundation an active KYB record
+    /// in the same registry snapshot. Returns the source's updated balance.
     pub fn fund(
         env: Env,
         from: Address,
@@ -227,6 +245,10 @@ impl BudgetTreasury {
         from.require_auth();
         if amount <= 0 {
             return Err(Error::InvalidAmount);
+        }
+        let (registry, foundation) = storage::kyc_gate(&env);
+        if !KycRegistryClient::new(&env, &registry).is_pair_verified(&from, &foundation) {
+            return Err(Error::CounterpartyNotVerified);
         }
         let key = FundKey {
             project: project.clone(),
