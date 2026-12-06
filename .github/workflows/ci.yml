@@ -21,6 +21,18 @@ env:
   STELLAR_CLI_VERSION: 27.0.0
 
 jobs:
+  secret-scan:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan repository history for exposed credentials
+        uses: gitleaks/gitleaks-action@v2
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
