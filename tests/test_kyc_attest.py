@@ -106,7 +106,7 @@ class KycAttestTests(unittest.TestCase):
         with redirect_stdout(output):
             result = kyc_attest.attest(
                 self.args,
-                environ={"SEP12_TOKEN": "token", "SEP12_DONOR_TYPE": "donor-kyc"},
+                environ={"SEP12_TOKEN": make_sep10_token(self.args.subject), "SEP12_DONOR_TYPE": "donor-kyc"},
                 status_reader=lambda *args: "PROCESSING",
                 runner=self.runner(calls),
             )
