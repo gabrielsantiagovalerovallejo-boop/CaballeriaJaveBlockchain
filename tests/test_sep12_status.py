@@ -39,6 +39,12 @@ class Sep12StatusTests(unittest.TestCase):
         self.assertEqual(parse_qs(url.query), {"id": ["demo+id"], "type": [f"demo-{role}"]})
         return json.loads(output.getvalue())
 
+    def test_bearer_tokens_reject_header_whitespace_and_oversized_values(self):
+        self.assertTrue(sep12_status.is_safe_bearer_token("header.payload.signature"))
+        for token in ("", " token", "token\\nInjected: true", "x" * 8193, "token with spaces"):
+            with self.subTest(token=repr(token)):
+                self.assertFalse(sep12_status.is_safe_bearer_token(token))
+
     def test_provider_identifiers_are_bounded_and_terminal_safe(self):
         self.assertTrue(sep12_status.is_safe_provider_identifier("customer-123"))
         self.assertTrue(sep12_status.is_safe_provider_identifier(
