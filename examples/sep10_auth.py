@@ -96,7 +96,7 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
         )
 
         toml_url = f"https://{domain}/.well-known/stellar.toml"
-        with opener.open(Request(toml_url, headers={"Accept": "text/plain"}), timeout=TIMEOUT_SECONDS) as response:
+        with opener.open(Request(toml_url, headers={"Accept": "text/plain", "User-Agent": "truway-kyc-demo/1.0"}), timeout=TIMEOUT_SECONDS) as response:
             toml_body = _read_response(response)
         try:
             stellar_toml = tomllib.loads(toml_body.decode("utf-8"))
@@ -119,7 +119,7 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
             query=f"{parsed_endpoint.query}&{query}" if parsed_endpoint.query else query
         ))
         with opener.open(
-            Request(challenge_url, headers={"Accept": "application/json"}),
+            Request(challenge_url, headers={"Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0"}),
             timeout=TIMEOUT_SECONDS,
         ) as response:
             challenge_payload = _json_object(_read_response(response), "challenge")
@@ -148,7 +148,7 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
         request = Request(
             endpoint,
             data=body,
-            headers={"Accept": "application/json", "Content-Type": "application/json"},
+            headers={"Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0", "Content-Type": "application/json"},
             method="POST",
         )
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:

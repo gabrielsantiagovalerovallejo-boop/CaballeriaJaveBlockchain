@@ -44,7 +44,7 @@ def list_customer_files(server, token, *, file_id=None, customer_id=None, opener
         query=urlencode(query),
     ))
     request = Request(endpoint, headers={
-        "Accept": "application/json",
+        "Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0",
         "Authorization": f"Bearer {token.strip()}",
     })
     try:

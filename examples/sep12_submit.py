@@ -69,7 +69,7 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
         endpoint,
         data=request_body,
         headers={
-            "Accept": "application/json",
+            "Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0",
             "Authorization": f"Bearer {token.strip()}",
             "Content-Type": "application/json",
         },

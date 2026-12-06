@@ -71,7 +71,7 @@ def upload_file(server, token, file_path, *, opener=None):
         f"Content-Type: {content_type}\r\n\r\n"
     ).encode("ascii") + data + f"\r\n--{boundary}--\r\n".encode("ascii")
     request = Request(_endpoint(server), data=body, headers={
-        "Accept": "application/json",
+        "Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0",
         "Authorization": f"Bearer {token.strip()}",
         "Content-Type": f"multipart/form-data; boundary={boundary}",
     }, method="POST")

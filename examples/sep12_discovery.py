@@ -37,7 +37,7 @@ def discover_sep12_server(home_domain, *, opener=OPENER):
 
     url = f"https://{domain}/.well-known/stellar.toml"
     try:
-        with opener.open(Request(url, headers={"Accept": "text/plain"}), timeout=TIMEOUT_SECONDS) as response:
+        with opener.open(Request(url, headers={"Accept": "text/plain", "User-Agent": "truway-kyc-demo/1.0"}), timeout=TIMEOUT_SECONDS) as response:
             if response.status != 200:
                 raise Sep12DiscoveryError("Anchor stellar.toml returned an unexpected HTTP status.")
             body = response.read(MAX_TOML_BYTES + 1)

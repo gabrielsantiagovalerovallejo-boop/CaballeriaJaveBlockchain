@@ -74,7 +74,7 @@ def customer_requirements(server, customer_type, token, *, customer_id=None, ope
         path=provider.path.rstrip("/") + "/customer", query=urlencode(query)
     ))
     request = Request(endpoint, headers={
-        "Accept": "application/json", "Authorization": f"Bearer {token.strip()}"
+        "Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0", "Authorization": f"Bearer {token.strip()}"
     })
     try:
         with opener.open(request, timeout=TIMEOUT_SECONDS) as response:

@@ -80,7 +80,7 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
     path = provider.path.rstrip("/") + "/customer"
     endpoint = urlunsplit(provider._replace(path=path, query=query))
     request = Request(
-        endpoint, headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
+        endpoint, headers={"Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0", "Authorization": f"Bearer {token}"},
     )
 
     try:

@@ -84,7 +84,7 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
     path = provider.path.rstrip("/") + "/customer/" + account
     endpoint = urlunsplit(provider._replace(path=path, query=""))
     headers = {
-        "Accept": "application/json",
+        "Accept": "application/json", "User-Agent": "truway-kyc-demo/1.0",
         "Authorization": f"Bearer {token.strip()}",
     }
     if body is not None:
