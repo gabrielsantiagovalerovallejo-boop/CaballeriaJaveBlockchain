@@ -103,6 +103,20 @@ fn non_approved_statuses_never_retain_an_expiry() {
     let (verifier, _, client) = setup(&env);
     let subject = Address::generate(&env);
 
+    // Incomplete provider results clear any previous approval without
+    // mislabelling the case as rejected.
+    client.set_status(
+        &verifier,
+        &subject,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Unverified,
+        &900,
+    );
+    let unverified = client.get_verification(&subject, &SubjectKind::Kyc);
+    assert_eq!(unverified.status, VerificationStatus::Unverified);
+    assert_eq!(unverified.expires_at_ledger, 0);
+    assert!(!client.is_verified(&subject, &SubjectKind::Kyc));
+
     // A rejected record must not look time-limited or become valid later.
     client.set_status(
         &verifier,
