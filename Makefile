@@ -73,7 +73,7 @@ build:
 	./scripts/build.sh
 
 bindings: build
-	./scripts/generate-bindings.sh
+	SKIP_BINDING_BUILD=1 ./scripts/generate-bindings.sh
 
 # Usage:
 #   make deploy NETWORK=testnet DEPLOY_ARGS="--source <id> --admin <G...> --admin <G...> --token <C...> --symbol USDC --foundation <G...>"
