@@ -302,6 +302,20 @@ impl KycRegistryInterface for KycRegistryContract {
         record.status == VerificationStatus::Approved
             && env.ledger().sequence() < record.expires_at_ledger
     }
+
+    fn is_pair_verified(env: Env, donor: Address, foundation: Address) -> bool {
+        // Both records are read in one contract invocation, so the pair result
+        // is evaluated against one ledger snapshot rather than two CLI calls.
+        let donor_record = Self::get_verification(env.clone(), donor, SubjectKind::Kyc);
+        let foundation_record =
+            Self::get_verification(env.clone(), foundation, SubjectKind::Kyb);
+        let current_ledger = env.ledger().sequence();
+
+        donor_record.status == VerificationStatus::Approved
+            && current_ledger < donor_record.expires_at_ledger
+            && foundation_record.status == VerificationStatus::Approved
+            && current_ledger < foundation_record.expires_at_ledger
+    }
 }
 
 #[cfg(test)]
