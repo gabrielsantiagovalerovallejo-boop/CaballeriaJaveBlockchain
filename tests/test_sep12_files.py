@@ -36,7 +36,7 @@ class Sep12FileTests(unittest.TestCase):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
             source.write(b"\xff\xd8\xfffake-jpeg")
             source.flush()
-            opener = RecordingOpener([FakeResponse(b'{"file_id":"file-123"}')])
+            opener = RecordingOpener([FakeResponse(b'{"file_id":"file-123","content_type":"image/jpeg","size":12}')])
             file_id = sep12_files.upload_file("https://anchor.example.test/kyc",
                                               "jwt", source.name, opener=opener)
         self.assertEqual(file_id, "file-123")
@@ -53,7 +53,7 @@ class Sep12FileTests(unittest.TestCase):
             source.write(b"\x89PNG\r\n\x1a\npng")
             source.flush()
             opener = RecordingOpener([
-                FakeResponse(b'{"file_id":"file-456"}'),
+                FakeResponse(b'{"file_id":"file-456","content_type":"image/png","size":11}'),
                 FakeResponse(b'{"id":"customer-789"}', 202),
             ])
             customer = sep12_files.upload_and_submit(
@@ -106,6 +106,20 @@ class Sep12FileTests(unittest.TestCase):
                 sep12_files.upload_file("https://anchor.example.test/kyc", "jwt",
                                         source.name, opener=RecordingOpener([]))
 
+    def test_rejects_mismatched_file_metadata(self):
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
+            source.write(b"\\xff\\xd8\\xffdemo")
+            source.flush()
+            for payload in (
+                {"file_id": "file-1", "content_type": "image/png", "size": 7},
+                {"file_id": "file-1", "content_type": "image/jpeg", "size": 8},
+            ):
+                with self.subTest(payload=payload), self.assertRaises(sep12_files.StatusCheckError):
+                    sep12_files.upload_file(
+                        "https://anchor.example.test/kyc", "jwt", source.name,
+                        opener=RecordingOpener([FakeResponse(json.dumps(payload).encode())]),
+                    )
+
     def test_rejects_missing_file_id_without_echoing_response(self):
         with tempfile.NamedTemporaryFile(suffix=".pdf") as source:
             source.write(b"%PDF-1.7 fake-pdf")
@@ -121,7 +135,7 @@ class Sep12FileTests(unittest.TestCase):
             source.write(b"\xff\xd8\xffdemo")
             source.flush()
             opener = RecordingOpener([
-                FakeResponse(b'{"file_id":"file-live-demo"}'),
+                FakeResponse(b'{"file_id":"file-live-demo","content_type":"image/jpeg","size":7}'),
                 FakeResponse(b'{"id":"customer-live-demo"}'),
             ])
             discovery = patch("examples.sep12_files.discover_sep12_server",
