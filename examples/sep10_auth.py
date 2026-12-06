@@ -82,10 +82,10 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
     try:
         if sdk is None:
             from stellar_sdk import Keypair, Network
-            from stellar_sdk.sep.stellar_web_authentication import read_challenge_transaction
+            from stellar_sdk.sep.stellar_web_authentication import (\n                read_challenge_transaction, verify_challenge_transaction,\n            )
         else:
             Keypair, Network, read_challenge_transaction = (
-                sdk.Keypair, sdk.Network, sdk.read_challenge_transaction
+                sdk.Keypair, sdk.Network, sdk.read_challenge_transaction,\n                sdk.verify_challenge_transaction
             )
         keypair = Keypair.from_secret(secret_key)
         network_passphrase = (
@@ -118,7 +118,7 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
             timeout=TIMEOUT_SECONDS,
         ) as response:
             challenge_payload = _json_object(_read_response(response), "challenge")
-        challenge_xdr = challenge_payload.get("transaction")
+        returned_passphrase = challenge_payload.get("network_passphrase")\n        if returned_passphrase and returned_passphrase != network_passphrase:\n            raise Sep10Error("SEP-10 challenge uses a different Stellar network.")\n        challenge_xdr = challenge_payload.get("transaction")
         if not isinstance(challenge_xdr, str) or not challenge_xdr:
             raise Sep10Error("SEP-10 challenge response did not contain a transaction.")
 
