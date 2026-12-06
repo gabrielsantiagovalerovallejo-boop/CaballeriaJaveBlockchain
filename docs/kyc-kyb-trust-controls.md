@@ -28,6 +28,44 @@ trusted anchor, the protected case system, the review process and the identity
 of the verifier organisation. Public ledger evidence must not be presented as
 proof of more than it establishes.
 
+### Bilateral verification workflow
+
+A donor and a foundation can independently check the counterpart's current
+registry status without asking the other party for identity documents or
+sharing a secret key. The repository includes a read-only pair checker:
+
+```bash
+python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \\
+  --donor "$DONOR_STELLAR_ADDRESS" \\
+  --foundation "$FOUNDATION_STELLAR_ADDRESS" \\
+  --network testnet
+```
+
+The command queries `is_verified` twice through Stellar CLI with
+`--send=no`: donor `Kyc` and foundation `Kyb`. It reports `BOTH ACTIVE` only
+when both records are currently approved and unexpired at the ledger state
+queried. If either is false, missing, expired, revoked or otherwise inactive,
+the pair result is `INCOMPLETE`; the boolean query intentionally does not guess
+which non-active state applies. A CLI error, timeout or unrecognised output
+fails closed and produces no trust result. It does not submit transactions,
+request SEP-10 credentials, or print personal data.
+
+The parties should verify that the addresses supplied to the command are the
+same addresses bound to the reviewed donor and legal foundation cases. That
+binding is an off-chain compliance control and must be confirmed before
+publishing the association. After checking identity status, the donor can
+independently audit the foundation's financial execution using the
+[Proof of Spend donor statement](donor-auditing.md): reconcile the funding
+source, budget, on-ledger balance, payments, distinct approvers and supporting
+receipt hashes. The identity check and financial audit answer different
+questions and neither substitutes for the other.
+
+The treasury's `fund` entrypoint is permissionless by design: KYC is not a
+precondition for sending funds. The registry is a public trust signal and
+verification record, not a transfer allowlist. Do not describe the current
+implementation as blocking unverified donors or automatically authorising a
+foundation to receive funds solely because its KYB record is active.
+
 ## 2. Required separation of duties
 
 For each donor KYC or foundation KYB decision:
