@@ -41,20 +41,22 @@ class Sep12StatusTests(unittest.TestCase):
 
     def test_only_accepted_is_verified_for_either_role(self):
         for role in ("donor", "organization"):
-            for status in ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED"):
+            for status in ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED", "UNRECOGNIZED"):
                 with self.subTest(role=role, status=status):
                     payload = {"status": status, "message": "private provider details"}
                     self.assertEqual(self.run_check(role, payload), {
-                        "role": role, "status": status, "verified": status == "ACCEPTED",
+                        "role": role, "status": "UNKNOWN" if status == "UNRECOGNIZED" else status, "verified": status == "ACCEPTED",
                     })
 
-    def test_rejects_unknown_status(self):
+    def test_unknown_status_is_reported_without_treating_it_as_approved(self):
         response = MagicMock()
         response.__enter__.return_value.status = 200
         response.__enter__.return_value.read.return_value = b'{"status":"UNRECOGNIZED"}'
         with patch.object(sep12_status.OPENER, "open", return_value=response):
-            with self.assertRaisesRegex(sep12_status.StatusCheckError, "unknown verification status"):
-                sep12_status.customer_status(self.server, "demo-id", "demo-donor", "demo-token")
+            self.assertEqual(
+                sep12_status.customer_status(self.server, "demo-id", "demo-donor", "demo-token"),
+                "UNKNOWN",
+            )
 
     def test_accepted_status_cannot_include_unmet_required_fields(self):
         for fields in (
