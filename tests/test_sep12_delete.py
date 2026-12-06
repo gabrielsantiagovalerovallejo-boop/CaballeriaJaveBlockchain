@@ -51,15 +51,16 @@ class Sep12DeleteTests(unittest.TestCase):
         request, timeout = opener.requests[0]
         self.assertEqual(request.get_method(), "DELETE")
         self.assertEqual(urlsplit(request.full_url).path, "/kyc/customer/" + self.account)
-        self.assertEqual(parse_qs(urlsplit(request.full_url).query), {
+        self.assertEqual(urlsplit(request.full_url).query, "")
+        self.assertEqual(parse_qs(request.data.decode("utf-8")), {
             "memo": ["shared+user"], "memo_type": ["text"],
         })
+        self.assertEqual(request.get_header("Content-type"), "application/x-www-form-urlencoded")
         self.assertEqual(request.get_header("Authorization"), "Bearer jwt")
         self.assertEqual(timeout, sep12_delete.TIMEOUT_SECONDS)
 
     def test_accepts_muxed_and_contract_accounts_without_memo(self):
-        for account in (strkey("M", 12 << 3, b"\x02" * 40),
-                        strkey("C", 2 << 3, b"\x03" * 32)):
+        for account in (self.account, strkey("C", 2 << 3, b"\x03" * 32)):
             with self.subTest(account_prefix=account[0]):
                 opener = RecordingOpener(FakeResponse())
                 self.assertTrue(sep12_delete.delete_customer(
@@ -86,6 +87,21 @@ class Sep12DeleteTests(unittest.TestCase):
                         opener=opener,
                     )
                 self.assertEqual(opener.requests, [])
+
+    def test_rejects_muxed_account_and_allows_sep12_text_memo_length(self):
+        muxed = strkey("M", 12 << 3, b"\x02" * 40)
+        with self.assertRaisesRegex(sep12_delete.StatusCheckError, "G... or C..."):
+            sep12_delete.delete_customer(
+                self.server, muxed, "jwt", opener=RecordingOpener(FakeResponse()),
+            )
+        # SEP-12 customer memos are not constrained to Stellar transaction memo
+        # text's 28-byte limit; the specification's own example uses a UUID.
+        opener = RecordingOpener(FakeResponse())
+        self.assertTrue(sep12_delete.delete_customer(
+            self.server, self.account, "jwt",
+            memo="21bf91a4-7db1-401d-8108-fab7660a45d6",
+            memo_type="text", opener=opener,
+        ))
 
     def test_validates_legacy_memo_encodings(self):
         opener = RecordingOpener(FakeResponse())
