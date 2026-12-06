@@ -92,10 +92,18 @@ playbook](donor-auditing.md) to reconcile funding, spending, approvers and
 receipt evidence. These are independent checks: identity status does not prove
 fund use, and a clean spending report does not prove legal identity.
 
-The current treasury `fund` method remains permissionless; KYC/KYB status is
-not a transfer gate. The trust criterion is supported by verifiable identity
-attestations and auditable financial records, not by a claim that unverified
-funders are technically blocked.
+New `budget-treasury` instances now store the KYC registry contract and
+foundation SEP-10 account at construction. Every `fund` call invokes
+`is_pair_verified(donor, foundation)` and rejects funding unless donor KYC and
+foundation KYB are both approved and unexpired at the same ledger snapshot.
+There is no permissionless funding bypass or post-deployment disable switch.
+The deployment helper requires a registry already recorded in the same
+network manifest; mainnet deployment requires its provenance-verified build.
+
+The existing Testnet treasury entry in `deployments/testnet.json` predates
+this gate and is explicitly a demo instance. It must not be presented as a
+KYC-gated treasury. A new treasury deployment is required to exercise the
+integrated trust path.
 
 For the demonstration, publish the provider home domain and documented types,
 identify the verifier organisation and public signer address, show who reviewed
