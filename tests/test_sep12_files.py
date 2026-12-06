@@ -76,6 +76,20 @@ class Sep12FileTests(unittest.TestCase):
                 sep12_files.upload_file("http://anchor.example.test/kyc", "jwt",
                                         source.name, opener=RecordingOpener([]))
 
+    def test_rejects_invalid_customer_payload_before_file_upload(self):
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
+            source.write(b"\\xff\\xd8\\xffdemo")
+            source.flush()
+            for fields in ({"type": "attacker-type"}, {"bad": float("nan")},
+                           {"photo_id_front_file_id": "forged-file-id"}):
+                opener = RecordingOpener([])
+                with self.subTest(fields=fields), self.assertRaises(sep12_files.StatusCheckError):
+                    sep12_files.upload_and_submit(
+                        "https://anchor.example.test/kyc", "donor", "jwt", source.name,
+                        "photo_id_front", fields, opener=opener,
+                    )
+                self.assertEqual(opener.requests, [])
+
     def test_rejects_extension_spoofing(self):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
             source.write(b"not-a-jpeg")
