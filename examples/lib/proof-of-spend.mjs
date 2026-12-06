@@ -165,10 +165,11 @@ export function buildGetContractEventsRequest({
  * Builds a getEvents request restricted to the published Proof of Spend schema.
  */
 export function buildGetEventsRequest(args) {
-  if (!PROOF_OF_SPEND_EVENTS.includes(args.eventName ?? 'expense_recorded')) {
-    throw new Error(`Unsupported Proof of Spend event "${args.eventName}".`);
+  const eventName = args.eventName ?? 'expense_recorded';
+  if (!PROOF_OF_SPEND_EVENTS.includes(eventName)) {
+    throw new Error(`Unsupported Proof of Spend event "${eventName}".`);
   }
-  return buildGetContractEventsRequest(args);
+  return buildGetContractEventsRequest({ ...args, eventName });
 }
 
 async function rpcCall(rpcUrl, body, fetchImpl) {
