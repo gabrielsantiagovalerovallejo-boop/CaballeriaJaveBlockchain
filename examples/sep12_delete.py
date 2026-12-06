@@ -11,7 +11,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import TIMEOUT_SECONDS, StatusCheckError
 
-ACCOUNT_RE = re.compile(r"^[GMC][A-Z2-7]{55}$")
+ACCOUNT_RE = re.compile(r"^(?:[GC][A-Z2-7]{55}|M[A-Z2-7]{68})$")
 
 
 class NoRedirect(HTTPRedirectHandler):
