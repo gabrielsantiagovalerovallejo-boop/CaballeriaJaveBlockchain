@@ -20,6 +20,7 @@ REGISTRY_STATUSES = {
     "PROCESSING": "Unverified",
     "NEEDS_INFO": "Unverified",
     "REJECTED": "Rejected",
+    "UNKNOWN": "Unverified",
 }
 
 
