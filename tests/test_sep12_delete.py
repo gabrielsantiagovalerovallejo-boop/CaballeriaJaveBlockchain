@@ -1,3 +1,5 @@
+import base64
+import binascii
 import io
 import unittest
 from contextlib import redirect_stdout
@@ -6,6 +8,12 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 from examples import sep12_delete
+
+
+def strkey(prefix, version, payload):
+    raw = bytes([version]) + payload
+    checksum = binascii.crc_hqx(raw, 0).to_bytes(2, "little")
+    return base64.b32encode(raw + checksum).decode("ascii").rstrip("=")
 
 
 class FakeResponse(io.BytesIO):
@@ -32,7 +40,7 @@ class RecordingOpener:
 class Sep12DeleteTests(unittest.TestCase):
     def setUp(self):
         self.server = "https://anchor.example.test/kyc"
-        self.account = "G" + "A" * 55
+        self.account = strkey("G", 6 << 3, b"\\x01" * 32)
 
     def test_delete_uses_authenticated_request_and_shared_account_memo(self):
         opener = RecordingOpener(FakeResponse())
@@ -50,7 +58,8 @@ class Sep12DeleteTests(unittest.TestCase):
         self.assertEqual(timeout, sep12_delete.TIMEOUT_SECONDS)
 
     def test_accepts_muxed_and_contract_accounts_without_memo(self):
-        for account in ("M" + "A" * 68, "C" + "A" * 55):
+        for account in (strkey("M", 12 << 3, b"\\x02" * 40),
+                        strkey("C", 2 << 3, b"\\x03" * 32)):
             with self.subTest(account_prefix=account[0]):
                 opener = RecordingOpener(FakeResponse())
                 self.assertTrue(sep12_delete.delete_customer(
@@ -58,7 +67,7 @@ class Sep12DeleteTests(unittest.TestCase):
                 ))
         with self.assertRaisesRegex(sep12_delete.StatusCheckError, "cannot be deleted with a memo"):
             sep12_delete.delete_customer(
-                self.server, "C" + "A" * 55, "jwt", memo="1",
+                self.server, strkey("C", 2 << 3, b"\\x03" * 32), "jwt", memo="1",
                 opener=RecordingOpener(FakeResponse()),
             )
 
