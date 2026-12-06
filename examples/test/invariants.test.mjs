@@ -343,6 +343,28 @@ describe('verifyProofOfSpendInvariants', () => {
     assert.ok(codes.has('budget_below_paid'));
     assert.ok(codes.has('currency_changed_after_spend'));
   });
+  it('rejects whitespace signers without reserving the spend receipt', () => {
+    const res = verifyProofOfSpendInvariants([
+      {
+        type: 'budget_set', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'COP', budget: '100',
+        proposer: 'G1', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'COP', amount: '10', receipt_hash: HASH_A,
+        proposer: '   ', approver: 'G2',
+      },
+      {
+        type: 'expense_recorded', project: 'p', source: 's', line: 'l',
+        chart: 'CO_PUC', currency: 'COP', amount: '10', receipt_hash: HASH_A,
+        proposer: 'G1', approver: 'G2',
+      },
+    ]);
+
+    assert.deepEqual(res.violations.map((violation) => violation.code), ['missing_signers']);
+  });
+
   it('does not reserve a receipt hash for an expense on an unknown budget line', () => {
     const res = verifyProofOfSpendInvariants([
       {
