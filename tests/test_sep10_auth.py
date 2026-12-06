@@ -86,7 +86,7 @@ def jwt_for(subject):
         raw = json.dumps(value, separators=(",", ":")).encode()
         return base64.urlsafe_b64encode(raw).decode().rstrip("=")
     return segment({"alg": "RS256", "typ": "JWT"}) + "." + segment({
-        "sub": subject, "exp": 4102444800,
+        "sub": subject, "iss": "https://anchor.example.test", "iat": 1700000000, "exp": 4102444800,
     }) + ".anchor-signature"
 
 
