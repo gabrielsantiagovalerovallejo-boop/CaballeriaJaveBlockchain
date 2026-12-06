@@ -61,7 +61,8 @@ def delete_customer(server, account, token, *, memo=None, memo_type=None, opener
             if response.status != 200:
                 raise StatusCheckError("Expected HTTP 200 from the SEP-12 deletion endpoint.")
     except HTTPError as error:
-        error.close()
+        if getattr(error, "fp", None) is not None:
+            error.close()
         raise StatusCheckError(f"SEP-12 customer deletion returned HTTP {error.code}.") from None
     except (TimeoutError, URLError, OSError):
         raise StatusCheckError("Could not reach the SEP-12 deletion endpoint.") from None
