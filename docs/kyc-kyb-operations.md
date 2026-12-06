@@ -26,7 +26,9 @@ prove that the underlying identity review was correct.
    random internal case reference; do not use a person's name, document number,
    email address or provider customer ID as an on-chain identifier.
 2. Confirm that the anchor is an approved provider and that its SEP-12 endpoint
-   is the provider's documented HTTPS endpoint. Obtain the donor verification
+   is the provider's documented HTTPS endpoint. Prefer discovering `KYC_SERVER`
+   from the provider's trusted home domain via SEP-1; the client falls back to
+   `TRANSFER_SERVER` only when `KYC_SERVER` is not advertised. Obtain the donor verification
    type from the provider; do not assume that type names are portable between
    anchors.
 3. Authenticate to the provider using a short-lived, least-privilege SEP-10
