@@ -26,6 +26,7 @@ OPENER = build_opener(NoRedirect())
 CUSTOMER_STATUSES = ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED")
 TYPE_VARIABLES = {"donor": "SEP12_DONOR_TYPE", "organization": "SEP12_ORGANIZATION_TYPE"}
 MAX_RESPONSE_BYTES = 1024 * 1024
+TIMEOUT_SECONDS = 10
 PROVIDER_ERRORS = {
     HTTPStatus.UNAUTHORIZED: "Check that the token is valid for this provider.",
     HTTPStatus.FORBIDDEN: "The token does not grant access to this verification request.",
@@ -61,7 +62,7 @@ def customer_status(server, customer_id, customer_type, token, *, opener=OPENER)
     )
 
     try:
-        with opener.open(request, timeout=10) as response:
+        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
             if response.status != HTTPStatus.OK:
                 raise StatusCheckError("Expected HTTP 200 from the SEP-12 provider.")
             body = response.read(MAX_RESPONSE_BYTES + 1)
