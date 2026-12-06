@@ -93,10 +93,7 @@ def upload_file(server, token, file_path, *, opener=None):
     except (UnicodeError, ValueError):
         raise StatusCheckError("SEP-12 file endpoint did not return valid JSON.") from None
     file_id = result.get("file_id") if isinstance(result, dict) else None
-    if (
-        not isinstance(file_id, str) or not file_id.strip() or len(file_id) > 1024
-        or any(ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF for char in file_id)
-    ):
+    if not is_safe_provider_identifier(file_id):
         raise StatusCheckError("SEP-12 file response did not contain a valid file_id.")
     if result.get("content_type") != content_type:
         raise StatusCheckError("SEP-12 file response content_type did not match the uploaded file.")
@@ -113,7 +110,7 @@ def upload_and_submit(server, customer_type, token, file_path, field_name, field
         raise StatusCheckError("Provide a valid SEP-9 binary field name.")
     if not isinstance(fields, dict):
         raise StatusCheckError("Additional customer fields must be a JSON object.")
-    if not isinstance(customer_type, str) or not customer_type.strip():
+    if not is_safe_provider_identifier(customer_type, max_length=128):
         raise StatusCheckError("Provider customer type is required.")
     if not isinstance(token, str) or not token.strip():
         raise StatusCheckError("SEP-10 token is required.")
@@ -123,7 +120,7 @@ def upload_and_submit(server, customer_type, token, file_path, field_name, field
         raise StatusCheckError("Customer fields must not override SEP-12 protocol fields.")
     if f"{field_name}_file_id" in fields:
         raise StatusCheckError("The binary file reference is supplied by the upload helper.")
-    if customer_id is not None and (not isinstance(customer_id, str) or not customer_id.strip()):
+    if customer_id is not None and not is_safe_provider_identifier(customer_id):
         raise StatusCheckError("Customer ID cannot be blank.")
     # Reserve the maximum accepted file_id size (including worst-case JSON
     # escaping) and protocol fields before uploading, avoiding orphaned files
