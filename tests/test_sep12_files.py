@@ -32,7 +32,7 @@ class RecordingOpener:
 class Sep12FileTests(unittest.TestCase):
     def test_upload_uses_multipart_and_returns_file_id(self):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
-            source.write(b"fake-jpeg")
+            source.write(b"\\xff\\xd8\\xfffake-jpeg")
             source.flush()
             opener = RecordingOpener([FakeResponse(b'{"file_id":"file-123"}')])
             file_id = sep12_files.upload_file("https://anchor.example.test/kyc",
@@ -48,7 +48,7 @@ class Sep12FileTests(unittest.TestCase):
 
     def test_upload_is_linked_in_following_customer_put(self):
         with tempfile.NamedTemporaryFile(suffix=".png") as source:
-            source.write(b"png")
+            source.write(b"\\x89PNG\\r\\n\\x1a\\npng")
             source.flush()
             opener = RecordingOpener([
                 FakeResponse(b'{"file_id":"file-456"}'),
@@ -68,10 +68,18 @@ class Sep12FileTests(unittest.TestCase):
             sep12_files.upload_and_submit("https://anchor.example.test/kyc", "donor",
                 "jwt", "missing.jpg", "../photo", {}, opener=RecordingOpener([]))
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
-            source.write(b"image")
+            source.write(b"not-an-image")
             source.flush()
             with self.assertRaises(sep12_files.StatusCheckError):
                 sep12_files.upload_file("http://anchor.example.test/kyc", "jwt",
+                                        source.name, opener=RecordingOpener([]))
+
+    def test_rejects_extension_spoofing(self):
+        with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
+            source.write(b"not-a-jpeg")
+            source.flush()
+            with self.assertRaisesRegex(sep12_files.StatusCheckError, "content must match"):
+                sep12_files.upload_file("https://anchor.example.test/kyc", "jwt",
                                         source.name, opener=RecordingOpener([]))
 
     def test_rejects_unsupported_file_type(self):
@@ -84,7 +92,7 @@ class Sep12FileTests(unittest.TestCase):
 
     def test_rejects_missing_file_id_without_echoing_response(self):
         with tempfile.NamedTemporaryFile(suffix=".pdf") as source:
-            source.write(b"pdf")
+            source.write(b"%PDF-1.7 fake-pdf")
             source.flush()
             opener = RecordingOpener([FakeResponse(b'{"private":"sensitive"}')])
             with self.assertRaisesRegex(sep12_files.StatusCheckError, "file_id"):
