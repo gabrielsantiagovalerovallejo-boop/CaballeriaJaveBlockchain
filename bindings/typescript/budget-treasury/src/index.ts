@@ -215,8 +215,8 @@ export interface Client {
   /**
    * Construct and simulate a fund transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
    * Moves `amount` of the treasury asset from `from` into the treasury,
-   * earmarked for `project` by funding `source`. Anyone may fund (e.g. the
-   * funder directly). Returns what this source now holds for the project.
+   * earmarked for `project` by funding `source`. Requires active donor KYC and
+   * foundation KYB in the configured registry snapshot.
    */
   fund: ({from, project, source, amount}: {from: string, project: Buffer, source: Buffer, amount: i128}, options?: MethodOptions) => Promise<AssembledTransaction<Result<i128>>>
 
@@ -286,22 +286,6 @@ export interface Client {
 
 }
 export class Client extends ContractClient {
-  static async deploy<T = Client>(
-        /** Constructor/Initialization Args for the contract's `__constructor` method */
-        {admins, token, token_symbol}: {admins: Array<string>, token: string, token_symbol: string},
-    /** Options for initializing a Client as well as for calling a method, with extras specific to deploying. */
-    options: MethodOptions &
-      Omit<ContractClientOptions, "contractId"> & {
-        /** The hash of the Wasm blob, which must already be installed on-chain. */
-        wasmHash: Buffer | string;
-        /** Salt used to generate the contract's ID. Passed through to {@link Operation.createCustomContract}. Default: random. */
-        salt?: Buffer | Uint8Array;
-        /** The format used to decode `wasmHash`, if it's provided as a string. */
-        format?: "hex" | "base64";
-      }
-  ): Promise<AssembledTransaction<T>> {
-    return ContractClient.deploy({admins, token, token_symbol}, options)
-  }
   constructor(public readonly options: ContractClientOptions) {
     super(
       new ContractSpec([ "AAAAAgAAAMdXaGF0IGEgbWVtYmVyIG1heSBkby4KCiogYEFkbWluYDogcHJvcG9zZSBhbnkgYWN0aW9uOyBhcHByb3ZlIG9yIHJlamVjdCBhbnkgcHJvcG9zYWwuCiogYEFwcHJvdmVyYDogYXBwcm92ZSBvciByZWplY3QgYnVkZ2V0cywgZXhwZW5zZXMgYW5kIHBheW1lbnRzLgoqIGBPcGVyYXRvcmA6IHByb3Bvc2UgZXhwZW5zZXMgYW5kIHBheW1lbnRzIG9ubHkuAAAAAAAAAAAEUm9sZQAAAAMAAAAAAAAAAAAAAAVBZG1pbgAAAAAAAAAAAAAAAAAACEFwcHJvdmVyAAAAAAAAAAAAAAAIT3BlcmF0b3I=",
