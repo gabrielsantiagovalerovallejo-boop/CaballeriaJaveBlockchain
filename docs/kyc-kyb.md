@@ -18,8 +18,7 @@ python -m examples.sep12_demo --unavailable
 python -m unittest discover -s tests -p 'test_sep12_*.py'
 ```
 
-The first command prints four fictional results per role. Only `ACCEPTED` gives `verified: true`.
-`PROCESSING`, `NEEDS_INFO` and `REJECTED` give `verified: false`. The second command simulates
+The first command prints five fictional results per role, including an unrecognized provider status. Only `ACCEPTED` gives `verified: true`; `PROCESSING`, `NEEDS_INFO`, `REJECTED` and `UNKNOWN` give `verified: false`. The second command simulates
 an outage. It returns exit status 1 and prints an error instead of a verification result.
 These commands run without a network connection, provider account or real identity data.
 
