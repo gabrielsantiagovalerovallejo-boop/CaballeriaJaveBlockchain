@@ -39,7 +39,12 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     if status not in REGISTRY_STATUSES:
         raise StatusCheckError("SEP-12 status cannot be mapped to a registry decision.")
     registry_status = REGISTRY_STATUSES[status]
-    expected_expiry = args.expires_at_ledger if status == "ACCEPTED" else 0
+    if status == "ACCEPTED":
+        if not isinstance(args.expires_at_ledger, int) or args.expires_at_ledger <= 0:
+            raise StatusCheckError("An approved SEP-12 result requires a positive future expiry ledger.")
+        expected_expiry = args.expires_at_ledger
+    else:
+        expected_expiry = 0
 
     print(f"SEP-12 {args.role} status: {status}")
     print(f"Proposed on-chain status: {registry_status}")
@@ -60,7 +65,7 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         "--subject", args.subject,
         "--kind", kind,
         "--status", registry_status,
-        "--expires_at_ledger", str(args.expires_at_ledger),
+        "--expires_at_ledger", str(expected_expiry),
     ]
     # SEP-10/SEP-12 credentials are not needed by the Stellar CLI subprocess.
     child_env = dict(env)
@@ -191,7 +196,7 @@ def main(argv=None):
     parser.add_argument("--subject", required=True, help="Stellar address bound to the reviewed case")
     parser.add_argument("--verifier", required=True, help="Authorised verifier G... address")
     parser.add_argument("--source-account", required=True, help="Stellar CLI signer identity alias")
-    parser.add_argument("--expires-at-ledger", required=True, type=positive_ledger)
+    parser.add_argument("--expires-at-ledger", type=positive_ledger, help="Required only when the provider returns ACCEPTED")
     parser.add_argument("--network", choices=("testnet", "mainnet"), default="testnet")
     parser.add_argument(
         "--confirm-binding", action="store_true", required=True,
