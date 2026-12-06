@@ -56,6 +56,7 @@ class Sep12SubmitTests(unittest.TestCase):
         self.assertEqual(timeout, sep12_submit.TIMEOUT_SECONDS)
 
     def test_updates_existing_customer_id_without_overwriting_type(self):
+        self.opener = RecordingOpener(FakeResponse(b'{"id":"existing-provider-id"}'))
         sep12_submit.submit_customer(
             self.server, "business-kyb", "token", {"organization_name": "Example Org"},
             customer_id="existing-provider-id", opener=self.opener,
@@ -63,6 +64,26 @@ class Sep12SubmitTests(unittest.TestCase):
         payload = json.loads(self.opener.requests[0][0].data)
         self.assertEqual(payload["id"], "existing-provider-id")
         self.assertEqual(payload["type"], "business-kyb")
+
+    def test_rejects_provider_changing_customer_id_during_update(self):
+        opener = RecordingOpener(FakeResponse(b'{"id":"different-customer"}'))
+        with self.assertRaisesRegex(
+            sep12_submit.StatusCheckError, "different customer ID"
+        ):
+            sep12_submit.submit_customer(
+                self.server, "donor-kyc", "token", self.fields,
+                customer_id="existing-customer", opener=opener,
+            )
+
+    def test_rejects_non_string_provider_type_or_token(self):
+        for customer_type, token in ((None, "jwt"), ("donor-kyc", None)):
+            with self.subTest(customer_type=customer_type, token=token):
+                with self.assertRaises(sep12_submit.StatusCheckError):
+                    sep12_submit.submit_customer(
+                        self.server, customer_type, token, self.fields,
+                        opener=self.opener,
+                    )
+        self.assertEqual(self.opener.requests, [])
 
     def test_rejects_protocol_fields_in_customer_data(self):
         for fields in (
