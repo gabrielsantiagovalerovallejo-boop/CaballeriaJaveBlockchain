@@ -95,8 +95,8 @@ The text-field helper sends JSON. For binary SEP-9 fields, the `sep12_files` hel
 ## Attest a reviewed case to the registry
 
 After obtaining `SEP12_TOKEN`, configure the provider's role-specific type and run the
-attestation helper. The SEP-10 JWT must be unexpired and its `sub` claim must exactly match
-`--subject`; otherwise the command stops before querying SEP-12 or submitting a registry
+attestation helper. The SEP-10 JWT must contain a valid HTTPS `iss`, numeric `iat` and unexpired
+numeric `exp`, and its `sub` claim must exactly match `--subject`; otherwise the command stops before querying SEP-12 or submitting a registry
 transaction. The helper parses the claim but does not verify the JWT signature itself: the
 anchor validates that signature when it receives the Bearer token through SEP-12. This prevents
 an operator from accidentally attaching a valid session for one wallet to a different on-chain
