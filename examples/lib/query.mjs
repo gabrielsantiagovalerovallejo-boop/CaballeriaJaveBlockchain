@@ -19,8 +19,35 @@ export function filterProofOfSpendEvents(events, criteria = {}) {
   const types = Array.isArray(criteria.types) && criteria.types.length > 0
     ? new Set(criteria.types)
     : null;
-  const minAmount = criteria.minAmount !== undefined ? BigInt(criteria.minAmount) : null;
-  const maxAmount = criteria.maxAmount !== undefined ? BigInt(criteria.maxAmount) : null;
+  const parseAmountBound = (value, name) => {
+    try {
+      if (typeof value === 'bigint') return value;
+      if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+      if (typeof value === 'string' && /^-?\\d+$/.test(value.trim())) return BigInt(value.trim());
+    } catch {
+      // Use one stable validation error for malformed amount bounds.
+    }
+    throw new Error(name + ' must be an integer or integer string.');
+  };
+  const parseLedgerBound = (value, name) => {
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return value;
+    if (typeof value === 'string' && /^\\d+$/.test(value.trim())) {
+      const parsed = Number(value.trim());
+      if (Number.isSafeInteger(parsed)) return parsed;
+    }
+    throw new Error(name + ' must be a non-negative safe integer.');
+  };
+  const minAmount = criteria.minAmount !== undefined ? parseAmountBound(criteria.minAmount, 'minAmount') : null;
+  const maxAmount = criteria.maxAmount !== undefined ? parseAmountBound(criteria.maxAmount, 'maxAmount') : null;
+  const minLedger = criteria.minLedger !== undefined ? parseLedgerBound(criteria.minLedger, 'minLedger') : null;
+  const maxLedger = criteria.maxLedger !== undefined ? parseLedgerBound(criteria.maxLedger, 'maxLedger') : null;
+
+  if (minAmount !== null && maxAmount !== null && minAmount > maxAmount) {
+    throw new Error('minAmount must not exceed maxAmount.');
+  }
+  if (minLedger !== null && maxLedger !== null && minLedger > maxLedger) {
+    throw new Error('minLedger must not exceed maxLedger.');
+  }
 
   return events.filter((evt) => {
     if (!evt || typeof evt !== 'object') return false;
@@ -36,11 +63,11 @@ export function filterProofOfSpendEvents(events, criteria = {}) {
       if (!signers.includes(criteria.signer)) return false;
     }
 
-    if (criteria.minLedger !== undefined) {
-      if (!Number.isInteger(evt.ledger) || evt.ledger < criteria.minLedger) return false;
+    if (minLedger !== null) {
+      if (!Number.isSafeInteger(evt.ledger) || evt.ledger < minLedger) return false;
     }
-    if (criteria.maxLedger !== undefined) {
-      if (!Number.isInteger(evt.ledger) || evt.ledger > criteria.maxLedger) return false;
+    if (maxLedger !== null) {
+      if (!Number.isSafeInteger(evt.ledger) || evt.ledger > maxLedger) return false;
     }
 
     if (minAmount !== null || maxAmount !== null) {

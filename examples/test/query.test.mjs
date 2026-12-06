@@ -34,6 +34,34 @@ describe('filterProofOfSpendEvents', () => {
     assert.equal(serializeEvents(spending, 'jsonl').trim().split('\n').length, 2);
   });
 
+  it('rejects malformed, unsafe, and inverted query bounds', () => {
+    for (const criteria of [
+      { minLedger: 'not-a-ledger' },
+      { maxLedger: Number.MAX_SAFE_INTEGER + 1 },
+      { minLedger: 200, maxLedger: 100 },
+      { minAmount: 'not-an-amount' },
+      { minAmount: 20n, maxAmount: 10n },
+    ]) {
+      assert.throws(
+        () => filterProofOfSpendEvents(sample, criteria),
+        /minLedger|maxLedger|minAmount|maxAmount/,
+      );
+    }
+  });
+
+  it('accepts exact integer-string ledger bounds and preserves BigInt amount precision', () => {
+    const events = [
+      { type: 'expense_recorded', ledger: 100, amount: '9007199254740993' },
+      { type: 'expense_recorded', ledger: 101, amount: '9007199254740994' },
+    ];
+    const result = filterProofOfSpendEvents(events, {
+      minLedger: '100',
+      maxLedger: 101,
+      minAmount: '9007199254740994',
+    });
+    assert.deepEqual(result.map((event) => event.ledger), [101]);
+  });
+
   it('filters by ledger range cleanly', () => {
     const events = [
       { type: 'budget_set', ledger: 100, budget: '10' },

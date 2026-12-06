@@ -19,7 +19,7 @@ let format = 'json';
 const criteria = {};
 
 const parseIntFlag = (raw, flag) => {
-  if (!/^[0-9]+$/.test(raw)) {
+  if (!/^[0-9]+$/.test(raw) || !Number.isSafeInteger(Number(raw))) {
     console.error(`${flag} must be a non-negative integer.`);
     process.exit(1);
   }
