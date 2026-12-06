@@ -15,6 +15,7 @@ pub enum DataKey {
     Line(LineKey),
     Funds(FundKey),
     Receipt(BytesN<32>),
+    KycGate,
 }
 
 pub(crate) fn token(env: &Env) -> Address {
@@ -28,6 +29,16 @@ pub(crate) fn token_symbol(env: &Env) -> Symbol {
 pub(crate) fn set_token(env: &Env, token: &Address, symbol: &Symbol) {
     env.storage().instance().set(&DataKey::Token, token);
     env.storage().instance().set(&DataKey::TokenSymbol, symbol);
+}
+
+pub(crate) fn set_kyc_gate(env: &Env, registry: &Address, foundation: &Address) {
+    env.storage()
+        .instance()
+        .set(&DataKey::KycGate, &(registry.clone(), foundation.clone()));
+}
+
+pub(crate) fn kyc_gate(env: &Env) -> (Address, Address) {
+    env.storage().instance().get(&DataKey::KycGate).unwrap()
 }
 
 pub(crate) fn members(env: &Env) -> Map<Address, Role> {
