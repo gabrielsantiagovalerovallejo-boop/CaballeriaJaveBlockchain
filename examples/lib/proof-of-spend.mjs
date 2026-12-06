@@ -128,7 +128,7 @@ export function buildGetContractEventsRequest({
   if (typeof contractId !== 'string' || contractId.trim().length === 0) {
     throw new Error('Missing contractId for getEvents request.');
   }
-  if (typeof eventName !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(eventName)) {
+  if (typeof eventName !== 'string' || !/^[a-z][a-z0-9_]{0,31}$/.test(eventName)) {
     throw new Error('eventName must be a valid Soroban symbol.');
   }
   if (cursor !== undefined && (typeof cursor !== 'string' || cursor.trim() === '')) {
