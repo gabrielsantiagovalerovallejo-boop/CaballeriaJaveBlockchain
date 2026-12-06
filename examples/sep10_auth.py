@@ -162,7 +162,8 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
     except ImportError:
         raise Sep10Error("Install the KYC dependencies with: pip install -r requirements-kyc.txt.") from None
     except HTTPError as error:
-        error.close()
+        if getattr(error, "fp", None) is not None:
+            error.close()
         raise Sep10Error(f"SEP-10 provider returned HTTP {error.code}.") from None
     except (TimeoutError, URLError, OSError):
         raise Sep10Error("Could not reach the SEP-10 provider.") from None
