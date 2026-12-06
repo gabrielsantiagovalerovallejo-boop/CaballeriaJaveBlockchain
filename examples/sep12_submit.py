@@ -124,7 +124,7 @@ def main(argv=None):
     except json.JSONDecodeError:
         print("SEP-12 data file must contain valid JSON.", file=sys.stderr)
         return 1
-    except (StatusCheckError, Sep12DiscoveryError) as error:
+    except (StatusCheckError, Sep12DiscoveryError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 1
 
