@@ -16,7 +16,9 @@ if ! command -v stellar >/dev/null 2>&1; then
   exit 1
 fi
 
-./scripts/build.sh > /dev/null
+if [ "${SKIP_BINDING_BUILD:-}" != 1 ]; then
+  ./scripts/build.sh > /dev/null
+fi
 
 wasm=target/wasm32v1-none/release/budget_treasury.wasm
 if [ ! -f "$wasm" ]; then
