@@ -29,6 +29,9 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 | `expense-anchor` | Legacy | Expenses anchored by the platform with the hash of their receipt | [README](contracts/expense-anchor/README.md) |
 | `sbt-badge` | Legacy | Non-transferable reputation badges | [README](contracts/sbt-badge/README.md) |
 
+The language and tooling rationale is documented in
+[Languages and implementation technologies](docs/languages-and-technologies.md).
+
 The KYC/KYB implementation walkthrough and challenge evidence map are in
 [`docs/kyc-kyb.md`](docs/kyc-kyb.md),
 [`docs/kyc-kyb-evaluation-matrix.md`](docs/kyc-kyb-evaluation-matrix.md), and the
