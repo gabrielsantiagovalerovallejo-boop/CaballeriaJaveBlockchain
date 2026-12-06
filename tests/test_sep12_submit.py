@@ -91,6 +91,16 @@ class Sep12SubmitTests(unittest.TestCase):
             )
         self.assertEqual(self.opener.requests, [])
 
+    def test_rejects_non_standard_json_numbers(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value), self.assertRaisesRegex(
+                sep12_submit.StatusCheckError, "JSON-serializable"
+            ):
+                sep12_submit.submit_customer(
+                    self.server, "donor-kyc", "token", {"amount": value}, opener=self.opener,
+                )
+        self.assertEqual(self.opener.requests, [])
+
     def test_rejects_insecure_url_before_sending_bearer_token(self):
         for server in ("http://anchor.example.test/kyc", "https://user:pass@anchor.example.test/kyc"):
             with self.subTest(server=server), self.assertRaises(sep12_submit.StatusCheckError):
