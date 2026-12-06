@@ -23,7 +23,7 @@ python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \
   --network testnet
 ```
 
-The command is read-only and returns `BOTH ACTIVE` only when both records are currently approved and unexpired. An inactive result is not proof of rejection; it may also mean missing, expired, revoked or unverified. Confirm that the public addresses are correctly bound to the parties through the approved off-chain review process. This check does not establish civil identity, legal standing or the quality of the review. It complements, but does not replace, the financial audit below.
+The command is read-only and calls the registry's `is_pair_verified` method once, so donor KYC and foundation KYB are evaluated against the same ledger snapshot. It returns `BOTH ACTIVE` only when both records are currently approved and unexpired. An inactive result is not proof of rejection; it may also mean missing, expired, revoked or unverified. Confirm that the public addresses are correctly bound to the parties through the approved off-chain review process. This check does not establish civil identity, legal standing or the quality of the review. It complements, but does not replace, the financial audit below.
 
 ## 3. Step-by-Step Financial Verification Workflow
 
