@@ -1,9 +1,10 @@
 # CLI Tools Reference
 
-This guide summarizes all read-only verification CLIs under [`examples/`](../examples/README.md)
-and repository integrity verifiers under `scripts/`. Every tool uses only standard library
-APIs (Node.js 20+ or Python 3.12+) with zero external dependencies and never requires a Stellar
-private key.
+This guide summarizes the offline audit CLIs under [`examples/`](../examples/README.md),
+the SEP-10/SEP-12 and Soroban KYC/KYB helpers, and repository integrity verifiers under
+`scripts/`. Proof-of-Spend offline tools use Node.js 20+ or Python 3.12+; KYC helpers have
+their own dependencies and signer requirements described below. Never use a production
+secret seed with the local SEP-10 helper.
 
 ## 1. Proof of Spend Node.js CLIs (`examples/`)
 
@@ -34,8 +35,17 @@ or newline-delimited JSON (`.jsonl` written by `index-events.mjs`).
 
 | Tool | Purpose | Documentation |
 |---|---|---|
+| `examples/sep10_auth.py` | Discover the anchor and obtain a SEP-10 JWT using a dedicated local test key | [kyc-kyb.md](kyc-kyb.md); requires `stellar-sdk` and `SEP10_SECRET_KEY` |
+| `examples/sep12_submit.py` | Create or update donor and organization customer records with SEP-12 | [kyc-kyb.md](kyc-kyb.md) |
 | `examples/sep12_status.py` | Query donor or organization verification status from a SEP-12 anchor | [kyc-kyb.md](kyc-kyb.md) |
+| `examples/sep12_requirements.py` | Retrieve missing-field schema for `NEEDS_INFO` without exposing provided values | [kyc-kyb.md](kyc-kyb.md) |
+| `examples/sep12_files.py` | Upload and link JPEG, PNG or PDF identity evidence | [kyc-kyb.md](kyc-kyb.md) |
+| `examples/sep12_files_list.py` | Reconcile file IDs, content types, sizes and expiry metadata without downloading documents | [kyc-kyb.md](kyc-kyb.md) |
+| `examples/sep12_delete.py` | Request authenticated customer-data deletion with explicit confirmation | [kyc-kyb.md](kyc-kyb.md) |
+| `examples/kyc_attest.py` | Preview or submit a reviewed SEP-12 status to Soroban; checks signer, verifier permission and exact record read-back | [kyc-kyb.md](kyc-kyb.md); requires Stellar CLI and an authorised verifier |
+| `examples/kyc_revoke.py` | Revoke one KYC/KYB record with signer and verifier preflight | [kyc-kyb.md](kyc-kyb.md); requires Stellar CLI and an authorised verifier |
 | `examples/registry_status.py` | Read-only query of `kyc-registry` (`is_verified` or `--details` for `get_verification`) | [kyc-testnet.md](kyc-testnet.md) |
+| `examples/sep12_demo.py` | Offline fixture demo for accepted, non-accepted and provider-unavailable cases; not a live anchor | [kyc-kyb.md](kyc-kyb.md) |
 
 ## 3. Repository CI & Spec Parity Verifiers (`scripts/`)
 
@@ -55,6 +65,7 @@ Run all 12 verifiers together with `make check-all`, or individually via `Makefi
 | `make check-ttl` | `scripts/check_ttl_spec.py` | Shared TTL constants match across `packages/common/src/ttl.rs`, docs, and JS |
 | `make check-workspace` | `scripts/check_cargo_workspace.py` | Cargo workspace safety profile, `soroban-sdk` inheritance, `cdylib` targets, and contract READMEs |
 | `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, and JSON/Makefile hygiene |
+| `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Builds, deploys and records the KYC registry only when the CLI signer matches the primary verifier; mainnet requires explicit confirmation |
 
 The Markdown compliance report includes invariant, governance, and report-level findings in one
 `Findings` section. Report findings include the affected project/source/line when available, and
