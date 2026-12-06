@@ -70,6 +70,29 @@ challenge, not a payment. The SEP-12 status helper does not upload identity docu
 provider details or write to Stellar. The result reflects the anchor's verification at the time
 of the request.
 
+## Attest a reviewed case to the registry
+
+After obtaining `SEP12_TOKEN`, configure the provider's role-specific type and run the
+attestation helper. It requires explicit confirmation of both the off-chain customer/address
+binding and the human review. It never writes the provider customer ID or identity documents to
+Stellar. Without `--submit`, it previews the result; with `--submit`, it sends the approved
+status to the registry using the configured Stellar CLI signer:
+
+```bash
+python -m examples.kyc_attest organization \
+  --server https://anchor.example.org/kyc --customer-id "$ORG_CUSTOMER_ID" \
+  --registry "$KYC_REGISTRY_ID" --subject "$ORG_STELLAR_ADDRESS" \
+  --verifier "$VERIFIER_ADDRESS" --source-account kyc-verifier \
+  --expires-at-ledger "$EXPIRY_LEDGER" --network testnet \
+  --confirm-binding --confirm-review --submit
+```
+
+Use `donor` for KYC or `organization` for KYB. Only an exact SEP-12 `ACCEPTED` result can
+reach the approval transaction; all other known statuses fail closed. The helper does not
+replace the reviewer's responsibility to confirm the identity-to-address binding, assess the
+case and select an appropriate future expiry ledger. After submission, reconcile the transaction
+and `verification_updated` event before marking the case complete.
+
 The shared [Soroban registry interface](../packages/common/src/kyc.rs) checks an on-chain
 approval for a Stellar address and subject kind. The SEP-12 example reads a provider's status
 by customer ID. Connecting the two requires an authorised verifier to link the customer to

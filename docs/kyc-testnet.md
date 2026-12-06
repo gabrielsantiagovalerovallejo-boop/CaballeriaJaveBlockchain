@@ -62,6 +62,9 @@ transaction hashes for the approval and revocation.
 - Show that querying a new address returns `false`, then approve both demo profiles.
 - Confirm the donor and organisation queries return `true` for their respective roles.
 - Revoke the donor and confirm the organisation remains approved.
+- Run `python -m examples.kyc_attest donor ... --confirm-binding --confirm-review` first
+  without `--submit` to preview, then repeat with `--submit` to broadcast only after a reviewer
+  confirms the off-chain binding and case decision.
 - Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer.
 - Keep any real identity information and credentials out of the demo recording. The local
   SEP-10 signing helper is for a dedicated testnet key only; production wallets must sign
