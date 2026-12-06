@@ -50,3 +50,16 @@ See the [testnet walkthrough](kyc-testnet.md) for the contract side of that demo
 Use `make test-kyc` to run both the Rust registry and Python example tests.
 
 [SEP-12]: https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0012.md
+
+## Operational controls
+
+The implementation walkthrough is intentionally small. For real operations,
+use the [verifier operations runbook](kyc-kyb-operations.md) for intake,
+reviewer separation, donor KYC and organisation KYB decisions, expiry,
+revocation, delegate/key management, privacy and reconciliation.
+
+Before production use, review the [registry threat model](kyc-kyb-threat-model.md).
+It documents the trust boundaries between the anchor, case-management system,
+verifier signers and Soroban registry, plus abuse cases and deployment gates.
+Neither guide is an independent security audit or a statement of legal
+compliance.

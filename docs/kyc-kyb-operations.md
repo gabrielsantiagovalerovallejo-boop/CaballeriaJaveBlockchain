@@ -1,0 +1,160 @@
+# KYC/KYB verifier operations runbook
+
+This runbook describes the human and operational controls around the on-chain
+`kyc-registry`. It complements the [KYC/KYB implementation guide](kyc-kyb.md);
+it does not replace legal advice, a regulated entity's compliance programme, or
+the applicable anchor's SEP-12 documentation.
+
+## 1. Roles and responsibilities
+
+| Role | Responsibility | Minimum control |
+|---|---|---|
+| Intake operator | Opens a case and collects the provider's customer reference | Uses an approved provider and an authenticated channel |
+| Reviewer | Evaluates the provider's KYC or KYB outcome and supporting evidence | Records a reasoned decision in the approved case system |
+| Authorised verifier | Attests the decision on Stellar | Uses an individually controlled signer authorised by the registry |
+| Compliance owner | Defines risk policy, retention, escalation and expiry rules | Reviews policy and exceptions periodically |
+| Auditor | Reconciles case decisions with registry events | Receives read-only access wherever possible |
+
+Avoid assigning intake, review and on-chain approval to one person when the
+organisation's risk profile or policy requires separation of duties. A contract
+signature proves that an authorised address submitted a status; it does not
+prove that the underlying identity review was correct.
+
+## 2. Donor KYC workflow
+
+1. Create a case in the organisation's approved case-management system. Assign a
+   random internal case reference; do not use a person's name, document number,
+   email address or provider customer ID as an on-chain identifier.
+2. Confirm that the anchor is an approved provider and that its SEP-12 endpoint
+   is the provider's documented HTTPS endpoint. Obtain the donor verification
+   type from the provider; do not assume that type names are portable between
+   anchors.
+3. Authenticate to the provider using a short-lived, least-privilege SEP-10
+   bearer token. Supply it through the local environment or secret manager, not
+   command-line arguments, source files, shell history, screenshots or logs.
+4. Retrieve the status for the intended customer and donor verification type.
+   The supplied read-only helper treats only `ACCEPTED` as verified. A
+   `PROCESSING`, `NEEDS_INFO` or `REJECTED` result is not an approval.
+5. Independently confirm that the provider customer record is bound to the
+   Stellar address in the case. This off-chain binding is a verifier
+   responsibility; the registry deliberately does not store customer IDs or
+   identity evidence.
+6. Have the reviewer record the decision, evidence references, reviewer,
+   provider, decision time and rationale in the protected case system. Store
+   only the minimum evidence required by the organisation's retention policy.
+7. If approved, calculate an expiry ledger according to the organisation's
+   risk-based review interval and the current network ledger. Submit
+   `set_status` for `SubjectKind::Kyc` using an authorised verifier. Never
+   treat an arbitrary or already-passed ledger as a valid approval expiry.
+8. Reconcile the transaction result and `verification_updated` event with the
+   case. Confirm the subject address, `Kyc` kind, status and expiry match the
+   approved case before communicating completion.
+
+## 3. Organisation KYB workflow
+
+Follow the same control sequence, using the provider's organisation/business
+verification type and `SubjectKind::Kyb`. The reviewer should verify that the
+provider record refers to the correct legal entity and assess the evidence
+required by the organisation's policy. Depending on jurisdiction and risk,
+that may include legal existence, registration details, authority of
+representatives, ownership/control information and applicable screening.
+Do not assume that an anchor's `ACCEPTED` response alone satisfies every
+internal or legal KYB obligation.
+
+KYC and KYB are independent records. An address approved as a donor is not
+automatically approved as an organisation, and changing one kind must not be
+used as a substitute for changing the other.
+
+## 4. Decision and lifecycle rules
+
+| Provider or reviewer outcome | Registry action |
+|---|---|
+| Provider returns `ACCEPTED` and the reviewer approves | Set `Approved` with a future expiry ledger |
+| Provider returns `PROCESSING` or `NEEDS_INFO` | Do not approve; keep the record unverified or follow up off-chain |
+| Provider returns `REJECTED` | Record `Rejected` when a verifier decision is required |
+| Previously approved case no longer meets policy | Set `Revoked` promptly |
+| Approval reaches its expiry ledger | It is no longer verified; re-check and renew only after review |
+| Provider cannot be reached or returns an unknown status | Fail closed; do not infer approval |
+
+An approval is valid only while the current ledger sequence is strictly less
+than `expires_at_ledger`. It is invalid on the expiry ledger itself.
+Non-approved statuses store expiry `0`. A failed or ambiguous provider check
+must never be converted into an approval for availability or convenience.
+
+Renewal is a new decision, not an automatic extension. Re-check the provider
+status, re-confirm the address binding and reviewer approval, then submit a new
+future expiry. When a decision must be withdrawn, revoke it rather than relying
+on a downstream consumer to notice a case-management update.
+
+## 5. Verifier key and delegate controls
+
+- Keep the primary verifier key in an organisation-controlled signer or
+  hardware-backed custody system. Do not share seed phrases or use a shared
+  human login.
+- Grant delegates only to individually attributable addresses with a defined
+  operational need. Record owner, purpose, approver and review date off-chain.
+- Review the delegate list periodically and after staff, vendor or incident
+  changes. Revoke access promptly when it is no longer required.
+- Remember that revoking a delegate stops future updates; it does not erase
+  decisions that delegate previously recorded. Review those decisions
+  separately when investigating misuse.
+- Rotate the primary verifier through the contract's propose/accept handshake.
+  Verify the proposed address out of band before proposal, require the
+  successor's own signature for acceptance, and retain the transaction/event
+  references. Cancel a pending transfer if the destination is wrong or the
+  handoff is no longer authorised.
+- Test recovery and key rotation on testnet before relying on the process in a
+  production environment.
+
+## 6. Privacy, evidence and logging
+
+The registry is intentionally limited to a Stellar address, subject kind,
+verification status and expiry ledger. Never write names, dates of birth,
+document numbers, addresses, customer IDs, beneficial-owner details, document
+hashes, provider tokens or free-text reviewer notes to contract storage or
+event data.
+
+Keep the identity evidence and the mapping between the internal case, provider
+customer and Stellar address in an access-controlled off-chain system. Encrypt
+it in transit and at rest, restrict access by role, define retention/deletion
+periods, and audit access. Logs should contain operational correlation IDs and
+sanitised outcomes only; do not log bearer tokens, raw provider responses or
+identity documents.
+
+## 7. Reconciliation and exception handling
+
+For each decision, retain the transaction hash, registry address, subject
+address, subject kind, status, expiry ledger, event reference and internal case
+reference in the protected audit record. Periodically reconcile that record
+against `verification_updated` events. Also reconcile
+`verifier_granted`, `verifier_revoked` and primary-verifier transfer events
+against the approved access register.
+
+If the provider is unavailable, the customer binding is uncertain, the
+transaction fails, the event does not match the case, or a signer is suspected
+of compromise:
+
+1. Do not issue or extend an approval based on an assumption.
+2. Preserve relevant transaction hashes and sanitised operational logs.
+3. Escalate to the compliance owner and security contact under the
+   organisation's incident process.
+4. Revoke affected verifier access or verification decisions when authorised
+   and appropriate; consider key rotation if signer compromise is suspected.
+5. Reconcile all decisions made by the affected verifier and document the
+   remediation.
+
+## 8. Testnet acceptance checklist
+
+- [ ] Donor and organisation cases use distinct provider verification types.
+- [ ] Only `ACCEPTED` can proceed to reviewer approval.
+- [ ] A provider outage, malformed response or unknown status fails closed.
+- [ ] The off-chain customer-to-address binding is checked by an authorised reviewer.
+- [ ] KYC and KYB approvals are independently queried and independently expired.
+- [ ] Revocation makes the corresponding kind unverified without changing the other kind.
+- [ ] Delegate grant, revocation and primary rotation are reconciled to emitted events.
+- [ ] No personal data or provider credentials appear in transaction arguments, events or logs.
+
+The commands and fictional fixtures in [the implementation guide](kyc-kyb.md)
+and [testnet walkthrough](kyc-testnet.md) are demonstrations only. Use
+fictional profiles and team-controlled testnet addresses; never put real
+identity data or production credentials in a demo.
