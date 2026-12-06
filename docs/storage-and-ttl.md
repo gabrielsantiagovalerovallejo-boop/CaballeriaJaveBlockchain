@@ -32,6 +32,7 @@ Keys are the variants of `DataKey` in
 | `Line(LineKey)` | persistent | `BudgetLine` | One entry per project, line and funding source |
 | `Funds(FundKey)` | persistent | `i128` | One entry per project and funding source |
 | `Receipt(hash)` | persistent | Proposal id that used the document | Enforces single use of each supporting document |
+| `KycGate` | instance | `(registry contract Address, foundation account Address)` | Fixed at deployment; every funding call checks donor KYC and foundation KYB in that registry |
 
 ## Layout of `kyc-registry`
 
