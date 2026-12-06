@@ -60,7 +60,7 @@ class KycAttestTests(unittest.TestCase):
         def runner(command, *, check, env, capture_output=False, text=False):
             calls.append(command)
             if "--send=no" in command:
-                return SimpleNamespace(returncode=0, stdout="false\\n")
+                return SimpleNamespace(returncode=0, stdout="false\n")
             return SimpleNamespace(returncode=0, stdout="")
 
         output = io.StringIO()
@@ -82,7 +82,7 @@ class KycAttestTests(unittest.TestCase):
         def runner(command, *, check, env, capture_output=False, text=False):
             calls.append(command)
             if "--send=no" in command:
-                return SimpleNamespace(returncode=0, stdout="false\\n")
+                return SimpleNamespace(returncode=0, stdout="false\n")
             return SimpleNamespace(returncode=0, stdout="")
 
         result = kyc_attest.attest(
@@ -118,7 +118,7 @@ class KycAttestTests(unittest.TestCase):
     def test_submission_without_confirmed_readback_is_not_reported_as_complete(self):
         calls = []
 
-        def runner(command, *, check, env, capture_output, text):
+        def runner(command, *, check, env, capture_output=False, text=False):
             calls.append(command)
             if len(calls) == 1:
                 return SimpleNamespace(returncode=0, stdout="transaction submitted")
