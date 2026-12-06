@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+CLI_TIMEOUT_SECONDS = 30
+
 TYPE_KINDS = {"donor": "Kyc", "organization": "Kyb"}
 
 
@@ -20,10 +22,16 @@ def revoke(args, *, environ=None, runner=subprocess.run):
     try:
         identity = runner(
             ["stellar", "keys", "address", args.source_account],
-            check=False, env=child_env, capture_output=True, text=True,
+            check=False, env=child_env, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS,
         )
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
+        return 1
+    except subprocess.TimeoutExpired:
+        print("Stellar CLI signer lookup timed out; no revocation was submitted.", file=sys.stderr)
+        return 1
+    except OSError:
+        print("Stellar CLI signer lookup could not run; no revocation was submitted.", file=sys.stderr)
         return 1
     addresses = (identity.stdout or "").strip().splitlines()
     if identity.returncode != 0 or not addresses or addresses[-1].strip() != args.verifier:
@@ -39,11 +47,17 @@ def revoke(args, *, environ=None, runner=subprocess.run):
     try:
         authorized = runner(
             base + ["--send=no", "--", "is_verifier", "--address", args.verifier],
-            check=False, env=child_env, capture_output=True, text=True,
+            check=False, env=child_env, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS,
         )
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
         return 1
+    except subprocess.TimeoutExpired:
+        print("Verifier permission check timed out; no revocation was submitted.", file=sys.stderr)
+        return 2
+    except OSError:
+        print("Verifier permission check could not run; no revocation was submitted.", file=sys.stderr)
+        return 2
     lines = (authorized.stdout or "").strip().lower().splitlines()
     if authorized.returncode != 0 or not lines or lines[-1].strip() != "true":
         print("The configured verifier is not authorized by this registry; no transaction was submitted.", file=sys.stderr)
@@ -59,9 +73,15 @@ def revoke(args, *, environ=None, runner=subprocess.run):
         "--expires_at_ledger", "0",
     ]
     try:
-        result = runner(command, check=False, env=child_env)
+        result = runner(command, check=False, env=child_env, timeout=CLI_TIMEOUT_SECONDS)
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
+        return 1
+    except subprocess.TimeoutExpired:
+        print("Revocation submission timed out; the ledger outcome is unknown. Query has_record before retrying.", file=sys.stderr)
+        return 3
+    except OSError:
+        print("Stellar CLI could not submit the revocation transaction.", file=sys.stderr)
         return 1
     if result.returncode != 0:
         print("The KYC/KYB revocation transaction failed; reconcile the case before retrying.", file=sys.stderr)
@@ -81,6 +101,9 @@ def revoke(args, *, environ=None, runner=subprocess.run):
     except FileNotFoundError:
         print("Revocation was submitted, but read-back could not run; reconcile manually.", file=sys.stderr)
         return 3
+    except (subprocess.TimeoutExpired, OSError):
+        print("Revocation was submitted, but read-back timed out or could not run; reconcile manually.", file=sys.stderr)
+        return 3
     lines = (checked.stdout or "").strip().lower().splitlines()
     if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
         print("Revocation was submitted, but exact Revoked status/expiry read-back did not match.", file=sys.stderr)
@@ -96,6 +119,9 @@ def revoke(args, *, environ=None, runner=subprocess.run):
         )
     except FileNotFoundError:
         print("Revocation record matches, but active-state read-back could not run; reconcile manually.", file=sys.stderr)
+        return 3
+    except (subprocess.TimeoutExpired, OSError):
+        print("Revocation record matches, but active-state read-back timed out or could not run; reconcile manually.", file=sys.stderr)
         return 3
     inactive_lines = (inactive_check.stdout or "").strip().lower().splitlines()
     if inactive_check.returncode != 0 or not inactive_lines or inactive_lines[-1].strip() != "false":
