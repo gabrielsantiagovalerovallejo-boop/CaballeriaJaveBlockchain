@@ -286,6 +286,27 @@ export interface Client {
 
 }
 export class Client extends ContractClient {
+  /** Deployment is intentionally routed through scripts/deploy.sh so the
+   * KYC registry and foundation account are validated and bound at creation.
+   * @deprecated Use the repository deployment helper; this method always throws.
+   */
+  static async deploy<T = Client>(
+    _args: {
+      admins: Array<string>;
+      token: string;
+      token_symbol: string;
+      kyc_registry: string;
+      foundation_subject: string;
+    },
+    _options: MethodOptions &
+      Omit<ContractClientOptions, "contractId"> & {
+        wasmHash: Buffer | string;
+        salt?: Buffer | Uint8Array;
+        format?: "hex" | "base64";
+      }
+  ): Promise<AssembledTransaction<T>> {
+    throw new Error("Deploy through scripts/deploy.sh with a verified KYC registry and foundation subject.");
+  }
   constructor(public readonly options: ContractClientOptions) {
     super(
       new ContractSpec([ "AAAAAgAAAMdXaGF0IGEgbWVtYmVyIG1heSBkby4KCiogYEFkbWluYDogcHJvcG9zZSBhbnkgYWN0aW9uOyBhcHByb3ZlIG9yIHJlamVjdCBhbnkgcHJvcG9zYWwuCiogYEFwcHJvdmVyYDogYXBwcm92ZSBvciByZWplY3QgYnVkZ2V0cywgZXhwZW5zZXMgYW5kIHBheW1lbnRzLgoqIGBPcGVyYXRvcmA6IHByb3Bvc2UgZXhwZW5zZXMgYW5kIHBheW1lbnRzIG9ubHkuAAAAAAAAAAAEUm9sZQAAAAMAAAAAAAAAAAAAAAVBZG1pbgAAAAAAAAAAAAAAAAAACEFwcHJvdmVyAAAAAAAAAAAAAAAIT3BlcmF0b3I=",
