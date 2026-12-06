@@ -197,4 +197,22 @@ describe('audit-report CLI', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  it('exits 1 for usage and event-file input errors', () => {
+    const usageRes = spawnSync(process.execPath, [auditScript], { encoding: 'utf8' });
+    assert.equal(usageRes.status, 1);
+    assert.match(usageRes.stderr, /Usage:/);
+
+    const dir = mkdtempSync(join(tmpdir(), 'truway-audit-input-'));
+    try {
+      const missingFile = join(dir, 'missing.json');
+      const inputRes = spawnSync(process.execPath, [auditScript, missingFile], {
+        encoding: 'utf8',
+      });
+      assert.equal(inputRes.status, 1);
+      assert.match(inputRes.stderr, /Failed to load events:/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
 });
