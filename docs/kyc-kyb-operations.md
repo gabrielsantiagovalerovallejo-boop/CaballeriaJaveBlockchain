@@ -125,6 +125,13 @@ periods, and audit access. Logs should contain operational correlation IDs and
 sanitised outcomes only; do not log bearer tokens, raw provider responses or
 identity documents.
 
+When an approved retention or erasure request applies, use the authenticated
+SEP-12 deletion helper only after checking legal holds and the organisation's
+retention policy. A provider's HTTP 200 confirms acceptance of that request;
+it does not prove deletion from backups, internal case systems or other
+processors. Reconcile the provider's deletion evidence and all separately
+controlled copies before closing the request.
+
 ## 7. Reconciliation and exception handling
 
 For each decision, retain the transaction hash, registry address, subject
