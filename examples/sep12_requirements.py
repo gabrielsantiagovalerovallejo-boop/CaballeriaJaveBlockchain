@@ -98,6 +98,10 @@ def customer_requirements(server, customer_type, token, *, customer_id=None, ope
     fields = _safe_fields(payload.get("fields"))
     if payload["status"] == "NEEDS_INFO" and not fields:
         raise StatusCheckError("SEP-12 NEEDS_INFO response omitted its required fields schema.")
+    if payload["status"] == "ACCEPTED" and any(
+        not metadata["optional"] for metadata in fields.values()
+    ):
+        raise StatusCheckError("SEP-12 ACCEPTED response still lists a required field.")
     return {"status": payload["status"], "fields": fields}
 
 
