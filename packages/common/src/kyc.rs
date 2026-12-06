@@ -17,4 +17,7 @@ pub enum SubjectKind {
 pub trait KycRegistryInterface {
     /// Verdadero si `subject` cuenta con una aprobación vigente (no vencida) de este tipo.
     fn is_verified(env: Env, subject: Address, kind: SubjectKind) -> bool;
+
+    /// True only when the donor KYC and foundation KYB records are both active at the same ledger snapshot.
+    fn is_pair_verified(env: Env, donor: Address, foundation: Address) -> bool;
 }
