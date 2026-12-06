@@ -76,11 +76,20 @@ source, budget, on-ledger balance, payments, distinct approvers and supporting
 receipt hashes. The identity check and financial audit answer different
 questions and neither substitutes for the other.
 
-The treasury's `fund` entrypoint is permissionless by design: KYC is not a
-precondition for sending funds. The registry is a public trust signal and
-verification record, not a transfer allowlist. Do not describe the current
-implementation as blocking unverified donors or automatically authorising a
-foundation to receive funds solely because its KYB record is active.
+New `budget-treasury` instances bind one KYC registry contract and one
+foundation SEP-10 account at construction. Every `fund` call passes the
+authenticated donor address and configured foundation address to
+`is_pair_verified`; funding is rejected unless donor KYC and foundation KYB
+are both approved and unexpired in the same ledger snapshot. The gate has no
+permissionless bypass and cannot be disabled after deployment. The registry
+and foundation binding are immutable for that treasury instance; changing
+either requires a separately deployed treasury and an approved migration.
+
+The existing Testnet treasury recorded in `deployments/testnet.json` was
+deployed before this gate was added and is retained only as a historical demo
+instance. It is not evidence of the integrated KYC-gated funding path. Do not
+reuse it as a trusted deployment; deploy a new treasury against the current
+KYC registry first.
 
 ## 2. Required separation of duties
 
