@@ -3,15 +3,17 @@
 #
 # Usage:
 #   scripts/deploy-kyc-registry.sh <testnet|mainnet> --source <cli-identity> --verifier <G...>
+#   scripts/deploy-kyc-registry.sh <testnet|mainnet> --source <cli-identity> --verifier <G...> --wasm <release-wasm> --release <tag>
 #
 # The constructor requires the primary verifier's authorization. The selected
 # Stellar CLI identity must therefore resolve to exactly --verifier.
-# Local builds are recorded with build_verified=false; no release attestation
-# is claimed by this helper. Mainnet requires CONFIRM_MAINNET=yes.
+# Local builds are recorded with build_verified=false. Release assets are
+# verified against the GitHub release and its workflow provenance before upload.
+# Mainnet requires CONFIRM_MAINNET=yes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-usage() { sed -n '2,13p' "$0" >&2; }
+usage() { sed -n '2,14p' "$0" >&2; }
 
 network="${1:-}"
 case "$network" in
@@ -20,7 +22,7 @@ case "$network" in
   *) usage; exit 1 ;;
 esac
 
-source_id="" verifier=""
+source_id="" verifier="" wasm="" release=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --source)
@@ -29,6 +31,12 @@ while [ "$#" -gt 0 ]; do
     --verifier)
       [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "--verifier requires a G... address." >&2; exit 1; }
       verifier="$2"; shift 2 ;;
+    --wasm)
+      [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "--wasm requires a release WASM path." >&2; exit 1; }
+      wasm="$2"; shift 2 ;;
+    --release)
+      [ "$#" -ge 2 ] && [ -n "$2" ] || { echo "--release requires a GitHub release tag." >&2; exit 1; }
+      release="$2"; shift 2 ;;
     -h | --help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
   esac
@@ -46,6 +54,14 @@ if [ -n "$(git status --porcelain)" ]; then
   echo "The working tree must be clean before deployment." >&2
   exit 1
 fi
+if [ -n "$release" ] && [ -z "$wasm" ]; then
+  echo "--release can only be used together with --wasm <release-asset>." >&2
+  exit 1
+fi
+if [ -n "$wasm" ] && [ -z "$release" ]; then
+  echo "A supplied --wasm must be paired with --release so its provenance can be verified." >&2
+  exit 1
+fi
 
 source_address="$(stellar keys address "$source_id" | tr -d '\r')"
 if [ "$source_address" != "$verifier" ]; then
@@ -54,15 +70,48 @@ if [ "$source_address" != "$verifier" ]; then
 fi
 
 python3 -B scripts/validate_manifests.py "deployments/$network.json"
-stellar contract build --package kyc-registry --locked
-wasm="target/wasm32v1-none/release/kyc_registry.wasm"
+verified=false
+if [ -n "$wasm" ]; then
+  if [ ! -f "$wasm" ]; then
+    echo "WASM file not found: $wasm" >&2
+    exit 1
+  fi
+  if ! command -v gh >/dev/null 2>&1; then
+    echo "GitHub CLI is required to verify release provenance. Install gh and authenticate it." >&2
+    exit 1
+  fi
+  release_commit="$(git rev-parse --verify "$release^{commit}" 2>/dev/null)" || {
+    echo "Release tag '$release' is not present locally. Fetch the tag before deploying." >&2
+    exit 1
+  }
+  gh release verify-asset "$release" "$wasm" --repo santimaxx/CaballeriaJaveBlockchain
+  gh attestation verify "$wasm" \
+    --repo santimaxx/CaballeriaJaveBlockchain \
+    --signer-workflow santimaxx/CaballeriaJaveBlockchain/.github/workflows/release.yml
+  verified=true
+  source_commit="$(git rev-parse --short "$release_commit")"
+else
+  if [ -n "$release" ]; then
+    echo "--release can only be used together with --wasm <release-asset>." >&2
+    exit 1
+  fi
+  stellar contract build --package kyc-registry --locked
+  wasm="target/wasm32v1-none/release/kyc_registry.wasm"
+  source_commit="$(git rev-parse --short HEAD)"
+fi
+
 if [ ! -f "$wasm" ]; then
   echo "KYC registry WASM not found at $wasm." >&2
   exit 1
 fi
-schema="$(stellar contract info meta --wasm "$wasm" 2>/dev/null | sed -n 's/.*event_schema: //p' | tr -d '\r')"
-if [ -z "$schema" ]; then
-  echo "The KYC registry WASM does not declare event_schema in its contract metadata." >&2
+meta="$(stellar contract info meta --wasm "$wasm" 2>/dev/null)"
+schema="$(printf '%s\n' "$meta" | sed -n 's/.*event_schema: //p' | tr -d '\r')"
+if [ "$schema" != "kyc-registry/1" ]; then
+  echo "Expected event_schema: kyc-registry/1 in the KYC registry WASM; found '${schema:-none}'." >&2
+  exit 1
+fi
+if [ "$verified" = true ] && ! printf '%s\n' "$meta" | grep -Fq 'source_repo: github:santimaxx/CaballeriaJaveBlockchain'; then
+  echo "The release WASM does not identify the expected source repository." >&2
   exit 1
 fi
 
@@ -74,11 +123,13 @@ contract_id="$(stellar contract deploy --wasm-hash "$wasm_hash" \
 
 DEPLOY_CONTRACT_ID="$contract_id" \
 DEPLOY_WASM_HASH="$wasm_hash" \
-DEPLOY_SOURCE_COMMIT="$(git rev-parse --short HEAD)" \
+DEPLOY_SOURCE_COMMIT="$source_commit" \
 DEPLOY_DATE="$(date -u +%F)" \
 DEPLOYER_ADDRESS="$source_address" \
 PRIMARY_VERIFIER="$verifier" \
 DEPLOY_SCHEMA="$schema" \
+DEPLOY_VERIFIED="$verified" \
+DEPLOY_RELEASE="$release" \
 python3 - "$network" <<'PY'
 import json
 import os
@@ -91,6 +142,8 @@ path = Path("deployments") / f"{network}.json"
 manifest = json.loads(path.read_text(encoding="utf-8"))
 contracts = manifest.setdefault("contracts", {})
 old = contracts.get("kyc-registry")
+verified = os.environ["DEPLOY_VERIFIED"] == "true"
+release = os.environ["DEPLOY_RELEASE"] or None
 entry = {
     "contract_id": os.environ["DEPLOY_CONTRACT_ID"],
     "wasm_hash": os.environ["DEPLOY_WASM_HASH"],
@@ -99,9 +152,12 @@ entry = {
     "deployer": os.environ["DEPLOYER_ADDRESS"],
     "primary_verifier": os.environ["PRIMARY_VERIFIER"],
     "event_schema": os.environ["DEPLOY_SCHEMA"],
-    "build_verified": False,
-    "release": None,
-    "purpose": "KYC/KYB registry; local build, not SEP-55 attested",
+    "build_verified": verified,
+    "release": release,
+    "purpose": (
+        "KYC/KYB registry; SEP-55-attested release build"
+        if verified else "KYC/KYB registry; local build, not SEP-55 attested"
+    ),
 }
 if old and old.get("contract_id"):
     old["superseded_by"] = entry["contract_id"]
@@ -129,4 +185,5 @@ python3 -B scripts/validate_manifests.py "deployments/$network.json"
 echo "Deployed kyc-registry to $network: $contract_id"
 echo "WASM hash: $wasm_hash"
 echo "Primary verifier: $verifier"
+echo "Build provenance verified: $verified"
 echo "Recorded in deployments/$network.json. Review and commit the manifest."
