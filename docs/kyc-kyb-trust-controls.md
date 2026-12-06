@@ -35,9 +35,9 @@ registry status without asking the other party for identity documents or
 sharing a secret key. The repository includes a read-only pair checker:
 
 ```bash
-python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \\
-  --donor "$DONOR_STELLAR_ADDRESS" \\
-  --foundation "$FOUNDATION_STELLAR_ADDRESS" \\
+python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \
+  --donor "$DONOR_STELLAR_ADDRESS" \
+  --foundation "$FOUNDATION_STELLAR_ADDRESS" \
   --network testnet
 ```
 
