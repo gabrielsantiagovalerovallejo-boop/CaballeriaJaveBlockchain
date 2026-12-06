@@ -41,10 +41,11 @@ python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \
   --network testnet
 ```
 
-The command queries `is_verified` twice through Stellar CLI with
-`--send=no`: donor `Kyc` and foundation `Kyb`. It reports `BOTH ACTIVE` only
-when both records are currently approved and unexpired at the ledger state
-queried. If either is false, missing, expired, revoked or otherwise inactive,
+The command calls `is_pair_verified` once through Stellar CLI with
+`--send=no`. The contract reads donor `Kyc` and foundation `Kyb` in the same
+invocation and evaluates both against one ledger snapshot, avoiding a mixed
+result if a record changes between two separate queries. It reports
+`BOTH ACTIVE` only when both records are currently approved and unexpired. If either is false, missing, expired, revoked or otherwise inactive,
 the pair result is `INCOMPLETE`; the boolean query intentionally does not guess
 which non-active state applies. A CLI error, timeout or unrecognised output
 fails closed and produces no trust result. It does not submit transactions,
