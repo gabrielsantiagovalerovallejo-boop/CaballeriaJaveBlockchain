@@ -51,6 +51,7 @@ JWT, upload a customer, or create an on-chain record.
 | Uploaded evidence metadata reconciliation | `examples/sep12_files_list.py` |
 | Authenticated customer-data deletion | `examples/sep12_delete.py` |
 | KYC/KYB status-to-registry mapping and exact status/expiry read-back | `examples/kyc_attest.py`, `has_record` Soroban query |
+| Wallet-to-case subject binding | `examples/sep10_token.py` checks the unexpired SEP-10 JWT `sub` against the exact on-chain `--subject`; the anchor validates the JWT signature during SEP-12 |
 | Reviewed KYC/KYB revocation | `examples/kyc_revoke.py` |
 
 Anchor-specific field names, accepted customer types, optional endpoints,
