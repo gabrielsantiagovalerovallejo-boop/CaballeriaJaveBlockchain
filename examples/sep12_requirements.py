@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError
 
 KNOWN_STATUSES = {"ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED"}
@@ -55,8 +56,9 @@ def _safe_fields(raw_fields):
     return result
 
 
-def customer_requirements(server, customer_type, token, *, customer_id=None, opener=OPENER):
+def customer_requirements(server, customer_type, token, *, customer_id=None, opener=None):
     """GET /customer and return status plus safe metadata for missing fields."""
+    opener = opener or OPENER
     provider = urlsplit(server)
     if (provider.scheme != "https" or not provider.hostname or provider.username is not None
             or provider.password is not None or provider.query or provider.fragment):
@@ -101,7 +103,9 @@ def customer_requirements(server, customer_type, token, *, customer_id=None, ope
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=TYPE_VARIABLES)
-    parser.add_argument("--server", required=True)
+    endpoint = parser.add_mutually_exclusive_group(required=True)
+    endpoint.add_argument("--server", help="Trusted SEP-12 HTTPS base URL")
+    endpoint.add_argument("--home-domain", help="Discover KYC_SERVER from the anchor stellar.toml (SEP-1)")
     lookup = parser.add_mutually_exclusive_group(required=True)
     lookup.add_argument("--customer-id")
     lookup.add_argument("--by-token", action="store_true")
@@ -112,9 +116,10 @@ def main(argv=None):
         print(f"Set {TYPE_VARIABLES[args.role]} and SEP12_TOKEN before checking this role.", file=sys.stderr)
         return 1
     try:
-        result = customer_requirements(args.server, customer_type, token,
+        server = args.server or discover_sep12_server(args.home_domain)
+        result = customer_requirements(server, customer_type, token,
                                         customer_id=args.customer_id)
-    except StatusCheckError as error:
+    except (StatusCheckError, Sep12DiscoveryError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 1
     print(json.dumps({"role": args.role, **result}, ensure_ascii=False))
