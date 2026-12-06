@@ -193,6 +193,20 @@ This helper deliberately does not claim to implement every provider's optional
 nested-file conventions or callback handling. Those capabilities must be added
 against the anchor's published schema and retention policy.
 
+To reconcile a successful upload without downloading the identity document,
+use the optional SEP-12 `GET /customer/files` endpoint. It prints only file
+metadata and deliberately omits the provider's customer ID:
+
+```bash
+python -m examples.sep12_files_list \
+  --home-domain anchor.example.org --customer-id "$DONOR_CUSTOMER_ID"
+```
+
+The anchor must implement the optional file-list endpoint. Use the returned
+`file_id`, content type, size and optional expiry as evidence that the file
+was associated with the expected provider customer; do not treat metadata as
+proof that a reviewer accepted the document.
+
 ## Discover provider-required fields and handle NEEDS_INFO
 
 Before collecting or updating customer data, query the anchor's current
