@@ -1,7 +1,7 @@
 # KYC/KYB registry threat model
 
 **Scope:** `contracts/kyc-registry`, the shared registry interface, and the
-read-only SEP-12 examples. This is a design aid, not a penetration test,
+SEP-10/SEP-12 client examples. This is a design aid, not a penetration test,
 independent security audit, legal assessment or certification.
 
 ## 1. Security objectives
@@ -46,6 +46,7 @@ must not be treated as interchangeable trust domains.
 | KYC confused with KYB | Wrong verification scope | Separate `SubjectKind` storage key and independent lifecycle | Integrators can still query the wrong kind |
 | Provider outage or unfamiliar status | Availability pressure leads to unsafe approval | SEP-12 helper accepts only known statuses and only `ACCEPTED` is positive | Human operators could bypass the helper or misinterpret a provider |
 | Bearer token sent to another host | Provider account compromise | HTTPS-only URL validation and redirects disabled | Operator must configure the correct trusted host |
+| Compromised home-domain metadata advertises a hostile KYC endpoint | Customer data and bearer token disclosed to an attacker | Resolve SEP-1 only from the explicitly trusted home domain; require HTTPS and reject URL credentials, query strings, fragments and redirects | Trust in the home domain and its DNS/TLS control remains an external dependency |
 | PII leaked through ledger or logs | Irreversible public disclosure | Minimal on-chain schema; examples avoid printing provider details | Operators can still place sensitive data in transaction arguments or logs |
 | False provider-to-address association | Wrong real-world subject receives approval | Explicit off-chain binding and reviewer confirmation | The binding is not cryptographically proven by the registry |
 | Unattributed status decision | Donors cannot identify which verifier made a decision | `verification_updated` indexes the subject, kind and signing verifier address | Public address attribution does not establish the human identity or review quality behind the key |
@@ -109,6 +110,6 @@ Before any production deployment, the responsible team should:
 - obtain an independent security review and jurisdiction-specific compliance
   review.
 
-The repository currently describes the registry as dev/testnet. Passing these
+The KYC registry testnet deployment is pending in the deployment manifest. Passing these
 checks or the repository's automated tests does not by itself establish
 production readiness or legal compliance.
