@@ -81,7 +81,8 @@ def upload_file(server, token, file_path, *, opener=None):
                 raise StatusCheckError("Expected HTTP 200 from SEP-12 file upload.")
             response_body = response.read(MAX_RESPONSE_BYTES + 1)
     except HTTPError as error:
-        error.close()
+        if getattr(error, "fp", None) is not None:
+            error.close()
         raise StatusCheckError(f"SEP-12 file upload returned HTTP {error.code}.") from None
     except (TimeoutError, URLError, OSError):
         raise StatusCheckError("Could not reach the SEP-12 file endpoint.") from None
