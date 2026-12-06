@@ -140,7 +140,33 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
         print("Registry transaction was submitted, but exact status/expiry read-back did not match the reviewed decision.", file=sys.stderr)
         return 3
-    print(f"Registry status {registry_status} with expiry ledger {expected_expiry} confirmed by a read-only Soroban query.")
+
+    if status == "ACCEPTED":
+        active_check = [
+            "stellar", "contract", "invoke",
+            "--id", args.registry,
+            "--network", args.network,
+            "--source-account", args.source_account,
+            "--send=no",
+            "--",
+            "is_verified",
+            "--subject", args.subject,
+            "--kind", kind,
+        ]
+        try:
+            active = runner(
+                active_check, check=False, env=child_env,
+                capture_output=True, text=True,
+            )
+        except FileNotFoundError:
+            print("Registry record matches, but active-approval read-back could not run.", file=sys.stderr)
+            return 3
+        active_lines = (active.stdout or "").strip().lower().splitlines()
+        if active.returncode != 0 or not active_lines or active_lines[-1].strip() != "true":
+            print("Registry record matches, but the approval is not currently active (expiry or storage TTL).", file=sys.stderr)
+            return 3
+
+    print(f"Registry status {registry_status} with expiry ledger {expected_expiry} confirmed by read-only Soroban queries.")
     return 0
 
 
