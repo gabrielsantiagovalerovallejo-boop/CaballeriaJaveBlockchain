@@ -8,7 +8,7 @@ from http import HTTPStatus
 from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 
-from .sep12_status import CUSTOMER_STATUSES, StatusCheckError, customer_status, format_result
+from .sep12_status import CUSTOMER_STATUS_ORDER, StatusCheckError, customer_status, format_result
 
 
 class DemoResponse(io.BytesIO):
@@ -28,7 +28,7 @@ class DemoProvider:
         customer_id, = query["id"]
         statuses = {
             f"{customer_type}-{status.lower()}": status
-            for status in (*CUSTOMER_STATUSES, "UNRECOGNIZED")
+            for status in (*CUSTOMER_STATUS_ORDER, "UNRECOGNIZED")
         }
         return DemoResponse(json.dumps({"status": statuses[customer_id]}).encode())
 
@@ -42,7 +42,7 @@ def main(argv=None):
     try:
         for role in ("donor", "organization"):
             customer_type = f"demo-{role}"
-            for status in CUSTOMER_STATUSES:
+            for status in (*CUSTOMER_STATUS_ORDER, "UNRECOGNIZED"):
                 result = customer_status(
                     "https://anchor.example.test/kyc", f"{customer_type}-{status.lower()}",
                     customer_type, "fictional-demo-token", opener=provider,
