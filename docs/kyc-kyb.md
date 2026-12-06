@@ -1,5 +1,7 @@
 # Donor and organisation verification
 
+See the [challenge evaluation matrix](kyc-kyb-evaluation-matrix.md) for rubric coverage, live-demo evidence and remaining external completion gates.
+
 The [status example](../examples/sep12_status.py) reads the [SEP-12] status of an existing
 customer at a Stellar anchor. Use the donor role to check a KYC profile, or the organisation
 role to check a KYB profile if the anchor offers one. Each role uses its own anchor-defined
