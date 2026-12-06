@@ -439,7 +439,7 @@ fn delegate_permission_changes_emit_events_only_when_state_changes() {
 }
 
 #[test]
-fn verification_updates_index_the_subject_and_kind() {
+fn verification_updates_index_subject_kind_and_verifier() {
     use soroban_sdk::testutils::Events as _;
     use soroban_sdk::{vec, xdr, IntoVal, Symbol, Val, Vec};
 
@@ -451,6 +451,7 @@ fn verification_updates_index_the_subject_and_kind() {
         Symbol::new(&env, "verification_updated").into_val(&env),
         donor.into_val(&env),
         SubjectKind::Kyc.into_val(&env),
+        verifier.clone().into_val(&env),
     ];
     let expected_topics: xdr::VecM<xdr::ScVal> = expected.into();
 
