@@ -50,7 +50,7 @@ JWT, upload a customer, or create an on-chain record.
 | Binary evidence upload and file references | `examples/sep12_files.py` |
 | Uploaded evidence metadata reconciliation | `examples/sep12_files_list.py` |
 | Authenticated customer-data deletion | `examples/sep12_delete.py` |
-| KYC/KYB status-to-registry mapping | `examples/kyc_attest.py` |
+| KYC/KYB status-to-registry mapping and exact status/expiry read-back | `examples/kyc_attest.py`, `has_record` Soroban query |
 | Reviewed KYC/KYB revocation | `examples/kyc_revoke.py` |
 
 Anchor-specific field names, accepted customer types, optional endpoints,
