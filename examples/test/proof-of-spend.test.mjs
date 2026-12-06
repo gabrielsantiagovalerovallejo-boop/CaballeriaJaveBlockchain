@@ -6,8 +6,10 @@ import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  buildGetContractEventsRequest,
   buildGetEventsRequest,
   encodeScValSymbol,
+  fetchContractEvents,
   fetchProofOfSpendEvents,
   hashBytes,
   loadDeployment,
@@ -151,6 +153,51 @@ describe('getEvents RPC helpers', () => {
       topics: [['AAAADwAAABBleHBlbnNlX3JlY29yZGVk', '*']],
     });
     assert.deepEqual(req.params.pagination, { limit: 10 });
+  });
+
+  it('builds a generic KYC registry verification_updated event filter', () => {
+    const req = buildGetContractEventsRequest({
+      contractId: 'CKYC123',
+      startLedger: 7000,
+      eventName: 'verification_updated',
+      limit: 25,
+    });
+    assert.equal(req.method, 'getEvents');
+    assert.equal(req.params.startLedger, 7000);
+    assert.deepEqual(req.params.filters[0], {
+      type: 'contract',
+      contractIds: ['CKYC123'],
+      topics: [[encodeScValSymbol('verification_updated'), '*']],
+    });
+  });
+
+  it('fetches generic contract events without requiring a wallet', async () => {
+    const calls = [];
+    const mockFetch = async (_url, opts) => {
+      const body = JSON.parse(opts.body);
+      calls.push(body);
+      if (body.method === 'getLatestLedger') {
+        return { ok: true, json: async () => ({
+          jsonrpc: '2.0', id: 1, result: { sequence: 50_000 },
+        }) };
+      }
+      return { ok: true, json: async () => ({
+        jsonrpc: '2.0', id: 1,
+        result: { latestLedger: 50_000, events: [{ id: 'kyc-event-1' }] },
+      }) };
+    };
+    const result = await fetchContractEvents({
+      rpcUrl: 'https://rpc.example.org',
+      contractId: 'CKYC123',
+      eventName: 'verification_updated',
+      lookbackLedgers: 500,
+      fetchImpl: mockFetch,
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].params.filters[0].topics[0][0],
+      encodeScValSymbol('verification_updated'));
+    assert.equal(result.startLedger, 49_500);
+    assert.equal(result.events[0].id, 'kyc-event-1');
   });
 
   it('builds cursor pagination requests without startLedger', () => {
