@@ -477,7 +477,7 @@ export function formatReportMarkdown(report) {
   out.push(`- Audit discrepancies: ${(report.discrepancies ?? []).length}`);
   out.push(
     `- Unregistered charts: ${
-      (report.unknownCharts ?? []).length > 0 ? report.unknownCharts.join(', ') : 'none'
+      (report.unknownCharts ?? []).length > 0 ? report.unknownCharts.map(escapeMarkdownTableCell).join(', ') : 'none'
     }`,
   );
   out.push('');
