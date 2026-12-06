@@ -57,7 +57,8 @@ class KycRevokeTests(unittest.TestCase):
         self.assertEqual(readback[readback.index("--expires_at_ledger") + 1], "0")
         self.assertNotIn("SEP12_TOKEN", child_env)
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
-        self.assertIn("is_verified", calls[4][0])\n        self.assertIn("revocation confirmed", output.getvalue())
+        self.assertIn("is_verified", calls[4][0])
+        self.assertIn("revocation confirmed", output.getvalue())
 
     def test_revocation_fails_if_registry_still_reports_verified(self):
         calls = []
@@ -65,7 +66,7 @@ class KycRevokeTests(unittest.TestCase):
         with redirect_stderr(errors):
             result = kyc_revoke.revoke(
                 self.args, environ=self.environment,
-                runner=self.runner(calls, active="true\\n"),
+                runner=self.runner(calls, active="true\n"),
             )
         self.assertEqual(result, 3)
         self.assertEqual(len(calls), 5)
