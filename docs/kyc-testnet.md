@@ -15,6 +15,10 @@ REGISTRY_ID=$(stellar contract deploy \
   --wasm target/wasm32v1-none/release/kyc_registry.wasm -- --verifier "$VERIFIER")
 ```
 
+## Contract-only smoke test (bypasses SEP-12)
+
+This section isolates the Soroban contract. For the rubric's end-to-end SEP-10/SEP-12 flow, use the `kyc_attest` workflow in the demo checklist below.
+
 ## Approve the fictional donor and organisation
 
 Set `DONOR_ADDRESS` and `ORG_ADDRESS` to the team's testnet addresses. Set `EXPIRY_LEDGER` to
@@ -57,7 +61,9 @@ transaction hashes for the approval and revocation.
 
 - Install `requirements-kyc.txt`, obtain a SEP-10 JWT from the trusted anchor with
   `examples/sep10_auth.py`, and show that the token is used as the SEP-12 Bearer credential.
-- Run `python -m examples.sep12_demo` and show `ACCEPTED` alongside one non-accepted result.
+- Submit fictional donor and foundation fields with `python -m examples.sep12_submit donor ... --data-file private-kyc/donor.json` and `python -m examples.sep12_submit organization ... --data-file private-kyc/foundation.json`; retain the returned customer IDs off-chain.
+- Poll each returned ID with `examples/sep12_status.py` and show the provider's actual status for both KYC and KYB.
+- Run `python -m examples.sep12_demo` as a separate offline fallback, showing `ACCEPTED` alongside one non-accepted result.
 - Run `python -m examples.sep12_demo --unavailable` and show the separate provider error.
 - Show that querying a new address returns `false`, then approve both demo profiles.
 - Confirm the donor and organisation queries return `true` for their respective roles.
@@ -65,7 +71,7 @@ transaction hashes for the approval and revocation.
 - Run `python -m examples.kyc_attest donor ... --confirm-binding --confirm-review` first
   without `--submit` to preview, then repeat with `--submit` to broadcast only after a reviewer
   confirms the off-chain binding and case decision.
-- Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer. The `kyc_attest --submit` command also performs a read-only `is_verified` check after submission and only reports completion when the chain returns `true`.
+- Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer. The `kyc_attest --submit` command also performs a read-only `is_verified` check after submission and confirms `true` for accepted cases and `false` for non-approved cases.
 - Keep any real identity information and credentials out of the demo recording. The local
   SEP-10 signing helper is for a dedicated testnet key only; production wallets must sign
   challenges client-side and must never send their secret seed to the application.
