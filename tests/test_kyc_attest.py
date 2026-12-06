@@ -62,7 +62,7 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(command[command.index("--subject") + 1], self.args.subject)
         self.assertEqual(command[command.index("--expires_at_ledger") + 1], "900")
         readback, _, _ = calls[3]
-        self.assertEqual(readback[readback.index("is_verified") + 1], "--subject")
+        self.assertEqual(readback[readback.index("has_record") + 1], "--subject")
         self.assertNotIn("SEP12_TOKEN", child_env)
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
         self.assertEqual(child_env["KEEP_ME"], "safe")
@@ -82,7 +82,10 @@ class KycAttestTests(unittest.TestCase):
             )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Unverified")
         self.assertEqual(calls[2][0][calls[2][0].index("--kind") + 1], "Kyc")
+        self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[3][0][calls[3][0].index("--expires_at_ledger") + 1], "0")
         self.assertIn("Unverified with expiry ledger 0 confirmed", output.getvalue())
 
     def test_rejected_provider_status_is_written_as_rejected(self):
@@ -94,6 +97,8 @@ class KycAttestTests(unittest.TestCase):
         )
         self.assertEqual(result, 0)
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Rejected")
+        self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Rejected")
+        self.assertEqual(calls[3][0][calls[3][0].index("--expires_at_ledger") + 1], "0")
 
     def test_needs_info_status_is_kept_unverified_on_chain(self):
         calls = []
