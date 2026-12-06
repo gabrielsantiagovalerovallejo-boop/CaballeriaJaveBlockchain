@@ -40,8 +40,9 @@ def _endpoint(server):
     return urlunsplit(provider._replace(path=provider.path.rstrip("/") + "/customer/files"))
 
 
-def upload_file(server, token, file_path, *, opener=OPENER):
+def upload_file(server, token, file_path, *, opener=None):
     """POST a single binary file to /customer/files and return its file_id."""
+    opener = opener or OPENER
     if not isinstance(token, str) or not token.strip():
         raise StatusCheckError("SEP-10 token is required.")
     path = Path(file_path)
@@ -97,8 +98,9 @@ def upload_file(server, token, file_path, *, opener=OPENER):
 
 
 def upload_and_submit(server, customer_type, token, file_path, field_name, fields,
-                      *, customer_id=None, opener=OPENER):
+                      *, customer_id=None, opener=None):
     """Upload a binary field, then associate its file_id using PUT /customer."""
+    opener = opener or OPENER
     if not isinstance(field_name, str) or not FIELD_NAME.fullmatch(field_name):
         raise StatusCheckError("Provide a valid SEP-9 binary field name.")
     if not isinstance(fields, dict):
