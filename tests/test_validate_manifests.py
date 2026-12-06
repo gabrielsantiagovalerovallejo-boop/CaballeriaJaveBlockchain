@@ -96,6 +96,39 @@ class ValidateManifestsTests(unittest.TestCase):
             for error in validate_manifests.validate_manifest(manifest)
         ))
 
+
+    def test_v05_treasury_requires_valid_immutable_kyc_gate_bindings(self):
+        manifest = {
+            "network": "testnet",
+            "network_passphrase": "Test SDF Network ; September 2015",
+            "contracts": {
+                "budget-treasury": {
+                    "contract_id": VALID_CONTRACT,
+                    "wasm_hash": VALID_SHA256,
+                    "source_commit": "abc1234",
+                    "deployed_at": "2026-12-03",
+                    "version": "0.5.0",
+                    "kyc_gate": "required",
+                    "kyc_registry": VALID_CONTRACT,
+                    "foundation_subject": VALID_ACCOUNT_2,
+                    "admins": [VALID_ACCOUNT_1, VALID_ACCOUNT_2],
+                    "token": VALID_CONTRACT,
+                    "build_verified": False,
+                    "release": None,
+                }
+            },
+        }
+        self.assertEqual(validate_manifests.validate_manifest(manifest), [])
+
+        del manifest["contracts"]["budget-treasury"]["foundation_subject"]
+        errors = validate_manifests.validate_manifest(manifest)
+        self.assertTrue(any("foundation_subject" in error for error in errors))
+
+        manifest["contracts"]["budget-treasury"]["foundation_subject"] = VALID_ACCOUNT_2
+        manifest["contracts"]["budget-treasury"]["kyc_gate"] = "not_enforced_legacy_demo"
+        errors = validate_manifests.validate_manifest(manifest)
+        self.assertTrue(any("v0.5.0+" in error for error in errors))
+
     def test_accepts_valid_verified_manifest_with_retired_entry(self):
         manifest = {
             "network": "mainnet",
