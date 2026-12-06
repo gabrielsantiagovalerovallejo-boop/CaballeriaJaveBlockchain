@@ -9,6 +9,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
+
 
 class StatusCheckError(Exception):
     """The provider did not return a usable verification status."""
@@ -94,7 +96,9 @@ def format_result(role, status):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=TYPE_VARIABLES)
-    parser.add_argument("--server", required=True, help="Trusted SEP-12 base URL")
+    endpoint = parser.add_mutually_exclusive_group(required=True)
+    endpoint.add_argument("--server", help="Trusted SEP-12 base URL")
+    endpoint.add_argument("--home-domain", help="Discover KYC_SERVER from the anchor stellar.toml (SEP-1)")
     lookup = parser.add_mutually_exclusive_group(required=True)
     lookup.add_argument("--customer-id", help="Existing customer ID at the provider")
     lookup.add_argument(
@@ -110,8 +114,9 @@ def main(argv=None):
         return 1
 
     try:
-        status = customer_status(args.server, args.customer_id, customer_type, token)
-    except (StatusCheckError, ValueError) as error:
+        server = args.server or discover_sep12_server(args.home_domain)
+        status = customer_status(server, args.customer_id, customer_type, token)
+    except (StatusCheckError, Sep12DiscoveryError, ValueError) as error:
         message = str(error) if isinstance(error, StatusCheckError) else "Invalid SEP-12 configuration."
         print(message, file=sys.stderr)
         return 1
