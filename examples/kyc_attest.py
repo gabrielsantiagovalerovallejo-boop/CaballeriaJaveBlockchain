@@ -12,6 +12,8 @@ from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import StatusCheckError, customer_status
 from .sep10_token import Sep10TokenError, subject_from_sep10_token
 
+CLI_TIMEOUT_SECONDS = 30
+
 TYPE_VARIABLES = {
     "donor": ("SEP12_DONOR_TYPE", "Kyc"),
     "organization": ("SEP12_ORGANIZATION_TYPE", "Kyb"),
@@ -90,10 +92,16 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     try:
         identity = runner(
             ["stellar", "keys", "address", args.source_account],
-            check=False, env=child_env, capture_output=True, text=True,
+            check=False, env=child_env, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS,
         )
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
+        return 1
+    except subprocess.TimeoutExpired:
+        print("Stellar CLI signer lookup timed out; no transaction was submitted.", file=sys.stderr)
+        return 1
+    except OSError:
+        print("Stellar CLI signer lookup could not run; no transaction was submitted.", file=sys.stderr)
         return 1
     resolved_address = (identity.stdout or "").strip().splitlines()
     if identity.returncode != 0 or not resolved_address or resolved_address[-1].strip() != args.verifier:
@@ -115,20 +123,32 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     try:
         authorized = runner(
             authorization_check, check=False, env=child_env,
-            capture_output=True, text=True,
+            capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS,
         )
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
         return 1
+    except subprocess.TimeoutExpired:
+        print("Verifier permission check timed out; no transaction was submitted.", file=sys.stderr)
+        return 2
+    except OSError:
+        print("Verifier permission check could not run; no transaction was submitted.", file=sys.stderr)
+        return 2
     authorization_lines = (authorized.stdout or "").strip().lower().splitlines()
     if authorized.returncode != 0 or not authorization_lines or authorization_lines[-1].strip() != "true":
         print("The configured verifier is not authorized by this registry; no transaction was submitted.", file=sys.stderr)
         return 2
 
     try:
-        result = runner(command, check=False, env=child_env)
+        result = runner(command, check=False, env=child_env, timeout=CLI_TIMEOUT_SECONDS)
     except FileNotFoundError:
         print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
+        return 1
+    except subprocess.TimeoutExpired:
+        print("Registry submission timed out; the ledger outcome is unknown. Query has_record before retrying.", file=sys.stderr)
+        return 3
+    except OSError:
+        print("Stellar CLI could not submit the registry transaction.", file=sys.stderr)
         return 1
     if result.returncode != 0:
         print("The KYC/KYB registry transaction failed; reconcile the case before retrying.", file=sys.stderr)
@@ -150,9 +170,12 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         "--expires_at_ledger", str(expected_expiry),
     ]
     try:
-        checked = runner(readback, check=False, env=child_env, capture_output=True, text=True)
+        checked = runner(readback, check=False, env=child_env, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS)
     except FileNotFoundError:
         print("Registry transaction was submitted, but read-back could not run; reconcile manually.", file=sys.stderr)
+        return 3
+    except (subprocess.TimeoutExpired, OSError):
+        print("Registry transaction was submitted, but read-back timed out or could not run; reconcile manually.", file=sys.stderr)
         return 3
     lines = (checked.stdout or "").strip().lower().splitlines()
     if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
@@ -174,10 +197,13 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
         try:
             active = runner(
                 active_check, check=False, env=child_env,
-                capture_output=True, text=True,
+                capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS,
             )
         except FileNotFoundError:
             print("Registry record matches, but active-approval read-back could not run.", file=sys.stderr)
+            return 3
+        except (subprocess.TimeoutExpired, OSError):
+            print("Registry record matches, but active-approval read-back timed out or could not run.", file=sys.stderr)
             return 3
         active_lines = (active.stdout or "").strip().lower().splitlines()
         if active.returncode != 0 or not active_lines or active_lines[-1].strip() != "true":
