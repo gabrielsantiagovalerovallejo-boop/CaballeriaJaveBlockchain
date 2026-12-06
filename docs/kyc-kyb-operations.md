@@ -95,6 +95,15 @@ status, re-confirm the address binding and reviewer approval, then submit a new
 future expiry. When a decision must be withdrawn, revoke it rather than relying
 on a downstream consumer to notice a case-management update.
 
+The `kyc_attest.py` and `kyc_revoke.py` Stellar CLI subprocesses have a 30-second
+execution limit. A timeout during a broadcast does **not** prove that the
+transaction failed: the RPC or CLI may have submitted it before the local
+process stopped waiting. Treat the outcome as unknown, inspect the transaction
+and query `has_record` (then `is_verified` for an approval) before any retry.
+Never blindly resubmit a timed-out approval or revocation. Read-only preflight
+and read-back timeouts also fail closed and must be reconciled before the case
+is marked complete.
+
 ## 5. Verifier key and delegate controls
 
 - Keep the primary verifier key in an organisation-controlled signer or
