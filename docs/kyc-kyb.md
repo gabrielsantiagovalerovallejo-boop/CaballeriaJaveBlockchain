@@ -150,6 +150,23 @@ the deletion request; it is not independent proof that every backup, case
 system or legally retained record has been erased. Retain the provider's
 deletion evidence in the protected case system, not on-chain.
 
+Before erasing the provider record, revoke any active on-chain approval for the
+same subject and kind. This prevents a stale registry approval from remaining
+usable after the off-chain case is closed:
+
+```bash
+python -m examples.kyc_revoke organization \
+  --registry "$KYC_REGISTRY_ID" --subject "$ORG_STELLAR_ADDRESS" \
+  --verifier "$VERIFIER_ADDRESS" --source-account kyc-verifier \
+  --network testnet --confirm-binding --confirm-revocation
+```
+
+Use `donor` for KYC. The helper checks that the selected Stellar CLI signer
+matches the verifier address, checks that the verifier is authorised, writes
+`Revoked` for only the selected subject kind, and confirms that
+`is_verified` returns false. Reconcile the provider deletion, registry event,
+case-system copies and retention obligations as separate steps.
+
 ## Operational controls
 
 The implementation walkthrough is intentionally small. For real operations,
