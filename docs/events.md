@@ -27,7 +27,7 @@ identity documents stay off the ledger.
 
 | Event | Topics | Data |
 |---|---|---|
-| `VerificationUpdated` | `("verification_updated", subject, kind)` | `status`, `expires_at_ledger` |
+| `VerificationUpdated` | `("verification_updated", subject, kind, verifier)` | `status`, `expires_at_ledger` |
 | `VerifierGranted` | `("verifier_granted", delegate)` | — |
 | `VerifierRevoked` | `("verifier_revoked", delegate)` | — |
 | `PrimaryVerifierTransferProposed` | `("primary_verifier_transfer_proposed", proposed_verifier)` | `current_verifier` |
