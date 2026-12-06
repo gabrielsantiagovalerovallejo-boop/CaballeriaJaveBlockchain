@@ -1,4 +1,5 @@
 import io
+import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from types import SimpleNamespace
@@ -23,7 +24,7 @@ class KycRevokeTests(unittest.TestCase):
     def runner(self, calls, *, signer=None, authorized="true\n",
                readback="true\n", active="false\n", tx_returncode=0):
         signer = signer or self.args.verifier
-        def run(command, *, check, env, capture_output=False, text=False):
+        def run(command, *, check, env, capture_output=False, text=False, timeout=None):
             calls.append((command, check, env))
             if command[:3] == ["stellar", "keys", "address"]:
                 return SimpleNamespace(returncode=0, stdout=signer + "\n")
@@ -59,6 +60,27 @@ class KycRevokeTests(unittest.TestCase):
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
         self.assertIn("is_verified", calls[4][0])
         self.assertIn("revocation confirmed", output.getvalue())
+
+
+    def test_revocation_submission_timeout_requires_manual_reconciliation(self):
+        calls = []
+        base_runner = self.runner(calls)
+
+        def timed_runner(command, **kwargs):
+            if "set_status" in command:
+                calls.append((command, kwargs.get("check"), kwargs.get("env")))
+                raise subprocess.TimeoutExpired(command, kyc_revoke.CLI_TIMEOUT_SECONDS)
+            return base_runner(command, **kwargs)
+
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            result = kyc_revoke.revoke(
+                self.args, environ=self.environment, runner=timed_runner,
+            )
+        self.assertEqual(result, 3)
+        self.assertEqual(len(calls), 3)
+        self.assertIn("ledger outcome is unknown", errors.getvalue())
+        self.assertNotIn(self.environment["SEP10_SECRET_KEY"], errors.getvalue())
 
     def test_revocation_fails_if_registry_still_reports_verified(self):
         calls = []
