@@ -97,7 +97,6 @@ fn test_rejected_subject_is_not_verified() {
 }
 
 #[test]
-#[test]
 fn approval_expiry_must_fit_inside_the_persistent_storage_ttl_horizon() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
@@ -131,6 +130,7 @@ fn approval_expiry_must_fit_inside_the_persistent_storage_ttl_horizon() {
     );
 }
 
+#[test]
 fn non_approved_statuses_never_retain_an_expiry() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
