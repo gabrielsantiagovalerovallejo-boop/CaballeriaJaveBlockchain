@@ -83,7 +83,7 @@ cargo test -p budget-treasury     # every rule above, and event conformance with
 ./scripts/build.sh                # release WASM, protocol 29
 ./scripts/generate-bindings.sh    # TypeScript client in bindings/typescript/budget-treasury
 ./scripts/deploy.sh testnet --source <identity> --admin <G...> --admin <G...> \
-  --token <C...> --symbol USDC    # records the instance in deployments/testnet.json
+  --token <C...> --symbol USDC --foundation <G...>  # KYC registry ID comes from the network manifest
 ```
 
 Deployed instances are listed in [`deployments/`](../../deployments/).
