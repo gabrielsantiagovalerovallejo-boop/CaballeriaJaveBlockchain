@@ -60,6 +60,11 @@ test('buildEvidenceMatrix flags missing receipts, orphan files, and duplicate-co
     assert.match(md, /## Missing evidence/);
     assert.match(md, /## Orphan files/);
     assert.match(md, /## Duplicate-content files/);
+
+    matrix.matched[0].files[0].path = '<img src=x onerror=alert(1)>';
+    const escapedMd = formatEvidenceMatrixMarkdown(matrix);
+    assert.ok(escapedMd.includes('&lt;img src=x onerror=alert(1)&gt;'));
+    assert.equal(escapedMd.includes('<img src=x onerror=alert(1)>'), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
