@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generates the TypeScript invocation client for budget-treasury from the release WASM.
-# The deploy helper is intentionally omitted: v0.5 treasury deployment must go
-# through scripts/deploy.sh so the KYC registry and foundation are bound.
+# The generated deploy helper is replaced with a guard: v0.5 treasury deployment
+# must go through scripts/deploy.sh so registry and foundation are validated.
 #
 # Usage: scripts/generate-bindings.sh
 #
