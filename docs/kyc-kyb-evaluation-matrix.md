@@ -59,13 +59,15 @@ SEP-12 does not standardize donor/foundation type names.
 
 Implemented controls include HTTPS-only provider URLs, disabled redirects,
 bounded request/response sizes, short network timeouts, strict JSON parsing,
-file-type signature checks, and generic provider errors that do not echo
-response bodies. The examples avoid printing customer fields, document bytes,
+file-type signature and response-metadata checks, authenticated SEP-12 customer
+erasure requests, and generic provider errors that do not echo response bodies. The examples avoid printing customer fields, document bytes,
 JWTs or secret seeds. The registry stores only the Stellar subject address,
 KYC/KYB kind, status and expiry; provider IDs and identity evidence remain
 off-chain.
 
-The operator must still use fictional demo data, a dedicated testnet key,
+A successful SEP-12 deletion response confirms provider acceptance, not proof
+that backups or separately controlled systems have erased every copy. The
+operator must still use fictional demo data, a dedicated testnet key,
 restricted local files or a secret manager, and an approved case-management
 system. A production application must use a non-custodial wallet signing
 experience rather than collecting a donor's secret seed.
