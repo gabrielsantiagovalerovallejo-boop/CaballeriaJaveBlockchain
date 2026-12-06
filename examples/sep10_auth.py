@@ -15,6 +15,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep_domain import normalize_home_domain
 from .sep12_status import is_safe_bearer_token
+from .sep10_token import Sep10TokenError, subject_from_sep10_token
 
 try:
     import tomllib
@@ -155,6 +156,12 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
         token = token_payload.get("token")
         if not is_safe_bearer_token(token):
             raise Sep10Error("SEP-10 provider did not issue a valid session token.")
+        try:
+            token_subject = subject_from_sep10_token(token)
+        except Sep10TokenError:
+            raise Sep10Error("SEP-10 provider did not issue a valid unexpired JWT.") from None
+        if token_subject != keypair.public_key:
+            raise Sep10Error("SEP-10 JWT subject does not match the authenticated Stellar account.")
         return token
     except Sep10Error:
         raise
