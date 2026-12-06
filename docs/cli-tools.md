@@ -45,6 +45,7 @@ or newline-delimited JSON (`.jsonl` written by `index-events.mjs`).
 | `examples/kyc_attest.py` | Preview or submit a reviewed SEP-12 status to Soroban; checks signer, verifier permission and exact record read-back | [kyc-kyb.md](kyc-kyb.md); requires Stellar CLI and an authorised verifier |
 | `examples/kyc_revoke.py` | Revoke one KYC/KYB record with signer and verifier preflight | [kyc-kyb.md](kyc-kyb.md); requires Stellar CLI and an authorised verifier |
 | `examples/registry_status.py` | Read-only query of `kyc-registry` (`is_verified` or `--details` for `get_verification`) | [kyc-testnet.md](kyc-testnet.md) |
+| `examples/kyc-events.mjs` / `npm run kyc:events` | Read-only Soroban query for `verification_updated` events, including verifier attribution | [kyc-testnet.md](kyc-testnet.md) |
 | `examples/sep12_demo.py` | Offline fixture demo for accepted, non-accepted and provider-unavailable cases; not a live anchor | [kyc-kyb.md](kyc-kyb.md) |
 
 ## 3. Repository CI & Spec Parity Verifiers (`scripts/`)
