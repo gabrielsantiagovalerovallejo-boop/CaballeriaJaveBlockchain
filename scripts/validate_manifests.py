@@ -74,6 +74,10 @@ def validate_entry(label: str, entry: object, *, is_retired: bool = False) -> li
     if label.endswith("contracts.kyc-registry") and contract_id is not None and primary_verifier is None:
         errors.append(f"{label}: active KYC registry missing required field 'primary_verifier'")
 
+    if label.endswith("contracts.kyc-registry") and contract_id is not None:
+        if entry.get("event_schema") != "kyc-registry/1":
+            errors.append(f"{label}: active KYC registry must declare event_schema 'kyc-registry/1'")
+
     if label.endswith("contracts.budget-treasury"):
         gate = entry.get("kyc_gate")
         version = entry.get("version")
