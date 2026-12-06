@@ -900,12 +900,17 @@ fn previous_primary_loses_status_update_authority_after_rotation() {
 }
 
 #[test]
-fn replacing_pending_successor_invalidates_the_previous_candidate() {
+fn replacing_pending_successor_emits_cancellation_and_invalidates_old_candidate() {
+    use soroban_sdk::testutils::Events as _;
+    use soroban_sdk::{vec, xdr, IntoVal, Symbol};
+
     let env = Env::default();
     let (primary, _, client) = setup(&env);
     let first_successor = Address::generate(&env);
     let replacement = Address::generate(&env);
 
+    client.propose_primary_verifier(&primary, &first_successor);
+    // Repeating the same proposal must not create duplicate audit events.
     client.propose_primary_verifier(&primary, &first_successor);
     client.propose_primary_verifier(&primary, &replacement);
 
@@ -916,6 +921,17 @@ fn replacing_pending_successor_invalidates_the_previous_candidate() {
     assert!(client.is_verifier(&primary));
     assert!(!client.is_verifier(&first_successor));
     assert!(!client.is_verifier(&replacement));
+
+    let events = env.events().all().filter_by_contract(&client.address);
+    assert_eq!(events.events().len(), 3);
+    let xdr::ContractEventBody::V0(cancelled) = &events.events()[1].body;
+    let expected_cancelled: xdr::VecM<xdr::ScVal> = vec![
+        &env,
+        Symbol::new(&env, "primary_verifier_transfer_cancelled").into_val(&env),
+        first_successor.clone().into_val(&env),
+    ]
+    .into();
+    assert_eq!(cancelled.topics, expected_cancelled);
 
     client.accept_primary_verifier(&replacement);
     assert!(!client.is_verifier(&primary));
