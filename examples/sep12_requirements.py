@@ -12,7 +12,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
-from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError
+from .sep12_status import MAX_RESPONSE_BYTES, TIMEOUT_SECONDS, TYPE_VARIABLES, StatusCheckError, is_safe_bearer_token, is_safe_provider_identifier
 
 KNOWN_STATUSES = {"ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED"}
 KNOWN_FIELD_TYPES = {"string", "binary", "number", "date"}
@@ -63,7 +63,7 @@ def customer_requirements(server, customer_type, token, *, customer_id=None, ope
     if (provider.scheme != "https" or not provider.hostname or provider.username is not None
             or provider.password is not None or provider.query or provider.fragment):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not is_safe_provider_identifier(customer_type, max_length=128) or not isinstance(token, str) or not token.strip():
+    if not is_safe_provider_identifier(customer_type, max_length=128) or not is_safe_bearer_token(token):
         raise StatusCheckError("Provider type and SEP-10 token are required.")
     if customer_id is not None and not is_safe_provider_identifier(customer_id):
         raise StatusCheckError("Customer ID cannot be blank.")
