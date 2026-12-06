@@ -8,6 +8,7 @@ import base64
 import binascii
 import json
 import math
+import re
 import time
 from urllib.parse import urlsplit
 
@@ -35,7 +36,10 @@ def subject_from_sep10_token(token, *, now=None):
     if not isinstance(token, str) or len(token) > 8192:
         raise Sep10TokenError("SEP-10 token is missing or exceeds the size limit.")
     parts = token.split(".")
-    if len(parts) != 3 or any(not part for part in parts):
+    if (
+        len(parts) != 3
+        or any(not part or not re.fullmatch(r"[A-Za-z0-9_-]+", part) for part in parts)
+    ):
         raise Sep10TokenError("SEP-10 token is not a valid compact JWT.")
     header = _decode_segment(parts[0])
     claims = _decode_segment(parts[1])
