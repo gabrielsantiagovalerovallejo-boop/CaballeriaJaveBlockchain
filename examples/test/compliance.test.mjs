@@ -157,6 +157,17 @@ describe('buildComplianceAudit', () => {
     assert.ok(md.includes('UNKNOWN\\|CHART'));
   });
 
+  it('escapes untrusted member identifiers in governance finding messages', () => {
+    const audit = buildComplianceAudit(
+      [{ type: 'member_removed', member: 'G|1\n- forged finding' }],
+      { initialAdmins: ['G1', 'G2'] },
+    );
+
+    const md = formatComplianceMarkdown(audit);
+    assert.ok(md.includes('G\\|1 - forged finding'));
+    assert.equal(md.includes('\n- forged finding'), false);
+  });
+
   it('produces FAIL verdict with grouped invariant and governance findings', () => {
     const audit = buildComplianceAudit(
       [
