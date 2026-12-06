@@ -72,7 +72,7 @@ bindings: build
 	./scripts/generate-bindings.sh
 
 # Usage:
-#   make deploy NETWORK=testnet DEPLOY_ARGS="--source <id> --admin <G...> --admin <G...> --token <C...> --symbol USDC"
+#   make deploy NETWORK=testnet DEPLOY_ARGS="--source <id> --admin <G...> --admin <G...> --token <C...> --symbol USDC --foundation <G...>"
 deploy:
 	@test -n "$(NETWORK)" || (echo "Set NETWORK=testnet|mainnet" >&2; exit 1)
 	./scripts/deploy.sh $(NETWORK) $(DEPLOY_ARGS)
