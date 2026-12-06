@@ -212,8 +212,14 @@ impl KycRegistryContract {
         }
         caller.require_auth();
 
-        if status == VerificationStatus::Approved && expires_at_ledger <= env.ledger().sequence() {
-            return Err(Error::InvalidExpiry);
+        if status == VerificationStatus::Approved {
+            let current_ledger = env.ledger().sequence();
+            // Persistent records are extended to BUMP_TO ledgers. Refuse an
+            // approval that could be archived before its advertised expiry.
+            let maximum_expiry = current_ledger.saturating_add(ttl::BUMP_TO);
+            if expires_at_ledger <= current_ledger || expires_at_ledger >= maximum_expiry {
+                return Err(Error::InvalidExpiry);
+            }
         }
 
         let effective_expiry = if status == VerificationStatus::Approved {
