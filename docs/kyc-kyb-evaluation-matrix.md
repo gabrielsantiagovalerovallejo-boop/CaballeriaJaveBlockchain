@@ -84,7 +84,17 @@ review, binding confirmation, expiry, revocation and reconciliation.
 The [privacy and trust control profile](kyc-kyb-trust-controls.md) defines what
 donors and foundations can independently verify, the limits of on-chain
 attestations, separation of duties, verifier custody and a privacy-safe public
-receipt format.
+receipt format. `examples/kyc_trust_check.py` performs a read-only bilateral
+check of the donor's active KYC and the foundation's active KYB record. The
+donor can then use `examples/donor-statement.mjs` and the [donor audit
+playbook](donor-auditing.md) to reconcile funding, spending, approvers and
+receipt evidence. These are independent checks: identity status does not prove
+fund use, and a clean spending report does not prove legal identity.
+
+The current treasury `fund` method remains permissionless; KYC/KYB status is
+not a transfer gate. The trust criterion is supported by verifiable identity
+attestations and auditable financial records, not by a claim that unverified
+funders are technically blocked.
 
 For the demonstration, publish the provider home domain and documented types,
 identify the verifier organisation and public signer address, show who reviewed
