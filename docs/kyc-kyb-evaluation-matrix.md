@@ -17,7 +17,7 @@ provider-backed KYC/KYB decision.
 - Human-confirmed status synchronization to Soroban, followed by a read-only
   on-chain verification query.
 - Separate offline fixtures for accepted, processing, needs-info, rejected,
-  and provider-unavailable outcomes.
+  unknown-provider-status and provider-unavailable outcomes.
 
 **Evidence still required for the live score**
 
