@@ -27,6 +27,35 @@ fn test_unregistered_subject_is_not_verified() {
 }
 
 #[test]
+#[test]
+fn has_record_confirms_exact_status_and_expiry_for_a_subject_kind() {
+    let env = Env::default();
+    env.ledger().set_sequence_number(100);
+    let (verifier, _, client) = setup(&env);
+    let donor = Address::generate(&env);
+
+    client.set_status(
+        &verifier,
+        &donor,
+        &SubjectKind::Kyc,
+        &VerificationStatus::Approved,
+        &500,
+    );
+
+    assert!(client.has_record(
+        &donor, &SubjectKind::Kyc, &VerificationStatus::Approved, &500,
+    ));
+    assert!(!client.has_record(
+        &donor, &SubjectKind::Kyc, &VerificationStatus::Approved, &501,
+    ));
+    assert!(!client.has_record(
+        &donor, &SubjectKind::Kyc, &VerificationStatus::Rejected, &0,
+    ));
+    assert!(!client.has_record(
+        &donor, &SubjectKind::Kyb, &VerificationStatus::Approved, &500,
+    ));
+}
+
 fn test_approved_kyc_and_kyb_within_expiry() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
