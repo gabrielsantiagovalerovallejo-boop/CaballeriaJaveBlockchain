@@ -265,6 +265,50 @@ describe('Proof of Spend reference indexer', () => {
     }
   });
 
+  it('reconstructs deduplication state across JSONL chunk boundaries', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'truway-idx-chunk-boundary-'));
+    try {
+      const outputPath = join(dir, 'events.jsonl');
+      const checkpointPath = join(dir, 'cursor.json');
+      const records = Array.from({ length: 2500 }, (_, i) => ({
+        eventId: 'event-' + i,
+        ledger: i + 1,
+        type: 'proposal_created',
+        payload: 'x'.repeat(40),
+      }));
+      writeFileSync(outputPath, records.map((record) => JSON.stringify(record)).join('\n') + '\n');
+      let calls = 0;
+      const result = await syncProofOfSpendEvents({
+        rpcUrl: 'https://rpc.example.org',
+        contractId: 'CTEST123',
+        eventNames: ['proposal_created'],
+        checkpointPath,
+        outputPath,
+        startLedger: 1,
+        fetchImpl: async () => {
+          calls += 1;
+          return {
+            ok: true,
+            json: async () => ({
+              jsonrpc: '2.0',
+              id: 1,
+              result: {
+                latestLedger: 2501,
+                events: [],
+              },
+            }),
+          };
+        },
+      });
+      assert.equal(calls, 1);
+      assert.equal(result.indexedCount, 0);
+      assert.equal(readFileSync(outputPath, 'utf8').split('\n').filter(Boolean).length, 2500);
+      assert.equal(loadCheckpoint(checkpointPath).seenIds.length, 2500 > 10000 ? 10000 : 2500);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('recovers deduplication state from JSONL after a checkpoint write is interrupted', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'truway-idx-recovery-'));
     try {

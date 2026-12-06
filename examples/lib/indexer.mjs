@@ -153,54 +153,71 @@ export function saveCheckpoint(checkpointPath, checkpoint) {
 function loadOutputSeenIds(outputPath) {
   if (!outputPath || !existsSync(outputPath)) return new Set();
 
-  const content = readFileSync(outputPath);
-  const lastNewline = content.lastIndexOf(0x0a);
-  const completeContent = lastNewline === -1 ? Buffer.alloc(0) : content.subarray(0, lastNewline + 1);
-  const trailing = content.subarray(lastNewline + 1);
+  const fd = openSync(outputPath, 'r');
+  const buffer = Buffer.allocUnsafe(64 * 1024);
   const seenIds = new Set();
+  let pending = Buffer.alloc(0);
+  let bytesRead;
+  let offset = 0;
+  let lastNewlineOffset = 0;
+  let lineNumber = 0;
 
-  const decodeLine = (bytes, lineNumber) => {
+  const decodeLine = (bytes, number) => {
     const line = bytes.toString('utf8');
     if (!Buffer.from(line, 'utf8').equals(bytes)) {
-      throw new Error('Invalid UTF-8 in JSONL record at ' + outputPath + ':' + lineNumber + '.');
+      throw new Error('Invalid UTF-8 in JSONL record at ' + outputPath + ':' + number + '.');
     }
     return line;
   };
 
-  const addRecord = (line, lineNumber) => {
+  const addRecord = (line, number) => {
+    if (line === '') return;
     let record;
     try {
       record = JSON.parse(line);
     } catch {
-      throw new Error('Invalid JSONL record at ' + outputPath + ':' + lineNumber + '.');
+      throw new Error('Invalid JSONL record at ' + outputPath + ':' + number + '.');
     }
     if (!record || typeof record !== 'object' || Array.isArray(record) ||
         typeof record.eventId !== 'string' || record.eventId.trim() === '') {
-      throw new Error('Invalid JSONL record at ' + outputPath + ':' + lineNumber + ': expected an object with a non-empty eventId.');
+      throw new Error('Invalid JSONL record at ' + outputPath + ':' + number + ': expected an object with a non-empty eventId.');
     }
     seenIds.add(record.eventId);
   };
 
-  const completeText = decodeLine(completeContent, 1);
-  for (const [index, line] of completeText.split('\n').entries()) {
-    if (line !== '') addRecord(line, index + 1);
+  try {
+    while ((bytesRead = readSync(fd, buffer, 0, buffer.length, null)) > 0) {
+      const chunk = pending.length === 0
+        ? buffer.subarray(0, bytesRead)
+        : Buffer.concat([pending, buffer.subarray(0, bytesRead)]);
+      let lineStart = 0;
+      for (let i = 0; i < chunk.length; i += 1) {
+        if (chunk[i] !== 0x0a) continue;
+        lineNumber += 1;
+        addRecord(decodeLine(chunk.subarray(lineStart, i), lineNumber), lineNumber);
+        lastNewlineOffset = offset + i - pending.length + 1;
+        lineStart = i + 1;
+      }
+      pending = Buffer.from(chunk.subarray(lineStart));
+      offset += bytesRead;
+    }
+  } finally {
+    closeSync(fd);
   }
 
-  if (trailing.length > 0) {
-    const trailingLineNumber = completeText.split('\n').length;
+  if (pending.length > 0) {
+    const trailingLineNumber = lineNumber + 1;
     let trailingText;
     try {
-      trailingText = decodeLine(trailing, trailingLineNumber);
+      trailingText = decodeLine(pending, trailingLineNumber);
       JSON.parse(trailingText);
     } catch {
-      // An incomplete final JSON/UTF-8 fragment is safe to discard; complete
-      // records above remain untouched. The offset is measured in original bytes.
-      truncateSync(outputPath, lastNewline + 1);
+      // Discard only the incomplete final record; all newline-terminated records remain durable.
+      truncateSync(outputPath, lastNewlineOffset);
       syncFile(outputPath);
       return seenIds;
     }
     addRecord(trailingText, trailingLineNumber);
-    // The record is complete; only its terminating newline was interrupted.
     appendFileSync(outputPath, '\n', 'utf8');
     syncFile(outputPath);
   }
