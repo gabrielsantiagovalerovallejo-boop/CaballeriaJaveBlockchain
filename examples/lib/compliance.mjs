@@ -144,7 +144,7 @@ export function formatComplianceMarkdown(audit) {
     );
     for (const c of audit.currencies) {
       lines.push(
-        `| ${c.currency} | ${c.lineCount} | ${c.budgetFormatted} | ${c.paidFormatted} | ${c.remainingFormatted} | ${c.utilization} |`,
+        `| ${markdownText(c.currency)} | ${c.lineCount} | ${c.budgetFormatted} | ${c.paidFormatted} | ${c.remainingFormatted} | ${c.utilization} |`,
       );
     }
     lines.push('');
