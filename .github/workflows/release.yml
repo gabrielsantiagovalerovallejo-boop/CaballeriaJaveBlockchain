@@ -60,7 +60,7 @@ jobs:
         run: echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
       - name: Require tag to match budget-treasury package version
         run: |
-          version="$(sed -n 's/^version = "\\(.*\\)"/\\1/p' contracts/budget-treasury/Cargo.toml | head -n1)"
+          version="$(grep -m1 '^version = ' contracts/budget-treasury/Cargo.toml | cut -d '"' -f2)"
           test "${{ github.ref_name }}" = "v$version" || {
             echo "Release tag must be v$version to match budget-treasury Cargo.toml." >&2
             exit 1
