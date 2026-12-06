@@ -113,8 +113,9 @@ Use `donor` for KYC or `organization` for KYB. `ACCEPTED` maps to `Approved`, `R
 to `Unverified` so an earlier approval cannot remain active while the provider requires more work.
 A non-empty provider status unknown to this client is surfaced as `UNKNOWN` and maps to
 `Unverified`, so a newly introduced provider status cannot leave a stale approval active.
-Empty or malformed statuses still stop the workflow.
-Unknown or unavailable statuses fail closed. The helper does not
+Empty or malformed statuses still stop the workflow. A provider outage stops the
+attestation without creating a new approval; any existing approval remains valid
+until its expiry or an explicit `kyc_revoke` action. The helper does not
 replace the reviewer's responsibility to confirm the identity-to-address binding, assess the
 case and select an appropriate future expiry ledger when the provider returns `ACCEPTED`. Non-approved states always write expiry `0` and do not require an expiry input. After submission, the helper performs a read-only `has_record` query for the same subject and kind and checks the exact status and expiry written to the registry. This distinguishes `Rejected`, `Revoked` and `Unverified`, which a boolean `is_verified` query cannot distinguish. For an `Approved` result, it also checks `is_verified` so an already-expired or archived record is never reported as an active approval. Retain the transaction hash and reconcile the transaction
 and `verification_updated` event before marking the case complete.
