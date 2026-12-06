@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 
+from .sep12_discovery import Sep12DiscoveryError, discover_sep12_server
 from .sep12_status import StatusCheckError, customer_status
 
 TYPE_VARIABLES = {
@@ -33,7 +34,8 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     if not customer_type or not token:
         raise StatusCheckError(f"Set {type_variable} and SEP12_TOKEN before attesting.")
 
-    status = status_reader(args.server, args.customer_id, customer_type, token)
+    server = args.server or discover_sep12_server(args.home_domain)
+    status = status_reader(server, args.customer_id, customer_type, token)
     if status not in REGISTRY_STATUSES:
         raise StatusCheckError("SEP-12 status cannot be mapped to a registry decision.")
     registry_status = REGISTRY_STATUSES[status]
@@ -116,7 +118,9 @@ def positive_ledger(value):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("role", choices=TYPE_VARIABLES)
-    parser.add_argument("--server", required=True, help="Trusted SEP-12 HTTPS base URL")
+    endpoint = parser.add_mutually_exclusive_group(required=True)
+    endpoint.add_argument("--server", help="Trusted SEP-12 HTTPS base URL")
+    endpoint.add_argument("--home-domain", help="Discover KYC_SERVER from the anchor stellar.toml (SEP-1)")
     parser.add_argument("--customer-id", required=True, help="Provider customer ID; never written on-chain")
     parser.add_argument("--registry", required=True, help="KYC registry contract ID")
     parser.add_argument("--subject", required=True, help="Stellar address bound to the reviewed case")
@@ -139,7 +143,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         return attest(args)
-    except StatusCheckError as error:
+    except (StatusCheckError, Sep12DiscoveryError) as error:
         print(str(error), file=sys.stderr)
         return 1
 
