@@ -87,8 +87,9 @@ python -m examples.kyc_attest organization \
   --confirm-binding --confirm-review --submit
 ```
 
-Use `donor` for KYC or `organization` for KYB. Only an exact SEP-12 `ACCEPTED` result can
-reach the approval transaction; all other known statuses fail closed. The helper does not
+Use `donor` for KYC or `organization` for KYB. `ACCEPTED` maps to `Approved`, `REJECTED` maps to `Rejected`, and `PROCESSING` or `NEEDS_INFO` maps
+to `Unverified` so an earlier approval cannot remain active while the provider requires more work.
+Unknown or unavailable statuses fail closed. The helper does not
 replace the reviewer's responsibility to confirm the identity-to-address binding, assess the
 case and select an appropriate future expiry ledger. After submission, the helper performs a read-only `is_verified` query for the same subject and kind and exits non-zero unless the chain confirms `true`. Retain the transaction hash and reconcile the transaction
 and `verification_updated` event before marking the case complete.
