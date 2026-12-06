@@ -32,7 +32,7 @@ class RecordingOpener:
 class Sep12FileTests(unittest.TestCase):
     def test_upload_uses_multipart_and_returns_file_id(self):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as source:
-            source.write(b"\\xff\\xd8\\xfffake-jpeg")
+            source.write(b"\xff\xd8\xfffake-jpeg")
             source.flush()
             opener = RecordingOpener([FakeResponse(b'{"file_id":"file-123"}')])
             file_id = sep12_files.upload_file("https://anchor.example.test/kyc",
@@ -48,7 +48,7 @@ class Sep12FileTests(unittest.TestCase):
 
     def test_upload_is_linked_in_following_customer_put(self):
         with tempfile.NamedTemporaryFile(suffix=".png") as source:
-            source.write(b"\\x89PNG\\r\\n\\x1a\\npng")
+            source.write(b"\x89PNG\r\n\x1a\npng")
             source.flush()
             opener = RecordingOpener([
                 FakeResponse(b'{"file_id":"file-456"}'),
