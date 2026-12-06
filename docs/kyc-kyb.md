@@ -191,6 +191,9 @@ The implementation walkthrough is intentionally small. For real operations,
 use the [verifier operations runbook](kyc-kyb-operations.md) for intake,
 reviewer separation, donor KYC and organisation KYB decisions, expiry,
 revocation, delegate/key management, privacy and reconciliation.
+The [privacy and trust control profile](kyc-kyb-trust-controls.md) explains
+what donors and foundations can independently verify and how to publish a
+privacy-reviewed verification receipt.
 
 Before production use, review the [registry threat model](kyc-kyb-threat-model.md).
 It documents the trust boundaries between the anchor, case-management system,
