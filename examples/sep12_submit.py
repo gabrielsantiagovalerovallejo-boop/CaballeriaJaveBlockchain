@@ -18,6 +18,8 @@ from .sep12_status import (
     TIMEOUT_SECONDS,
     TYPE_VARIABLES,
     StatusCheckError,
+    is_safe_bearer_token,
+    is_safe_provider_identifier,
 )
 
 
@@ -41,7 +43,7 @@ def submit_customer(server, customer_type, token, fields, *, customer_id=None, o
         or provider.query or provider.fragment
     ):
         raise StatusCheckError("Provide the trusted SEP-12 HTTPS base URL.")
-    if not is_safe_provider_identifier(customer_type, max_length=128) or not isinstance(token, str) or not token.strip():
+    if not is_safe_provider_identifier(customer_type, max_length=128) or not is_safe_bearer_token(token):
         raise StatusCheckError("Provider type and SEP-10 token are required.")
     if not isinstance(fields, dict) or not fields:
         raise StatusCheckError("The SEP-12 data file must contain a non-empty JSON object.")
