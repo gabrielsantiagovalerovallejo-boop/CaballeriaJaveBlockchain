@@ -873,3 +873,52 @@ fn cancelling_pending_transfer_requires_primary_signature() {
     );
     assert!(client.is_verifier(&successor));
 }
+
+#[test]
+fn previous_primary_loses_status_update_authority_after_rotation() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let successor = Address::generate(&env);
+    let subject = Address::generate(&env);
+
+    client.propose_primary_verifier(&primary, &successor);
+    client.accept_primary_verifier(&successor);
+
+    assert_eq!(
+        client.try_set_status(
+            &primary,
+            &subject,
+            &SubjectKind::Kyc,
+            &VerificationStatus::Approved,
+            &500,
+        ),
+        Err(Ok(Error::UnauthorizedVerifier)),
+    );
+    assert!(!client.is_verified(&subject, &SubjectKind::Kyc));
+    assert!(client.is_verifier(&successor));
+    assert!(!client.is_verifier(&primary));
+}
+
+#[test]
+fn replacing_pending_successor_invalidates_the_previous_candidate() {
+    let env = Env::default();
+    let (primary, _, client) = setup(&env);
+    let first_successor = Address::generate(&env);
+    let replacement = Address::generate(&env);
+
+    client.propose_primary_verifier(&primary, &first_successor);
+    client.propose_primary_verifier(&primary, &replacement);
+
+    assert_eq!(
+        client.try_accept_primary_verifier(&first_successor),
+        Err(Ok(Error::InvalidPendingVerifier)),
+    );
+    assert!(client.is_verifier(&primary));
+    assert!(!client.is_verifier(&first_successor));
+    assert!(!client.is_verifier(&replacement));
+
+    client.accept_primary_verifier(&replacement);
+    assert!(!client.is_verifier(&primary));
+    assert!(!client.is_verifier(&first_successor));
+    assert!(client.is_verifier(&replacement));
+}
