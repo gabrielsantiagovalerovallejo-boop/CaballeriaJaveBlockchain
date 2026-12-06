@@ -66,6 +66,8 @@ def query_active(registry, subject, kind, network, runner=None):
         raise RuntimeError("Install Stellar CLI 27 and add it to PATH.") from None
     except subprocess.TimeoutExpired:
         raise RuntimeError("The read-only registry query timed out; no trust result was produced.") from None
+    except OSError:
+        raise RuntimeError("The Stellar CLI could not be executed; no trust result was produced.") from None
     if result.returncode != 0:
         raise RuntimeError("The registry query failed; no trust result was produced.")
     parsed = parse_boolean_result(result.stdout)
