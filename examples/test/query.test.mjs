@@ -118,6 +118,20 @@ describe('query-events CLI', () => {
     assert.match(result.stderr, /--type requires a value/);
   });
 
+  it('reports inverted bounds as concise input errors', () => {
+    for (const flags of [
+      ['--min-ledger', '200', '--max-ledger', '100'],
+      ['--min-amount', '200', '--max-amount', '100'],
+    ]) {
+      const result = spawnSync(process.execPath, [queryScript, sampleFixture, ...flags], {
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /^Invalid query: min(?:Ledger|Amount) must not exceed max/m);
+      assert.equal(result.stderr.includes('at file:'), false);
+    }
+  });
+
   it('supports JSON and JSONL output and rejects malformed numeric flags', () => {
     const res = spawnSync(
       process.execPath,

@@ -97,5 +97,11 @@ try {
   process.exit(1);
 }
 
-const matched = filterProofOfSpendEvents(events, criteria);
+let matched;
+try {
+  matched = filterProofOfSpendEvents(events, criteria);
+} catch (err) {
+  console.error(`Invalid query: ${err.message}`);
+  process.exit(1);
+}
 process.stdout.write(serializeEvents(matched, format));
