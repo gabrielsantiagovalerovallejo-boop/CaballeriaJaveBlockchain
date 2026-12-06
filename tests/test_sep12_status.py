@@ -147,5 +147,23 @@ class Sep12StatusTests(unittest.TestCase):
         request.assert_not_called()
 
 
+    def test_cli_can_discover_sep12_server_from_home_domain(self):
+        response = MagicMock()
+        response.__enter__.return_value.status = 200
+        response.__enter__.return_value.read.return_value = b'{"status":"ACCEPTED"}'
+        discovery = MagicMock(return_value="https://discovered.anchor.test/kyc")
+        output = io.StringIO()
+        with (
+            patch.dict("os.environ", self.environment, clear=True),
+            patch("examples.sep12_status.discover_sep12_server", discovery),
+            patch.object(sep12_status.OPENER, "open", return_value=response) as request,
+            redirect_stdout(output),
+        ):
+            self.assertEqual(
+                sep12_status.main(["donor", "--home-domain", "anchor.test", "--customer-id", "demo-id"]), 0,
+            )
+        discovery.assert_called_once_with("anchor.test")
+        self.assertEqual(urlsplit(request.call_args.args[0].full_url).netloc, "discovered.anchor.test")
+
 if __name__ == "__main__":
     unittest.main()
