@@ -65,7 +65,7 @@ transaction hashes for the approval and revocation.
 - Run `python -m examples.kyc_attest donor ... --confirm-binding --confirm-review` first
   without `--submit` to preview, then repeat with `--submit` to broadcast only after a reviewer
   confirms the off-chain binding and case decision.
-- Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer.
+- Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer. The `kyc_attest --submit` command also performs a read-only `is_verified` check after submission and only reports completion when the chain returns `true`.
 - Keep any real identity information and credentials out of the demo recording. The local
   SEP-10 signing helper is for a dedicated testnet key only; production wallets must sign
   challenges client-side and must never send their secret seed to the application.
