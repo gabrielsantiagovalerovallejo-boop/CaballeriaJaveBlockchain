@@ -57,8 +57,9 @@ documentation for its donor and business verification types. Set `SEP12_DONOR_TY
 `SEP12_TOKEN`; use a test account and a test customer ID issued by that provider.
 
 ```bash
-python examples/sep12_status.py donor --server https://anchor.example.test/kyc --customer-id donor-demo-id
-python examples/sep12_status.py organization --server https://anchor.example.test/kyc --customer-id org-demo-id
+python -m examples.sep12_status donor --home-domain anchor.example.org --customer-id donor-demo-id
+python -m examples.sep12_status organization --home-domain anchor.example.org --customer-id org-demo-id
+# Or pass --server https://anchor.example.org/kyc instead of --home-domain
 ```
 
 Replace the placeholder URL and IDs before running the commands against a provider. An accepted
@@ -66,8 +67,7 @@ organisation produces `{"role": "organization", "status": "ACCEPTED", "verified"
 If the provider identifies the customer from the SEP-10 token, use `--by-token` instead of
 `--customer-id`. A missing configuration or a provider error returns exit status 1.
 The SEP-10 helper does not submit the challenge to Stellar; the transaction is an authentication
-challenge, not a payment. The SEP-12 status helper does not upload identity documents, echo
-provider details or write to Stellar. The result reflects the anchor's verification at the time
+challenge, not a payment. The SEP-12 status helper does not echo provider details or write to Stellar. The result reflects the anchor's verification at the time
 of the request.
 
 ## Submit or update a customer through SEP-12
@@ -150,7 +150,7 @@ or provider response bodies.
 
 \`\`\`bash
 python -m examples.sep12_files donor \\
-  --server https://anchor.example.org/kyc \\
+  --home-domain anchor.example.org \\
   --file-field photo_id_front --file private-kyc/id-front.jpg \\
   --data-file private-kyc/donor-fields.json
 \`\`\`
