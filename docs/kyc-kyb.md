@@ -90,7 +90,7 @@ python -m examples.kyc_attest organization \
 Use `donor` for KYC or `organization` for KYB. Only an exact SEP-12 `ACCEPTED` result can
 reach the approval transaction; all other known statuses fail closed. The helper does not
 replace the reviewer's responsibility to confirm the identity-to-address binding, assess the
-case and select an appropriate future expiry ledger. After submission, reconcile the transaction
+case and select an appropriate future expiry ledger. After submission, the helper performs a read-only `is_verified` query for the same subject and kind and exits non-zero unless the chain confirms `true`. Retain the transaction hash and reconcile the transaction
 and `verification_updated` event before marking the case complete.
 
 The shared [Soroban registry interface](../packages/common/src/kyc.rs) checks an on-chain
