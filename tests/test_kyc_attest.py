@@ -1,0 +1,97 @@
+import io
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from types import SimpleNamespace
+
+from examples import kyc_attest
+
+
+class KycAttestTests(unittest.TestCase):
+    def setUp(self):
+        self.args = SimpleNamespace(
+            role="organization", server="https://anchor.example.test/kyc",
+            customer_id="private-customer-id", registry="C" + "R" * 55,
+            subject="G" + "A" * 55, verifier="G" + "B" * 55,
+            source_account="kyc-verifier", expires_at_ledger=900,
+            network="testnet", submit=True,
+        )
+        self.environment = {
+            "SEP12_TOKEN": "short-lived-secret-token",
+            "SEP12_ORGANIZATION_TYPE": "business-kyb",
+            "SEP10_SECRET_KEY": "local-secret-seed",
+            "KEEP_ME": "safe",
+        }
+
+    def test_accepted_case_submits_kyb_and_strips_credentials_from_child(self):
+        calls = []
+        output = io.StringIO()
+
+        def runner(command, *, check, env):
+            calls.append((command, check, env))
+            return SimpleNamespace(returncode=0)
+
+        with redirect_stdout(output):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED", runner=runner,
+            )
+        self.assertEqual(result, 0)
+        self.assertEqual(len(calls), 1)
+        command, check, child_env = calls[0]
+        self.assertFalse(check)
+        self.assertEqual(command[command.index("--kind") + 1], "Kyb")
+        self.assertEqual(command[command.index("--status") + 1], "Approved")
+        self.assertEqual(command[command.index("--subject") + 1], self.args.subject)
+        self.assertEqual(command[command.index("--expires_at_ledger") + 1], "900")
+        self.assertNotIn("SEP12_TOKEN", child_env)
+        self.assertNotIn("SEP10_SECRET_KEY", child_env)
+        self.assertEqual(child_env["KEEP_ME"], "safe")
+        self.assertNotIn(self.args.customer_id, output.getvalue())
+        self.assertNotIn("short-lived-secret-token", output.getvalue())
+
+    def test_donor_uses_kyc_and_non_accepted_status_never_submits(self):
+        self.args.role = "donor"
+        errors = io.StringIO()
+        calls = []
+        with redirect_stderr(errors):
+            result = kyc_attest.attest(
+                self.args, environ={
+                    "SEP12_TOKEN": "token", "SEP12_DONOR_TYPE": "donor-kyc",
+                },
+                status_reader=lambda *args: "PROCESSING",
+                runner=lambda *args, **kwargs: calls.append(args),
+            )
+        self.assertEqual(result, 2)
+        self.assertEqual(calls, [])
+        self.assertIn("no registry approval", errors.getvalue())
+
+    def test_preview_does_not_broadcast(self):
+        self.args.submit = False
+        calls = []
+        result = kyc_attest.attest(
+            self.args, environ=self.environment,
+            status_reader=lambda *args: "ACCEPTED",
+            runner=lambda *args, **kwargs: calls.append(args),
+        )
+        self.assertEqual(result, 0)
+        self.assertEqual(calls, [])
+
+    def test_cli_failure_is_propagated_without_credentials(self):
+        errors = io.StringIO()
+        with redirect_stderr(errors):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=lambda *args, **kwargs: SimpleNamespace(returncode=9),
+            )
+        self.assertEqual(result, 9)
+        self.assertIn("transaction failed", errors.getvalue())
+
+    def test_invalid_expiry_is_rejected(self):
+        for value in ("0", "-1", "not-a-ledger"):
+            with self.subTest(value=value), self.assertRaises(Exception):
+                kyc_attest.positive_ledger(value)
+
+
+if __name__ == "__main__":
+    unittest.main()

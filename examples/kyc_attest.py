@@ -1,0 +1,111 @@
+"""Attest an accepted SEP-12 case to the Soroban KYC/KYB registry.
+
+The command deliberately requires separate operator confirmations for the off-chain
+customer/address binding and human review. It never writes identity data to Stellar.
+"""
+import argparse
+import os
+import subprocess
+import sys
+
+from .sep12_status import StatusCheckError, customer_status
+
+TYPE_VARIABLES = {
+    "donor": ("SEP12_DONOR_TYPE", "Kyc"),
+    "organization": ("SEP12_ORGANIZATION_TYPE", "Kyb"),
+}
+
+
+def attest(args, *, environ=None, status_reader=customer_status, runner=subprocess.run):
+    """Check SEP-12 and optionally submit an explicitly confirmed registry decision."""
+    env = os.environ if environ is None else environ
+    type_variable, kind = TYPE_VARIABLES[args.role]
+    customer_type = env.get(type_variable, "").strip()
+    token = env.get("SEP12_TOKEN", "").strip()
+    if not customer_type or not token:
+        raise StatusCheckError(f"Set {type_variable} and SEP12_TOKEN before attesting.")
+
+    status = status_reader(args.server, args.customer_id, customer_type, token)
+    if status != "ACCEPTED":
+        print(f"SEP-12 status is {status}; no registry approval was submitted.", file=sys.stderr)
+        return 2
+
+    print(f"SEP-12 {args.role} status: ACCEPTED")
+    print("Reviewer confirmed customer-to-Stellar-address binding and case review.")
+    if not args.submit:
+        print("No transaction submitted. Add --submit after reviewing the command.")
+        return 0
+
+    command = [
+        "stellar", "contract", "invoke",
+        "--id", args.registry,
+        "--network", args.network,
+        "--source-account", args.source_account,
+        "--send=yes",
+        "--",
+        "set_status",
+        "--caller", args.verifier,
+        "--subject", args.subject,
+        "--kind", kind,
+        "--status", "Approved",
+        "--expires_at_ledger", str(args.expires_at_ledger),
+    ]
+    # SEP-10/SEP-12 credentials are not needed by the Stellar CLI subprocess.
+    child_env = dict(env)
+    child_env.pop("SEP12_TOKEN", None)
+    child_env.pop("SEP10_SECRET_KEY", None)
+    try:
+        result = runner(command, check=False, env=child_env)
+    except FileNotFoundError:
+        print("Install Stellar CLI 27 and add it to your PATH.", file=sys.stderr)
+        return 1
+    if result.returncode != 0:
+        print("The KYC/KYB registry transaction failed; reconcile the case before retrying.", file=sys.stderr)
+        return result.returncode
+    print("Registry transaction submitted. Verify its event and resulting status before closing the case.")
+    return 0
+
+
+def positive_ledger(value):
+    try:
+        parsed = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("expiry ledger must be a positive integer") from None
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("expiry ledger must be a positive integer")
+    return parsed
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("role", choices=TYPE_VARIABLES)
+    parser.add_argument("--server", required=True, help="Trusted SEP-12 HTTPS base URL")
+    parser.add_argument("--customer-id", required=True, help="Provider customer ID; never written on-chain")
+    parser.add_argument("--registry", required=True, help="KYC registry contract ID")
+    parser.add_argument("--subject", required=True, help="Stellar address bound to the reviewed case")
+    parser.add_argument("--verifier", required=True, help="Authorised verifier G... address")
+    parser.add_argument("--source-account", required=True, help="Stellar CLI signer identity alias")
+    parser.add_argument("--expires-at-ledger", required=True, type=positive_ledger)
+    parser.add_argument("--network", choices=("testnet", "mainnet"), default="testnet")
+    parser.add_argument(
+        "--confirm-binding", action="store_true", required=True,
+        help="Confirm the provider customer is bound to --subject off-chain.",
+    )
+    parser.add_argument(
+        "--confirm-review", action="store_true", required=True,
+        help="Confirm a human reviewer approved the case and evidence.",
+    )
+    parser.add_argument(
+        "--submit", action="store_true",
+        help="Broadcast set_status after the SEP-12 response is ACCEPTED.",
+    )
+    args = parser.parse_args(argv)
+    try:
+        return attest(args)
+    except StatusCheckError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
