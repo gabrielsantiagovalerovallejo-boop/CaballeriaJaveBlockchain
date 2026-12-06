@@ -67,9 +67,14 @@ class Sep10TokenTests(unittest.TestCase):
             with self.subTest(subject=subject), self.assertRaises(Sep10TokenError):
                 subject_from_sep10_token(token({"alg": "RS256"}, claims), now=1000)
 
-    def test_rejects_invalid_base64_segments(self):
-        with self.assertRaises(Sep10TokenError):
-            subject_from_sep10_token("%%%." + self.valid.split(".")[1] + ".sig", now=1000)
+    def test_rejects_invalid_base64url_in_any_jwt_segment(self):
+        invalid_tokens = (
+            "%%%." + self.valid.split(".")[1] + ".sig",
+            self.valid.rsplit(".", 1)[0] + ".bad+signature",
+        )
+        for invalid in invalid_tokens:
+            with self.subTest(token=invalid), self.assertRaises(Sep10TokenError):
+                subject_from_sep10_token(invalid, now=1000)
 
 
 if __name__ == "__main__":
