@@ -62,6 +62,27 @@ describe('filterProofOfSpendEvents', () => {
     assert.deepEqual(result.map((event) => event.ledger), [101]);
   });
 
+  it('does not treat payment recipients or membership subjects as signers', () => {
+    const events = [
+      { type: 'payment_executed', to: 'GRECIPIENT', proposer: 'GPROPOSER', approver: 'GAPPROVER' },
+      { type: 'member_added', member: 'GMEMBER', role: 'Operator' },
+      { type: 'project_funded', from: 'GFUNDER' },
+    ];
+
+    assert.deepEqual(
+      filterProofOfSpendEvents(events, { signer: 'GRECIPIENT' }),
+      [],
+    );
+    assert.deepEqual(
+      filterProofOfSpendEvents(events, { signer: 'GMEMBER' }),
+      [],
+    );
+    assert.deepEqual(
+      filterProofOfSpendEvents(events, { signer: 'GFUNDER' }),
+      [events[2]],
+    );
+  });
+
   it('filters by ledger range cleanly', () => {
     const events = [
       { type: 'budget_set', ledger: 100, budget: '10' },

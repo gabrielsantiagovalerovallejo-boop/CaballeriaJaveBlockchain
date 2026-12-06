@@ -59,7 +59,7 @@ export function filterProofOfSpendEvents(events, criteria = {}) {
     if (criteria.chart && evt.chart !== criteria.chart) return false;
 
     if (criteria.signer) {
-      const signers = [evt.proposer, evt.approver, evt.rejected_by, evt.from, evt.to, evt.member];
+      const signers = [evt.proposer, evt.approver, evt.rejected_by, evt.from];
       if (!signers.includes(criteria.signer)) return false;
     }
 
