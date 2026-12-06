@@ -70,8 +70,11 @@ def revoke(args, *, environ=None, runner=subprocess.run):
     try:
         checked = runner(
             base + [
-                "--send=no", "--", "is_verified",
-                "--subject", args.subject, "--kind", TYPE_KINDS[args.role],
+                "--send=no", "--", "has_record",
+                "--subject", args.subject,
+                "--kind", TYPE_KINDS[args.role],
+                "--status", "Revoked",
+                "--expires_at_ledger", "0",
             ],
             check=False, env=child_env, capture_output=True, text=True,
         )
@@ -80,7 +83,7 @@ def revoke(args, *, environ=None, runner=subprocess.run):
         return 3
     lines = (checked.stdout or "").strip().lower().splitlines()
     if checked.returncode != 0 or not lines or lines[-1].strip() != "false":
-        print("Revocation was submitted, but on-chain read-back did not confirm the subject is unverified.", file=sys.stderr)
+        print("Revocation was submitted, but exact Revoked status/expiry read-back did not match.", file=sys.stderr)
         return 3
     print(f"{args.role} registry revocation confirmed by a read-only Soroban query.")
     return 0
