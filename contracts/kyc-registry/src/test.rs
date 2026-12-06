@@ -27,7 +27,6 @@ fn test_unregistered_subject_is_not_verified() {
 }
 
 #[test]
-#[test]
 fn has_record_confirms_exact_status_and_expiry_for_a_subject_kind() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
@@ -56,6 +55,7 @@ fn has_record_confirms_exact_status_and_expiry_for_a_subject_kind() {
     ));
 }
 
+#[test]
 fn test_approved_kyc_and_kyb_within_expiry() {
     let env = Env::default();
     env.ledger().set_sequence_number(100);
