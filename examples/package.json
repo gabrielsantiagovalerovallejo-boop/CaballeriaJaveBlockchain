@@ -29,6 +29,7 @@
     "demo:report": "node build-report.mjs fixtures/sample-events.json --format markdown",
     "demo:audit": "node audit-report.mjs fixtures/sample-events.json --format markdown",
     "demo:trial-balance": "node trial-balance.mjs fixtures/sample-events.json --format markdown",
-    "demo:donor": "node donor-statement.mjs fixtures/sample-events.json --source corporate-donor-b --format markdown"
+    "demo:donor": "node donor-statement.mjs fixtures/sample-events.json --source corporate-donor-b --format markdown",
+    "kyc:events": "node kyc-events.mjs"
   }
 }
