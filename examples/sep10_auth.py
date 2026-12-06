@@ -82,11 +82,13 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
     try:
         if sdk is None:
             from stellar_sdk import Keypair, Network
-            from stellar_sdk.sep.stellar_web_authentication import (\n                read_challenge_transaction, verify_challenge_transaction,\n            )
-        else:
-            Keypair, Network, read_challenge_transaction = (
-                sdk.Keypair, sdk.Network, sdk.read_challenge_transaction,\n                sdk.verify_challenge_transaction
+            from stellar_sdk.sep.stellar_web_authentication import (
+                read_challenge_transaction, verify_challenge_transaction,
             )
+        else:
+            Keypair, Network = sdk.Keypair, sdk.Network
+            read_challenge_transaction = sdk.read_challenge_transaction
+            verify_challenge_transaction = sdk.verify_challenge_transaction
         keypair = Keypair.from_secret(secret_key)
         network_passphrase = (
             Network.TESTNET_NETWORK_PASSPHRASE
@@ -118,7 +120,10 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
             timeout=TIMEOUT_SECONDS,
         ) as response:
             challenge_payload = _json_object(_read_response(response), "challenge")
-        returned_passphrase = challenge_payload.get("network_passphrase")\n        if returned_passphrase and returned_passphrase != network_passphrase:\n            raise Sep10Error("SEP-10 challenge uses a different Stellar network.")\n        challenge_xdr = challenge_payload.get("transaction")
+        returned_passphrase = challenge_payload.get("network_passphrase")
+        if returned_passphrase and returned_passphrase != network_passphrase:
+            raise Sep10Error("SEP-10 challenge uses a different Stellar network.")
+        challenge_xdr = challenge_payload.get("transaction")
         if not isinstance(challenge_xdr, str) or not challenge_xdr:
             raise Sep10Error("SEP-10 challenge response did not contain a transaction.")
 
@@ -132,6 +137,10 @@ def authenticate(home_domain, secret_key, network="testnet", *, opener=OPENER, s
 
         challenge.transaction.sign(keypair)
         signed_xdr = challenge.transaction.to_xdr()
+        # Verify both the anchor signature and local account signature before POST.
+        verify_challenge_transaction(
+            signed_xdr, server_key, domain, parsed_endpoint.hostname, network_passphrase
+        )
         body = json.dumps({"transaction": signed_xdr}).encode("utf-8")
         request = Request(
             endpoint,
