@@ -43,12 +43,13 @@ Keys are the variants of `DataKey` in
 | `Verifier` | instance | Primary verifier `Address` | Read on every authorization check |
 | `PendingVerifier` | instance | Proposed successor `Address` (only during a transfer) | Removed on acceptance or primary-authorized cancellation |
 | `DelegatedVerifier(address)` | persistent | `bool` (`true` while active) | One entry per delegate, avoiding unbounded instance growth |
-| `Record(subject, kind)` | persistent | `VerificationRecord { status, expires_at_ledger }` | Independent `Kyc` (donor) and `Kyb` (organisation) records per address |
+| `Record(subject, kind)` | persistent | `VerificationRecord { status, expires_at_ledger }` | Independent `Kyc` (donor) and `Kyb` (organisation) records per address; approved expiry must be strictly inside the 120-day `BUMP_TO` storage horizon |
 
-Note: all three read endpoints keep the contract instance live when invoked.
-`kyc-registry::get_verification` also does so for missing records, while the fund-tracker and
-expense-anchor endpoints renew the instance only when the requested record exists. Persistent
-record TTLs are renewed only for existing records.
+Note: all four KYC registry read endpoints keep the contract instance live when invoked.
+`get_verification` and `has_record` refresh a persistent record only when it exists; `has_record`
+returns false for a missing record rather than treating the default `Unverified` view as a stored
+record. `is_verified` uses `get_verification`, and `is_verifier` refreshes an active delegate.
+Persistent record TTLs are renewed only for existing records.
 
 ## Entries that are not written again
 
