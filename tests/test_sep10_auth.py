@@ -38,6 +38,7 @@ class FakeSDK:
     )
     transaction = FakeTransaction()
     seen = {}
+    verified = []
 
     @classmethod
     def read_challenge_transaction(cls, xdr, server, domain, auth_domain, passphrase):
@@ -46,6 +47,10 @@ class FakeSDK:
             "auth_domain": auth_domain, "passphrase": passphrase,
         }
         return SimpleNamespace(transaction=cls.transaction, client_account_id="GCLIENT")
+
+    @classmethod
+    def verify_challenge_transaction(cls, xdr, server, domain, auth_domain, passphrase):
+        cls.verified.append((xdr, server, domain, auth_domain, passphrase))
 
 
 class FakeResponse(io.BytesIO):
@@ -79,6 +84,7 @@ class Sep10AuthTests(unittest.TestCase):
     def setUp(self):
         FakeSDK.transaction = FakeTransaction()
         FakeSDK.seen = {}
+        FakeSDK.verified = []
         self.opener = RecordingOpener([
             response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\nSIGNING_KEY = "GSERVER"'),
             response(json.dumps({"transaction": "server-signed-challenge"})),
@@ -99,12 +105,29 @@ class Sep10AuthTests(unittest.TestCase):
         self.assertEqual(submit.get_method(), "POST")
         self.assertEqual(json.loads(submit.data), {"transaction": "signed-challenge-xdr"})
         self.assertEqual(FakeSDK.transaction.signed_by, "GCLIENT")
+        self.assertEqual(FakeSDK.verified, [(
+            "signed-challenge-xdr", "GSERVER", "anchor.test", "auth.anchor.test",
+            FakeSDK.Network.TESTNET_NETWORK_PASSPHRASE,
+        )])
         self.assertEqual(FakeSDK.seen, {
             "xdr": "server-signed-challenge", "server": "GSERVER",
             "domain": "anchor.test", "auth_domain": "auth.anchor.test",
             "passphrase": FakeSDK.Network.TESTNET_NETWORK_PASSPHRASE,
         })
         self.assertTrue(all(timeout == sep10_auth.TIMEOUT_SECONDS for _, timeout in self.opener.requests))
+
+
+    def test_rejects_challenge_for_a_different_network(self):
+        opener = RecordingOpener([
+            response('WEB_AUTH_ENDPOINT = "https://auth.anchor.test/auth"\nSIGNING_KEY = "GSERVER"'),
+            response(json.dumps({
+                "transaction": "server-signed-challenge",
+                "network_passphrase": "Public Global Stellar Network ; September 2015",
+            })),
+        ])
+        with self.assertRaisesRegex(sep10_auth.Sep10Error, "different Stellar network"):
+            sep10_auth.authenticate("anchor.test", "test-secret", opener=opener, sdk=FakeSDK)
+        self.assertEqual(len(opener.requests), 2)
 
     def test_rejects_wrong_client_account_before_posting(self):
         original = FakeSDK.__dict__["read_challenge_transaction"]
