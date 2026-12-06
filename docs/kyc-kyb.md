@@ -21,13 +21,40 @@ The first command prints four fictional results per role. Only `ACCEPTED` gives 
 an outage. It returns exit status 1 and prints an error instead of a verification result.
 These commands run without a network connection, provider account or real identity data.
 
-## Check an existing test customer
+## Authenticate with SEP-10, then check SEP-12
 
-Use Python 3.10 or newer and a trusted provider's HTTPS SEP-12 base URL. Check the provider's
+The live helper discovers `WEB_AUTH_ENDPOINT` and `SIGNING_KEY` from the anchor's SEP-1
+`stellar.toml`, requests a SEP-10 challenge, verifies the anchor signature and domain claims,
+signs the challenge with the local test account, and exchanges it for a short-lived JWT.
+That JWT is then used as the Bearer token by the SEP-12 status helper.
+
+Install the optional Stellar SDK dependency:
+
+```bash
+python -m pip install -r requirements-kyc.txt
+```
+
+For a controlled testnet demo, load a dedicated testnet seed without putting it in command
+history or source control. This CLI helper signs locally; it is not a production wallet or key
+custody design:
+
+```bash
+read -rsp "Testnet Stellar secret: " SEP10_SECRET_KEY; echo
+export SEP10_SECRET_KEY
+export SEP12_TOKEN="$(python examples/sep10_auth.py anchor.example.org --network testnet)"
+unset SEP10_SECRET_KEY
+```
+
+Replace `anchor.example.org` with the trusted anchor home domain. The helper prints only the
+JWT to stdout so the shell can capture it; errors are written to stderr. Do not paste the token
+into tickets, logs or screenshots. For a production non-custodial web app, the wallet (for
+example Freighter) must sign the challenge client-side; never collect a user's secret seed in
+the Truway backend.
+
+Use Python 3.10 or newer and the provider's HTTPS SEP-12 base URL. Check the provider's
 documentation for its donor and business verification types. Set `SEP12_DONOR_TYPE` and
-`SEP12_ORGANIZATION_TYPE` to those values, and supply the customer's SEP-10 bearer token in
-`SEP12_TOKEN` through your local environment or secret manager. Use a test account and a
-test customer ID issued by that provider.
+`SEP12_ORGANIZATION_TYPE` to those values. The short-lived SEP-10 token is supplied through
+`SEP12_TOKEN`; use a test account and a test customer ID issued by that provider.
 
 ```bash
 python examples/sep12_status.py donor --server https://anchor.example.test/kyc --customer-id donor-demo-id
@@ -38,8 +65,10 @@ Replace the placeholder URL and IDs before running the commands against a provid
 organisation produces `{"role": "organization", "status": "ACCEPTED", "verified": true}`.
 If the provider identifies the customer from the SEP-10 token, use `--by-token` instead of
 `--customer-id`. A missing configuration or a provider error returns exit status 1.
-The example does not upload identity documents, echo provider details or write to Stellar.
-The result reflects the anchor's verification at the time of the request.
+The SEP-10 helper does not submit the challenge to Stellar; the transaction is an authentication
+challenge, not a payment. The SEP-12 status helper does not upload identity documents, echo
+provider details or write to Stellar. The result reflects the anchor's verification at the time
+of the request.
 
 The shared [Soroban registry interface](../packages/common/src/kyc.rs) checks an on-chain
 approval for a Stellar address and subject kind. The SEP-12 example reads a provider's status

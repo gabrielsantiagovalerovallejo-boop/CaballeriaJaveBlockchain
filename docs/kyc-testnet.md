@@ -55,10 +55,14 @@ transaction hashes for the approval and revocation.
 
 ## Demo checklist
 
+- Install `requirements-kyc.txt`, obtain a SEP-10 JWT from the trusted anchor with
+  `examples/sep10_auth.py`, and show that the token is used as the SEP-12 Bearer credential.
 - Run `python -m examples.sep12_demo` and show `ACCEPTED` alongside one non-accepted result.
 - Run `python -m examples.sep12_demo --unavailable` and show the separate provider error.
 - Show that querying a new address returns `false`, then approve both demo profiles.
 - Confirm the donor and organisation queries return `true` for their respective roles.
 - Revoke the donor and confirm the organisation remains approved.
 - Run `python -m examples.registry_status "$REGISTRY_ID" "$DONOR_ADDRESS" donor` to query without a signer.
-- Keep any real identity information and credentials out of the demo recording.
+- Keep any real identity information and credentials out of the demo recording. The local
+  SEP-10 signing helper is for a dedicated testnet key only; production wallets must sign
+  challenges client-side and must never send their secret seed to the application.
