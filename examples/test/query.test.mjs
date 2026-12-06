@@ -89,5 +89,13 @@ describe('query-events CLI', () => {
       encoding: 'utf8',
     });
     assert.equal(bad.status, 1);
+
+    const unsafeLedger = spawnSync(
+      process.execPath,
+      [queryScript, sampleFixture, '--min-ledger', '9007199254740992'],
+      { encoding: 'utf8' },
+    );
+    assert.equal(unsafeLedger.status, 1);
+    assert.match(unsafeLedger.stderr, /--min-ledger must be a non-negative integer/);
   });
 });
