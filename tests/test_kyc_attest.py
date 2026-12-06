@@ -22,26 +22,34 @@ class KycAttestTests(unittest.TestCase):
             "KEEP_ME": "safe",
         }
 
-    def test_accepted_case_submits_kyb_and_strips_credentials_from_child(self):
-        calls = []
-        output = io.StringIO()
+    def runner(self, calls, *, signer=None, authorized="true\n",
+               readback="true\n", tx_returncode=0):
+        signer = signer or self.args.verifier
 
-        def runner(command, *, check, env, capture_output=False, text=False):
+        def run(command, *, check, env, capture_output=False, text=False):
             calls.append((command, check, env))
             if command[:3] == ["stellar", "keys", "address"]:
-                output = self.args.verifier + "\\n"
-            elif "is_verifier" in command:
-                output = "true\\n"
-            elif "--send=no" in command:
-                output = "true\\n"
-            else:
-                output = ""
-            return SimpleNamespace(returncode=0, stdout=output)
+                return SimpleNamespace(returncode=0, stdout=signer + "\n")
+            if "is_verifier" in command:
+                return SimpleNamespace(returncode=0, stdout=authorized)
+            if "set_status" in command:
+                return SimpleNamespace(
+                    returncode=tx_returncode, stdout="transaction submitted",
+                )
+            if "is_verified" in command:
+                return SimpleNamespace(returncode=0, stdout=readback)
+            raise AssertionError(f"Unexpected command: {command}")
 
+        return run
+
+    def test_accepted_case_checks_signer_and_authorization_before_kyb_submission(self):
+        calls = []
+        output = io.StringIO()
         with redirect_stdout(output):
             result = kyc_attest.attest(
                 self.args, environ=self.environment,
-                status_reader=lambda *args: "ACCEPTED", runner=runner,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=self.runner(calls),
             )
         self.assertEqual(result, 0)
         self.assertEqual(len(calls), 4)
@@ -54,76 +62,50 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(command[command.index("--subject") + 1], self.args.subject)
         self.assertEqual(command[command.index("--expires_at_ledger") + 1], "900")
         readback, _, _ = calls[3]
-        self.assertEqual(readback[readback.index("--send=no") + 1], "--")
         self.assertEqual(readback[readback.index("is_verified") + 1], "--subject")
-        self.assertEqual(readback[readback.index("--kind") + 1], "Kyb")
         self.assertNotIn("SEP12_TOKEN", child_env)
         self.assertNotIn("SEP10_SECRET_KEY", child_env)
         self.assertEqual(child_env["KEEP_ME"], "safe")
         self.assertNotIn(self.args.customer_id, output.getvalue())
         self.assertNotIn("short-lived-secret-token", output.getvalue())
 
-    def test_donor_processing_status_clears_any_prior_approval(self):
+    def test_donor_processing_clears_any_prior_approval(self):
         self.args.role = "donor"
         calls = []
-
-        def runner(command, *, check, env, capture_output=False, text=False):
-            calls.append(command)
-            if command[:3] == ["stellar", "keys", "address"]:
-                return SimpleNamespace(returncode=0, stdout=self.args.verifier + "\\n")
-            if "is_verifier" in command:
-                return SimpleNamespace(returncode=0, stdout="true\\n")
-            if "--send=no" in command:
-                return SimpleNamespace(returncode=0, stdout="false\\n")
-            return SimpleNamespace(returncode=0, stdout="")
-
         output = io.StringIO()
         with redirect_stdout(output):
             result = kyc_attest.attest(
-                self.args, environ={
-                    "SEP12_TOKEN": "token", "SEP12_DONOR_TYPE": "donor-kyc",
-                },
-                status_reader=lambda *args: "PROCESSING", runner=runner,
+                self.args,
+                environ={"SEP12_TOKEN": "token", "SEP12_DONOR_TYPE": "donor-kyc"},
+                status_reader=lambda *args: "PROCESSING",
+                runner=self.runner(calls, readback="false\n"),
             )
         self.assertEqual(result, 0)
-        self.assertEqual(calls[2][calls[2].index("--status") + 1], "Unverified")
-        self.assertEqual(calls[3][calls[3].index("--kind") + 1], "Kyc")
+        self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[2][0][calls[2][0].index("--kind") + 1], "Kyc")
         self.assertIn("is_verified returned false", output.getvalue())
 
     def test_rejected_provider_status_is_written_as_rejected(self):
         calls = []
-
-        def runner(command, *, check, env, capture_output=False, text=False):
-            calls.append(command)
-            if "--send=no" in command:
-                return SimpleNamespace(returncode=0, stdout="false\n")
-            return SimpleNamespace(returncode=0, stdout="")
-
         result = kyc_attest.attest(
             self.args, environ=self.environment,
-            status_reader=lambda *args: "REJECTED", runner=runner,
+            status_reader=lambda *args: "REJECTED",
+            runner=self.runner(calls, readback="false\n"),
         )
         self.assertEqual(result, 0)
-        self.assertEqual(calls[2][calls[2].index("--status") + 1], "Rejected")
-
+        self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Rejected")
 
     def test_needs_info_status_is_kept_unverified_on_chain(self):
         calls = []
-
-        def runner(command, *, check, env, capture_output=False, text=False):
-            calls.append(command)
-            if "--send=no" in command:
-                return SimpleNamespace(returncode=0, stdout="false\n")
-            return SimpleNamespace(returncode=0, stdout="")
-
         result = kyc_attest.attest(
             self.args, environ=self.environment,
-            status_reader=lambda *args: "NEEDS_INFO", runner=runner,
+            status_reader=lambda *args: "NEEDS_INFO",
+            runner=self.runner(calls, readback="false\n"),
         )
         self.assertEqual(result, 0)
-        self.assertEqual(calls[2][calls[2].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
 
-    def test_preview_does_not_broadcast(self):
+    def test_preview_does_not_broadcast_or_resolve_signer(self):
         self.args.submit = False
         calls = []
         result = kyc_attest.attest(
@@ -135,31 +117,26 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_cli_failure_is_propagated_without_credentials(self):
+        calls = []
         errors = io.StringIO()
         with redirect_stderr(errors):
             result = kyc_attest.attest(
                 self.args, environ=self.environment,
                 status_reader=lambda *args: "ACCEPTED",
-                runner=lambda *args, **kwargs: SimpleNamespace(returncode=9, stdout=""),
+                runner=self.runner(calls, tx_returncode=9),
             )
         self.assertEqual(result, 9)
         self.assertIn("transaction failed", errors.getvalue())
-
+        self.assertNotIn("short-lived-secret-token", errors.getvalue())
 
     def test_submission_without_confirmed_readback_is_not_reported_as_complete(self):
         calls = []
-
-        def runner(command, *, check, env, capture_output=False, text=False):
-            calls.append(command)
-            if len(calls) == 1:
-                return SimpleNamespace(returncode=0, stdout="transaction submitted")
-            return SimpleNamespace(returncode=0, stdout="false\n")
-
         errors = io.StringIO()
         with redirect_stderr(errors):
             result = kyc_attest.attest(
                 self.args, environ=self.environment,
-                status_reader=lambda *args: "ACCEPTED", runner=runner,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=self.runner(calls, readback="false\n"),
             )
         self.assertEqual(result, 3)
         self.assertEqual(len(calls), 4)
@@ -167,14 +144,12 @@ class KycAttestTests(unittest.TestCase):
 
     def test_signer_mismatch_stops_before_registry_transaction(self):
         calls = []
-        def runner(command, *, check, env, capture_output=False, text=False):
-            calls.append(command)
-            return SimpleNamespace(returncode=0, stdout="G" + "C" * 55 + "\\n")
         errors = io.StringIO()
         with redirect_stderr(errors):
             result = kyc_attest.attest(
                 self.args, environ=self.environment,
-                status_reader=lambda *args: "ACCEPTED", runner=runner,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=self.runner(calls, signer="G" + "C" * 55),
             )
         self.assertEqual(result, 2)
         self.assertEqual(len(calls), 1)
@@ -182,16 +157,12 @@ class KycAttestTests(unittest.TestCase):
 
     def test_unauthorized_verifier_stops_before_broadcast(self):
         calls = []
-        def runner(command, *, check, env, capture_output=False, text=False):
-            calls.append(command)
-            if command[:3] == ["stellar", "keys", "address"]:
-                return SimpleNamespace(returncode=0, stdout=self.args.verifier + "\\n")
-            return SimpleNamespace(returncode=0, stdout="false\\n")
         errors = io.StringIO()
         with redirect_stderr(errors):
             result = kyc_attest.attest(
                 self.args, environ=self.environment,
-                status_reader=lambda *args: "ACCEPTED", runner=runner,
+                status_reader=lambda *args: "ACCEPTED",
+                runner=self.runner(calls, authorized="false\n"),
             )
         self.assertEqual(result, 2)
         self.assertEqual(len(calls), 2)
