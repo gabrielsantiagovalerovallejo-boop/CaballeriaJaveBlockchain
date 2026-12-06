@@ -41,7 +41,7 @@ def attest(args, *, environ=None, status_reader=customer_status, runner=subproce
     registry_status = REGISTRY_STATUSES[status]
     if status == "ACCEPTED":
         if not isinstance(args.expires_at_ledger, int) or args.expires_at_ledger <= 0:
-            raise StatusCheckError("An approved SEP-12 result requires a positive future expiry ledger.")
+            raise StatusCheckError("An approved SEP-12 result requires a positive expiry ledger.")
         expected_expiry = args.expires_at_ledger
     else:
         expected_expiry = 0
