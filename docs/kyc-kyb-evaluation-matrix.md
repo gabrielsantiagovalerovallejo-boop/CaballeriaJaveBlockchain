@@ -86,7 +86,7 @@ The [privacy and trust control profile](kyc-kyb-trust-controls.md) defines what
 donors and foundations can independently verify, the limits of on-chain
 attestations, separation of duties, verifier custody and a privacy-safe public
 receipt format. `examples/kyc_trust_check.py` performs a read-only bilateral
-check of the donor's active KYC and the foundation's active KYB record. The
+check through the contract's single-snapshot `is_pair_verified` method. The
 donor can then use `examples/donor-statement.mjs` and the [donor audit
 playbook](donor-auditing.md) to reconcile funding, spending, approvers and
 receipt evidence. These are independent checks: identity status does not prove
