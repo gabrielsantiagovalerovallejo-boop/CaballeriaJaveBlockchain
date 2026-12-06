@@ -8,7 +8,7 @@ from examples import sep12_demo, sep12_status
 
 
 class DemoTests(unittest.TestCase):
-    def test_no_network_and_all_eight_profile_results(self):
+    def test_no_network_and_all_ten_profile_results(self):
         output = io.StringIO()
         with patch.object(sep12_status.OPENER, "open") as network, redirect_stdout(output):
             self.assertEqual(sep12_demo.main([]), 0)
@@ -16,9 +16,9 @@ class DemoTests(unittest.TestCase):
 
         results = [json.loads(line) for line in output.getvalue().splitlines()]
         expected = [
-            {"role": role, "status": status, "verified": status == "ACCEPTED"}
+            {"role": role, "status": "UNKNOWN" if status == "UNRECOGNIZED" else status, "verified": status == "ACCEPTED"}
             for role in ("donor", "organization")
-            for status in ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED")
+            for status in ("ACCEPTED", "PROCESSING", "NEEDS_INFO", "REJECTED", "UNRECOGNIZED")
         ]
         self.assertEqual(results, expected)
 
