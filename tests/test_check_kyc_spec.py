@@ -26,14 +26,23 @@ class CheckKycSpecTests(unittest.TestCase):
             root = Path(tmp)
             (root / "contracts" / "kyc-registry" / "src").mkdir(parents=True, exist_ok=True)
             (root / "docs").mkdir(parents=True, exist_ok=True)
+            (root / "packages" / "common" / "src").mkdir(parents=True, exist_ok=True)
 
             (root / "contracts" / "kyc-registry" / "src" / "lib.rs").write_text(
+                'contractmeta!(key = "event_schema", val = "kyc-registry/1");\n'
                 "#[contractimpl]\nimpl KycRegistryContract {\n"
                 "    pub fn __constructor(env: Env) {}\n"
                 "    pub fn rotate_verifier(env: Env) {}\n"
                 "}\n",
                 encoding="utf-8",
             )
+            (root / "packages" / "common" / "src" / "kyc.rs").write_text(
+                "pub trait KycRegistryInterface {\\n"
+                "    fn is_verified(env: Env, subject: Address, kind: SubjectKind) -> bool;\\n"
+                "}\\n",
+                encoding="utf-8",
+            )
+
             (root / "contracts" / "kyc-registry" / "src" / "events.rs").write_text(
                 "pub struct VerificationUpdated {\n    pub subject: Address,\n"
                 "    pub expires_at_ledger: u32,\n}\n"
