@@ -119,6 +119,21 @@ class KycAttestTests(unittest.TestCase):
         self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
         self.assertEqual(calls[2][0][calls[2][0].index("--expires_at_ledger") + 1], "0")
 
+    def test_unknown_provider_status_clears_prior_approval(self):
+        calls = []
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = kyc_attest.attest(
+                self.args, environ=self.environment,
+                status_reader=lambda *args: "UNKNOWN",
+                runner=self.runner(calls),
+            )
+        self.assertEqual(result, 0)
+        self.assertEqual(calls[2][0][calls[2][0].index("--status") + 1], "Unverified")
+        self.assertEqual(calls[2][0][calls[2][0].index("--expires_at_ledger") + 1], "0")
+        self.assertEqual(calls[3][0][calls[3][0].index("--status") + 1], "Unverified")
+        self.assertIn("SEP-12 donor status: UNKNOWN", output.getvalue())
+
     def test_accepted_status_requires_an_expiry_ledger(self):
         self.args.expires_at_ledger = None
         with self.assertRaisesRegex(kyc_attest.StatusCheckError, "positive expiry ledger"):
