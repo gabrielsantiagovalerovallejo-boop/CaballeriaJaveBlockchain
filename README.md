@@ -24,7 +24,7 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 | Contract | Status | What it does | Reference |
 |---|---|---|---|
 | `budget-treasury` | Active, testnet | Reference implementation of Proof of Spend: budget lines per funder, expenses and payments with two signers and a supporting document | [README](contracts/budget-treasury/README.md) |
-| `kyc-registry` | Implemented; testnet deployment pending | On-chain KYC/KYB verification registry managed by a primary verifier and authorised delegates | [README](contracts/kyc-registry/README.md) |
+| `kyc-registry` | Deployed on Stellar testnet | On-chain donor KYC and organisation KYB registry, managed by a primary verifier and authorised delegates | [README](contracts/kyc-registry/README.md) |
 | `fund-tracker` | Legacy | Budget allocated to each project, attested by the platform | [README](contracts/fund-tracker/README.md) |
 | `expense-anchor` | Legacy | Expenses anchored by the platform with the hash of their receipt | [README](contracts/expense-anchor/README.md) |
 | `sbt-badge` | Legacy | Non-transferable reputation badges | [README](contracts/sbt-badge/README.md) |
@@ -32,6 +32,106 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 The KYC/KYB implementation walkthrough and challenge evidence map are in
 [`docs/kyc-kyb.md`](docs/kyc-kyb.md) and
 [`docs/kyc-kyb-evaluation-matrix.md`](docs/kyc-kyb-evaluation-matrix.md).
+
+## KYC/KYB verification — completed Stellar Testnet delivery
+
+### 1. Scope and delivery status
+
+The repository contains a completed end-to-end KYC/KYB demonstration for a fictional donor and a fictional foundation on **Stellar Testnet**. The implementation connects anchor authentication and customer verification (SEP-10 and SEP-12) to a Soroban verification registry and a KYC/KYB-gated treasury funding operation.
+
+The delivery was validated through anchor responses, two deployed contracts, on-chain approval/revocation transactions, simulated funding checks, and automated test suites. It is a testnet demonstration: it is **not** a production identity-verification service, a mainnet deployment, or evidence of a production-ready compliance process.
+
+### 2. System architecture and execution flow
+
+The workflow separates the anchor's customer-verification record from the on-chain authorization used by the treasury:
+
+1. **Anchor service discovery and authentication.** The client discovers the anchor service configuration and authenticates a Stellar account with `testanchor.stellar.org` using SEP-10. It validates the challenge response and anchor signature, signs with the local testnet account, and obtains the JWT required for authenticated customer requests.
+2. **Customer submission and status.** Fictional donor and foundation customer profiles are submitted through SEP-12. The anchor returned `ACCEPTED` for both submissions. The customer records, customer IDs, JWTs, names and identity documents remain off-chain.
+3. **Registry attestation.** Donor KYC and foundation KYB are represented as separate records in `kyc-registry`. For the recorded demonstration, verifier decisions were written directly with `set_status`; the anchor's SEP-12 response was **not automatically synchronized** to the registry through `kyc_attest`.
+4. **Treasury authorization.** The KYC-gated `budget-treasury` checks the donor's KYC status and the foundation's KYB status through the registry's pair-verification interface before accepting its accounting `fund` operation. Both counterparties must be verified and their approvals must be active and unexpired. A failed check returns `Error #18` (`CounterpartyNotVerified`).
+
+SEP-10 establishes control of a Stellar account; it does not, by itself, establish the account holder's legal identity. Binding an SEP-12 customer case to a Stellar address therefore remains an off-chain, human-reviewed operation in this demonstration.
+
+### 3. Testnet deployment inventory
+
+| Contract | Contract ID | Deployment transaction |
+|---|---|---|
+| `kyc-registry` | `CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/b08913fc5e4034f6bfc601782f705d83810fb3e2dfd002e6d91aa9c657357992) |
+| KYC-gated `budget-treasury` | `CDU4LTBTYOCAJ3OXBGW4FACCGRZVJ4C2W7T2CJCHPN3XPBY5R63FEOPR` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/6b58ea821db4ff6ad38f4691f84fcff8c33de67820ad795031e6bbbf16bcf140) |
+
+The deployment manifest at [`deployments/testnet.json`](deployments/testnet.json) records the deployment metadata, including contract identifiers, WASM hashes, source revisions and configuration. Both deployed artifacts are marked `build_verified: false`; they are local testnet builds and do not have a SEP-55 release attestation.
+
+### 4. On-chain verification lifecycle
+
+The following Testnet transactions provide the public evidence for the recorded KYC/KYB state changes.
+
+| Verification subject | State transition | Transaction |
+|---|---|---|
+| Donor KYC | Approved | [View transaction](https://stellar.expert/explorer/testnet/tx/6140557ccc454ddf919945edbb3c9c88b03e161f5589bdce967093d36d639eaf) |
+| Foundation KYB | Approved | [View transaction](https://stellar.expert/explorer/testnet/tx/22fc76f41924eabc19829a28db9ce0d57431feffb22178f722a75ca79181a52f) |
+| Foundation KYB | Revoked | [View transaction](https://stellar.expert/explorer/testnet/tx/df6bf2104cfd68e6519b4ad0a154fca5afb1ff15db6b419aef733dc4de484ec8) |
+| Foundation KYB | Re-approved | [View transaction](https://stellar.expert/explorer/testnet/tx/daaa2788ff8028a20e01a890d0345dbaaf45b3b42204b06aa66b77ddda005f98) |
+| Donor KYC | Revoked | [View transaction](https://stellar.expert/explorer/testnet/tx/84f0ab7cb879ea795312e8b74cfb758eee804ccb0e6c138274d3e1b7f32c8ee5) |
+| Donor KYC | Re-approved | [View transaction](https://stellar.expert/explorer/testnet/tx/f8c40298f3d37b1bc7642b59e4ccac1ccb18933fa59a45365880c29a3599c4fb) |
+
+These records demonstrate that donor KYC and foundation KYB are maintained as distinct verification states and that each can be revoked and subsequently approved again.
+
+### 5. Treasury funding-gate validation
+
+The treasury's accounting `fund` operation was exercised with Stellar CLI simulations using `--send=no`. The following results describe simulated contract execution; **no corresponding funding transactions were broadcast**.
+
+| Donor KYC | Foundation KYB | Simulated result |
+|---|---|---|
+| Approved and active | Approved and active | `fund` succeeds |
+| Revoked | Approved and active | Rejected: `Error #18` — `CounterpartyNotVerified` |
+| Approved and active | Revoked | Rejected: `Error #18` — `CounterpartyNotVerified` |
+
+The results confirm that the funding gate requires both sides of the donor–foundation relationship to be verified. The contract also checks that the donor and foundation are distinct addresses.
+
+**Enforcement boundary:** this control applies to the treasury's accounting `fund` entrypoint. Soroban cannot intercept arbitrary direct token transfers sent to the treasury address; such transfers are not treated as project funding by this gated operation.
+
+### 6. Protocol, registry and security implementation
+
+The repository implementation includes the following capabilities:
+
+- SEP-1 anchor service discovery for `KYC_SERVER`, including the documented `TRANSFER_SERVER` fallback.
+- SEP-10 challenge validation, anchor-signature verification, local account signing and JWT handling.
+- SEP-12 customer creation/update, status polling, `NEEDS_INFO` requirements discovery, optional binary file upload, metadata reconciliation and authenticated customer deletion.
+- Provider-outcome mapping to registry states, with tooling for reviewed approval, rejection, revocation, expiry and read-back checks.
+- Separate `Kyc` and `Kyb` records; primary-verifier and authorised-delegate controls; two-step primary-verifier rotation; public decision events and signer attribution.
+- HTTPS-only provider communication, disabled redirects, bounded request/response sizes, request timeouts, strict response parsing, file-signature checks and generic errors that avoid exposing private provider responses.
+- A `User-Agent` header in the anchor clients to support requests through the anchor's Cloudflare protection.
+
+**Privacy boundary:** the on-chain registry stores the Stellar subject address, verification type, status and expiry. SEP-12 customer IDs, JWTs, names, identity documents and other personal data remain off-chain and must not be committed to Git. Stellar addresses, verification types, statuses, expiries, verifier addresses and historical events are public ledger data.
+
+### 7. Automated test results
+
+The test results recorded for this delivery are:
+
+- **43 Rust tests passing**
+- **152 Python tests passing**
+
+The repository documents `make ci` as its local quality gate and `make test-kyc` as the KYC-focused test command. The counts above are the results recorded for the completed project run; they are not a claim that every future GitHub Actions run is passing.
+
+### 8. Limitations and operational considerations
+
+- **Network scope:** deployments, demo signers and credentials are Testnet-only and must not be reused on Mainnet.
+- **Build provenance:** both deployed WASM artifacts have `build_verified: false`; they are not reproducible, provenance-attested SEP-55 release artifacts.
+- **Attestation workflow:** the demonstrated registry states were written using `set_status`. Automated synchronization from SEP-12 through `kyc_attest` was not part of the recorded end-to-end run.
+- **Funding evidence:** success and rejection were validated using `--send=no` simulations. No `fund` transaction was broadcast as part of these checks.
+- **Identity-to-address binding:** associating an SEP-12 customer case with a Stellar address requires a documented, human-reviewed off-chain process. SEP-10 proves account control, not legal identity.
+- **Ledger transparency:** revocation changes the active verification state but does not erase historical ledger events or previously recorded public metadata.
+- **External data governance:** encryption, access control, retention, backups and deletion of anchor/provider data depend on the external systems; this repository does not establish how those systems are configured.
+- **Verifier governance:** operational separation of intake, review and signing is documented, but the contract does not cryptographically enforce independent human review for every attestation.
+- **Treasury enforcement:** the KYC/KYB restriction protects the accounting `fund` method, not arbitrary token transfers to the contract address.
+
+For further detail, see the [KYC/KYB implementation walkthrough](docs/kyc-kyb.md), [evaluation matrix](docs/kyc-kyb-evaluation-matrix.md), [operations runbook](docs/kyc-kyb-operations.md), [trust controls](docs/kyc-kyb-trust-controls.md), [data-protection standard](docs/kyc-kyb-data-protection-standard.md), and [KYC registry internal review](audits/2026-12-03-kyc-registry-internal-review.md). The internal review is not an independent security audit.
+
+### 9. Contribution record
+
+This repository is a fork. The [team contribution evidence note](docs/kyc-kyb-team-contributions.md) documents the teammate's KYC/KYB-related work and links to author-filtered repository history. That history records 130 commits by `PilotK300`, covering registry tests, interface/event parity checks, the registry review, ADRs and technical documentation, deployment-manifest validation, status tooling and CI integration. The 130 commits span broader repository work and should not be interpreted as 130 KYC/KYB-specific commits.
+
+The delivery work attributed to `santimaxx` in this project includes deployment and configuration of the Testnet KYC registry and gated treasury, execution of the SEP-10/SEP-12 anchor flow with fictional donor and foundation profiles, the `User-Agent` compatibility change for anchor requests, and execution/documentation of the bilateral funding-gate simulations and verification-state evidence.
 
 Legacy contracts follow the server-attested model of ADR 0002, superseded by
 [ADR 0003](docs/adr/0003-members-sign-proof-of-spend.md). They get no new deployments and will be
