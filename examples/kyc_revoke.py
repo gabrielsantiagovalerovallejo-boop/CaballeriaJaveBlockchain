@@ -85,14 +85,18 @@ def revoke(args, *, environ=None, runner=subprocess.run):
     if checked.returncode != 0 or not lines or lines[-1].strip() != "true":
         print("Revocation was submitted, but exact Revoked status/expiry read-back did not match.", file=sys.stderr)
         return 3
-    inactive_check = runner(
-        base + [
-            "--send=no", "--", "is_verified",
-            "--subject", args.subject,
-            "--kind", TYPE_KINDS[args.role],
-        ],
-        check=False, env=child_env, capture_output=True, text=True,
-    )
+    try:
+        inactive_check = runner(
+            base + [
+                "--send=no", "--", "is_verified",
+                "--subject", args.subject,
+                "--kind", TYPE_KINDS[args.role],
+            ],
+            check=False, env=child_env, capture_output=True, text=True,
+        )
+    except FileNotFoundError:
+        print("Revocation record matches, but active-state read-back could not run; reconcile manually.", file=sys.stderr)
+        return 3
     inactive_lines = (inactive_check.stdout or "").strip().lower().splitlines()
     if inactive_check.returncode != 0 or not inactive_lines or inactive_lines[-1].strip() != "false":
         print("Revocation record matches, but the registry still reports the subject as verified.", file=sys.stderr)
