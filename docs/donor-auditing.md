@@ -12,7 +12,20 @@ private key required).
   [`deployments/testnet.json`](../deployments/testnet.json) (or `mainnet.json`), or an exported
   event stream (`events.json` / `events.jsonl`) and the folder of supporting invoices (`receipts/`).
 
-## 2. Step-by-Step Verification Workflow
+## 2. Verify the counterparty before auditing funds
+
+Before relying on a foundation's financial report, independently query its KYB record in the KYC registry. If the relationship requires bilateral verification, check the donor's KYC and the foundation's KYB together:
+
+```bash
+python -m examples.kyc_trust_check "$KYC_REGISTRY_ID" \\
+  --donor "$DONOR_STELLAR_ADDRESS" \\
+  --foundation "$FOUNDATION_STELLAR_ADDRESS" \\
+  --network testnet
+```
+
+The command is read-only and returns `BOTH ACTIVE` only when both records are currently approved and unexpired. An inactive result is not proof of rejection; it may also mean missing, expired, revoked or unverified. Confirm that the public addresses are correctly bound to the parties through the approved off-chain review process. This check does not establish civil identity, legal standing or the quality of the review. It complements, but does not replace, the financial audit below.
+
+## 3. Step-by-Step Financial Verification Workflow
 
 ### Step 1 — Confirm RPC health and index events (optional if auditing an offline bundle)
 
