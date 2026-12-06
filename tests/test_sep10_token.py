@@ -47,6 +47,17 @@ class Sep10TokenTests(unittest.TestCase):
             with self.subTest(claims=claims), self.assertRaises(Sep10TokenError):
                 subject_from_sep10_token(token({"alg": "RS256"}, claims), now=1000)
 
+    def test_rejects_missing_issuer_invalid_issuer_and_future_issued_at(self):
+        invalid_claims = (
+            {"sub": self.subject, "iat": 900, "exp": 2000},
+            {"sub": self.subject, "iss": "http://anchor.example.test", "iat": 900, "exp": 2000},
+            {"sub": self.subject, "iss": "https://anchor.example.test", "iat": 1061, "exp": 2000},
+            {"sub": self.subject, "iss": "https://anchor.example.test", "iat": 1200, "exp": 1100},
+        )
+        for claims in invalid_claims:
+            with self.subTest(claims=claims), self.assertRaises(Sep10TokenError):
+                subject_from_sep10_token(token({"alg": "RS256"}, claims), now=1000)
+
     def test_rejects_invalid_base64_segments(self):
         with self.assertRaises(Sep10TokenError):
             subject_from_sep10_token("%%%." + self.valid.split(".")[1] + ".sig", now=1000)
