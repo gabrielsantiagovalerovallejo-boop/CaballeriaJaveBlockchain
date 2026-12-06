@@ -29,11 +29,16 @@ OPENER = build_opener(NoRedirect())
 def discover_sep12_server(home_domain, *, opener=OPENER):
     """Return KYC_SERVER, falling back to TRANSFER_SERVER, from stellar.toml."""
     domain = home_domain.strip().lower().rstrip(".")
-    parsed_domain = urlsplit(f"https://{domain}") if domain else None
+    try:
+        parsed_domain = urlsplit(f"https://{domain}") if domain else None
+        domain_host = parsed_domain.hostname if parsed_domain else None
+        domain_port = parsed_domain.port if parsed_domain else None
+    except ValueError:
+        raise Sep12DiscoveryError("Provide a valid anchor home domain.") from None
     if (
         not domain or "://" in domain or "/" in domain or "@" in domain
-        or parsed_domain is None or parsed_domain.hostname != domain
-        or parsed_domain.port is not None
+        or parsed_domain is None or domain_host != domain
+        or domain_port is not None
     ):
         raise Sep12DiscoveryError("Provide the trusted anchor home domain, without a URL path or port.")
 
@@ -62,10 +67,16 @@ def discover_sep12_server(home_domain, *, opener=OPENER):
     endpoint = metadata.get("KYC_SERVER") or metadata.get("TRANSFER_SERVER")
     if not isinstance(endpoint, str) or not endpoint.strip():
         raise Sep12DiscoveryError("Anchor stellar.toml must define KYC_SERVER or TRANSFER_SERVER.")
-    parsed = urlsplit(endpoint.strip())
+    try:
+        parsed = urlsplit(endpoint.strip())
+        endpoint_host = parsed.hostname
+        endpoint_username = parsed.username
+        endpoint_password = parsed.password
+    except ValueError:
+        raise Sep12DiscoveryError("Advertised SEP-12 endpoint must be a valid HTTPS base URL.") from None
     if (
-        parsed.scheme != "https" or not parsed.hostname
-        or parsed.username is not None or parsed.password is not None
+        parsed.scheme != "https" or not endpoint_host
+        or endpoint_username is not None or endpoint_password is not None
         or parsed.query or parsed.fragment
     ):
         raise Sep12DiscoveryError("Advertised SEP-12 endpoint must be a trusted HTTPS base URL.")
