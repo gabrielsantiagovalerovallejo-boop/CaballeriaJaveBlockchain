@@ -26,7 +26,7 @@ class KycAttestTests(unittest.TestCase):
         calls = []
         output = io.StringIO()
 
-        def runner(command, *, check, env, capture_output, text):
+        def runner(command, *, check, env, capture_output=False, text=False):
             calls.append((command, check, env))
             return SimpleNamespace(returncode=0, stdout="true\n" if "--send=no" in command else "")
 
