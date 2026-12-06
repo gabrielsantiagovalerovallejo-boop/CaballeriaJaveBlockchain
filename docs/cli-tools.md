@@ -65,7 +65,6 @@ Run all 12 verifiers together with `make check-all`, or individually via `Makefi
 | `make check-ttl` | `scripts/check_ttl_spec.py` | Shared TTL constants match across `packages/common/src/ttl.rs`, docs, and JS |
 | `make check-workspace` | `scripts/check_cargo_workspace.py` | Cargo workspace safety profile, `soroban-sdk` inheritance, `cdylib` targets, and contract READMEs |
 | `make check-hygiene` | `scripts/check_scripts_hygiene.py` | Every verifier is wired in CI/Makefile/docs, every Node CLI has shebang/npm script/docs, shell scripts are executable and pass `bash -n`, and JSON/Makefile hygiene |
-| `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Builds, deploys and records the KYC registry only when the CLI signer matches the primary verifier; mainnet requires explicit confirmation |
 
 The Markdown compliance report includes invariant, governance, and report-level findings in one
 `Findings` section. Report findings include the affected project/source/line when available, and
@@ -74,7 +73,14 @@ characters, so event values and receipt paths remain plain text. The executive s
 duplicate receipts, and unregistered charts. The JSON output also exposes the underlying report
 discrepancies and duplicate receipt records in `reportChecks`, alongside the aggregate counts.
 
-## 4. Composable End-to-End Audit Pipeline
+## 4. Deployment Helpers
+
+| Make target | Script | Purpose and safeguards |
+|---|---|---|
+| `make deploy` | `scripts/deploy.sh` | Deploy the budget treasury with its configured admins and asset token |
+| `make deploy-kyc NETWORK=testnet DEPLOY_ARGS=...` | `scripts/deploy-kyc-registry.sh` | Build, deploy and record the KYC registry only when the CLI signer matches the primary verifier; mainnet requires explicit confirmation |
+
+## 5. Composable End-to-End Audit Pipeline
 
 ```bash
 # 1. Index decoded events from Soroban RPC with resumable checkpointing
