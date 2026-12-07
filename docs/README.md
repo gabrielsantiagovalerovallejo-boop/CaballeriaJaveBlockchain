@@ -1,59 +1,59 @@
-# Documentation
+# Documentación de PACTO
 
-For the evaluator-facing overview, start with the [submission guide](../SUBMISSION.md) or the root [README](../README.md).
+**PACTO** es la solución de **Juanda y Santi** al reto **KYC/KYB** de Legacy Ledger · Truway × Comunidad JaveBlockchain · BAF × Stellar. Esta documentación está organizada para que un evaluador, desarrollador u operador pueda comprender primero el propósito de la solución y después verificar su implementación.
 
-The repository documentation is organised around **Proof of Spend**, the Soroban reference contracts, the KYC/KYB funding control, the public browser demo and the tools used to inspect the public record.
+- **[Demo PACTO en producción](https://caballeriajaveblockchain-santimaxx.vercel.app)**
+- **[Guía de entrega](../SUBMISSION.md)**
+- **[README principal](../README.md)**
 
-**Live KYC/KYB demo — PACTO:** [Open the deployed application](https://caballeriajaveblockchain-santimaxx.vercel.app). The public interface uses the PACTO identity and credits Truway, Stellar and The BAF Network in its footer.
+## Empezar aquí
 
-## Project and architecture
-
-- [Legacy Ledger — project introduction](legacy-ledger-introduction.md): real-world context, KYC/KYB track, scope and ecosystem alignment.
-
-| Document | Status | What it covers |
+| Orden | Documento | Para qué sirve |
 |---|---|---|
-| [Proof of Spend](proof-of-spend.md) | Draft 2 | Open standard: identifiers, events, invariants, report reconstruction and chart registry |
-| [Architecture](architecture.md) | Current | Proof of Spend system architecture, KYC/KYB funding gate, trust boundaries and limitations |
-| [Events](events.md) | Current | Event definitions for the contracts |
-| [Storage and TTL](storage-and-ttl.md) | Current | Storage layout and TTL policy for budget-treasury and kyc-registry |
-| [Verification specification](verification-spec.md) | Current | How anyone can verify a record without an account |
-| [Schemas](schemas/) | Draft | JSON Schemas for proof-of-spend/1 event bundles and deployment manifests |
-| [Architecture decision records](adr/) | Living | Decisions governing the architecture and trust model |
+| 1 | [Visión integral de PACTO](pacto-project-overview.md) | Problema, propuesta de valor, actores, arquitectura, recorrido funcional, componentes y límites. |
+| 2 | [Introducción Legacy Ledger](legacy-ledger-introduction.md) | Contexto del reto, track KYC/KYB y caso de impacto social. |
+| 3 | [Pitch KYC/KYB](pitch-kyc-kyb.md) | Explicación breve y guion de presentación. |
+| 4 | [Demo web](web-demo.md) | Qué hace la demo pública, cómo probarla y cómo ejecutarla localmente. |
+| 5 | [Implementación KYC/KYB](kyc-kyb.md) | Detalles de SEP-10, SEP-12, registro, atestación y revocación. |
+| 6 | [Matriz de evaluación](kyc-kyb-evaluation-matrix.md) | Relación entre criterios, código, evidencia y trabajo pendiente. |
 
-## Audit and operations
+## Arquitectura y especificaciones
 
-| Document | Status | What it covers |
-|---|---|---|
-| [CLI tools](cli-tools.md) | Current | Offline/RPC audit CLIs and repository verifiers |
-| [Donor auditing](donor-auditing.md) | Current | Audit playbook for grant agencies, funders and external auditors |
-| [KYC/KYB operations](kyc-kyb-operations.md) | Current | Donor KYC, organisation KYB, verifier decisions, expiry, revocation, privacy and reconciliation |
-| [KYC/KYB threat model](kyc-kyb-threat-model.md) | Current | Trust boundaries, abuse cases and production deployment gates |
-| [Reconciliation checklist](kyc-kyb-reconciliation-checklist.md) | Current | Periodic reconciliation of verifier access, decisions, expiries and provider controls |
-| [Data-protection standard](kyc-kyb-data-protection-standard.md) | Current | Protection requirements for off-chain identity and case data |
-| [Evaluation matrix](kyc-kyb-evaluation-matrix.md) | Current | Challenge rubric, implemented evidence and remaining external completion gates |
+| Documento | Contenido |
+|---|---|
+| [Arquitectura](architecture.md) | Componentes, límites de confianza e integración de la tesorería. |
+| [Proof of Spend](proof-of-spend.md) | Modelo de eventos y reglas de trazabilidad presupuestal. |
+| [Eventos](events.md) | Eventos emitidos por los contratos. |
+| [Almacenamiento y TTL](storage-and-ttl.md) | Estructuras de almacenamiento y política de expiración. |
+| [Especificación de verificación](verification-spec.md) | Cómo inspeccionar registros sin permisos especiales. |
+| [ADRs](adr/) | Decisiones arquitectónicas y evolución del modelo de confianza. |
 
-## KYC/KYB implementation and presentation
+## Operación, privacidad y auditoría
 
-| Document | Status | What it covers |
-|---|---|---|
-| [KYC/KYB implementation guide](kyc-kyb.md) | Current | SEP-10 authentication, SEP-12 customer lifecycle, reviewed registry attestation and revocation |
-| [Testnet walkthrough](kyc-testnet.md) | Current | Deploy, approve, query and revoke demo verification; treasury funding gate |
-| [KYC/KYB pitch](pitch-kyc-kyb.md) | Current | Project summary, implemented scope, Testnet status, privacy boundaries and demo script |
-| [Languages and technologies](languages-and-technologies.md) | Reference | Language distribution and responsibilities of Rust, Python, TypeScript, Shell and Make |
-| [Web demo guide](web-demo.md) | Current | Browser demo capabilities, verification of six transactions, address testing, local run and Vercel deployment |
+| Documento | Contenido |
+|---|---|
+| [Operaciones KYC/KYB](kyc-kyb-operations.md) | Intake, revisión, vínculo de identidad, decisión, vigencia y revocación. |
+| [Modelo de amenazas](kyc-kyb-threat-model.md) | Límites de confianza y escenarios de abuso. |
+| [Controles de confianza](kyc-kyb-trust-controls.md) | Responsabilidades de donantes, organizaciones y verificadores. |
+| [Protección de datos](kyc-kyb-data-protection-standard.md) | Tratamiento de datos personales fuera de la cadena. |
+| [Reconciliación](kyc-kyb-reconciliation-checklist.md) | Comprobación periódica de estados, permisos y evidencias. |
+| [Auditoría de donantes](donor-auditing.md) | Inspección independiente de fondos, gastos y soportes. |
+| [Herramientas CLI](cli-tools.md) | Consultas, reportes y herramientas de verificación. |
+| [Revisiones internas](../audits/README.md) | Hallazgos internos; no equivalen a auditorías independientes. |
 
-## Component documentation
+## Contratos y herramientas
 
-- [Web application README](../web/README.md): exact browser-demo behavior and deployment files.
-- [KYC registry](../contracts/kyc-registry/README.md): interface, verifier lifecycle, expiry and events.
-- [Budget treasury](../contracts/budget-treasury/README.md): Proof of Spend interface, roles, constraints and funding gate.
-- [Bindings](../bindings/README.md): generated TypeScript client.
-- [Examples and audit CLIs](../examples/README.md): SEP-10/SEP-12 helpers and Proof of Spend read-only tools.
-- [Deployment manifests](../deployments/README.md): network records and provenance fields.
-- [Internal reviews](../audits/README.md): internal findings and remediation status.
+- [Contrato `kyc-registry`](../contracts/kyc-registry/README.md): estados KYC/KYB, expiración, revocación, verificadores y eventos.
+- [Contrato `budget-treasury`](../contracts/budget-treasury/README.md): Proof of Spend y control KYC/KYB en `fund`.
+- [Aplicación web PACTO](../web/README.md): interfaz, archivos y configuración de Vercel.
+- [Ejemplos SEP-10 / SEP-12 y CLIs](../examples/README.md).
+- [Bindings TypeScript](../bindings/README.md).
+- [Manifiestos de despliegue](../deployments/README.md).
 
-The documentation site also contains English and Spanish guides and diagrams: [truway.gitbook.io/docs](https://truway.gitbook.io/docs).
+## Referencias externas
 
-## License
+La documentación del ecosistema y de Truway complementa, pero no sustituye, la descripción del comportamiento implementado en este repositorio: [Truway Docs](https://truway.gitbook.io/docs), [Stellar Developers](https://developers.stellar.org/docs) y [Stellar Protocols](https://github.com/stellar/stellar-protocol).
 
-The repository includes the full [Apache License, Version 2.0](../LICENSE). See the root [README](../README.md) for the project license reference.
+## Licencia
+
+El código y la documentación se distribuyen bajo [Apache License 2.0](../LICENSE).
