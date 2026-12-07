@@ -30,7 +30,7 @@ The KYC/KYB registry is an integrated trust control: the active budget-treasury 
 
 **Production URL:** [https://caballeriajaveblockchain-santimaxx.vercel.app](https://caballeriajaveblockchain-santimaxx.vercel.app)
 
-The browser application is maintained in web/ and labelled **Juanda y Santi - Reto KYC/KYB**. It displays the donor KYC, foundation KYB and pair result from Stellar Testnet. Its current interface includes automatic 10-second refresh, local/UTC clocks, ledger and refresh timing, six historical transaction checks with XDR decoding, and a public-address test tool.
+The browser application is maintained in web/ and is presented under the **PACTO** brand, developed by **Juanda y Santi**. Its handshake symbol is embedded in the page assets, and the footer acknowledges Truway, Stellar and The BAF Network. It displays the donor KYC, foundation KYB and pair result from Stellar Testnet. Its current interface includes automatic 10-second refresh, local/UTC clocks, ledger and refresh timing, six historical transaction checks with XDR decoding, and a public-address test tool.
 
 Run locally with Python 3:
 
