@@ -26,7 +26,7 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 
 **[Abrir demo en producción →](https://caballeriajaveblockchain-santimaxx.vercel.app)** · [Guía de la demo](docs/web-demo.md)
 
-La interfaz de consulta está en [web/](web/) y está identificada como **Juanda y Santi - Reto KYC/KYB**. La versión pública [desplegada en Vercel](https://caballeriajaveblockchain-santimaxx.vercel.app) incluye:
+La interfaz pública de verificación está en [web/](web/) y se presenta bajo la marca **PACTO**, desarrollada por **Juanda y Santi** para el reto KYC/KYB. La versión pública [desplegada en Vercel](https://caballeriajaveblockchain-santimaxx.vercel.app) incluye el símbolo de apretón de manos y los reconocimientos a Truway, Stellar y The BAF Network, además de:
 
 - Banner **EN VIVO** y consulta automática cada 10 segundos, además de actualización manual.
 - Reloj local/UTC, ledger actual, antigüedad de la última lectura y cuenta regresiva.
