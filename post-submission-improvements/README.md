@@ -226,3 +226,80 @@ Los documentos de esta carpeta son material explicativo complementario, no nueva
 - [Independent Review Readiness Framework](institutional-readiness/independent-review-readiness-framework.md)
 
 Estos 56 documentos amplían el expediente con marcos de referencia y propuestas. Su inclusión no significa que las políticas, controles, procesos o evaluaciones descritos hayan sido aprobados, ejecutados o verificados.
+
+
+## New institutional and ecosystem documentation
+
+The following 56 references add specialized perspectives across seven areas. Where a topic already has a broader reference elsewhere in this folder, the new document is intended as a scoped supplement rather than a replacement.
+
+### Observability and incident management
+- [Observability Architecture Reference](observability-incident-management/observability-architecture-reference.md)
+- [System Health Indicators Catalog](observability-incident-management/system-health-indicators-catalog.md)
+- [Blockchain Event Monitoring Framework](observability-incident-management/blockchain-event-monitoring-framework.md)
+- [Incident Classification Taxonomy](observability-incident-management/incident-classification-taxonomy.md)
+- [Incident Response Playbook Extension](observability-incident-management/incident-response-playbook-extension.md)
+- [Security Incident Communication Protocol](observability-incident-management/security-incident-communication-protocol.md)
+- [Service Availability Measurement Framework](observability-incident-management/service-availability-measurement-framework.md)
+- [Operational Incident Postmortem Template](observability-incident-management/operational-incident-postmortem-template.md)
+
+### Data governance
+- [Data Governance Operating Model](data-governance/data-governance-operating-model.md)
+- [Data Classification And Handling Policy](data-governance/data-classification-and-handling-policy.md)
+- [Data Retention And Disposal Framework](data-governance/data-retention-and-disposal-framework.md)
+- [Data Quality Assurance Methodology](data-governance/data-quality-assurance-methodology.md)
+- [Data Lineage And Transformation Catalog](data-governance/data-lineage-and-transformation-catalog.md)
+- [Personal Data Minimization Assessment](data-governance/personal-data-minimization-assessment.md)
+- [Data Access Governance Framework](data-governance/data-access-governance-framework.md)
+- [Data Integrity Verification Procedures](data-governance/data-integrity-verification-procedures.md)
+
+### Interoperability and standards
+- [Interoperability Architecture Framework](interoperability-standards/interoperability-architecture-framework.md)
+- [External System Integration Catalog](interoperability-standards/external-system-integration-catalog.md)
+- [Api Versioning Governance Policy](interoperability-standards/api-versioning-governance-policy.md)
+- [Blockchain Network Migration Framework](interoperability-standards/blockchain-network-migration-framework.md)
+- [Cross System Identity Mapping](interoperability-standards/cross-system-identity-mapping.md)
+- [Protocol Compatibility Assessment](interoperability-standards/protocol-compatibility-assessment.md)
+- [External Dependency Governance Model](interoperability-standards/external-dependency-governance-model.md)
+- [Integration Failure Handling Framework](interoperability-standards/integration-failure-handling-framework.md)
+
+### Continuity and disaster recovery
+- [Business Continuity Management Framework](continuity-disaster-recovery/business-continuity-management-framework.md)
+- [Disaster Recovery Strategy Supplement](continuity-disaster-recovery/disaster-recovery-strategy-supplement.md)
+- [Recovery Time Objective Methodology](continuity-disaster-recovery/recovery-time-objective-methodology.md)
+- [Recovery Point Objective Methodology](continuity-disaster-recovery/recovery-point-objective-methodology.md)
+- [Backup And Restoration Governance](continuity-disaster-recovery/backup-and-restoration-governance.md)
+- [Critical Service Dependency Register](continuity-disaster-recovery/critical-service-dependency-register.md)
+- [Operational Continuity Testing Framework](continuity-disaster-recovery/operational-continuity-testing-framework.md)
+- [Emergency Governance Procedures](continuity-disaster-recovery/emergency-governance-procedures.md)
+
+### Compliance, privacy and accountability
+- [Regulatory Applicability Assessment](compliance-privacy-accountability/regulatory-applicability-assessment.md)
+- [Privacy Impact Assessment Methodology](compliance-privacy-accountability/privacy-impact-assessment-methodology.md)
+- [Data Protection Accountability Framework](compliance-privacy-accountability/data-protection-accountability-framework.md)
+- [Institutional Compliance Mapping](compliance-privacy-accountability/institutional-compliance-mapping.md)
+- [Records Management Governance Policy](compliance-privacy-accountability/records-management-governance-policy.md)
+- [Ethical Technology Assessment Framework](compliance-privacy-accountability/ethical-technology-assessment-framework.md)
+- [Third Party Compliance Assessment](compliance-privacy-accountability/third-party-compliance-assessment.md)
+- [Institutional Accountability Framework](compliance-privacy-accountability/institutional-accountability-framework.md)
+
+### Vendors and external services
+- [Third Party Service Inventory](vendor-service-dependencies/third-party-service-inventory.md)
+- [Vendor Risk Assessment Framework](vendor-service-dependencies/vendor-risk-assessment-framework.md)
+- [External Service Assurance Matrix](vendor-service-dependencies/external-service-assurance-matrix.md)
+- [Service Level Objective Framework](vendor-service-dependencies/service-level-objective-framework.md)
+- [Supplier Lifecycle Governance](vendor-service-dependencies/supplier-lifecycle-governance.md)
+- [Third Party Incident Escalation Protocol](vendor-service-dependencies/third-party-incident-escalation-protocol.md)
+- [External Dependency Exit Strategy](vendor-service-dependencies/external-dependency-exit-strategy.md)
+- [Vendor Concentration Risk Assessment](vendor-service-dependencies/vendor-concentration-risk-assessment.md)
+
+### Impact, transparency and measurement
+- [Donation Transparency Measurement Framework](impact-transparency-measurement/donation-transparency-measurement-framework.md)
+- [Beneficiary Accountability Model Extension](impact-transparency-measurement/beneficiary-accountability-model-extension.md)
+- [Social Impact Measurement Methodology](impact-transparency-measurement/social-impact-measurement-methodology.md)
+- [Donation Traceability Assessment](impact-transparency-measurement/donation-traceability-assessment.md)
+- [Stakeholder Engagement Framework](impact-transparency-measurement/stakeholder-engagement-framework.md)
+- [Institutional Transparency Indicators](impact-transparency-measurement/institutional-transparency-indicators.md)
+- [Public Reporting Methodology](impact-transparency-measurement/public-reporting-methodology.md)
+- [Impact Verification Evidence Framework](impact-transparency-measurement/impact-verification-evidence-framework.md)
+
+**Status note:** these are documentation frameworks and proposals. Their inclusion does not mean that monitoring, integrations, continuity exercises, supplier controls, public reporting pipelines, compliance reviews, or impact evaluations are implemented, tested, legally approved, or operational.
