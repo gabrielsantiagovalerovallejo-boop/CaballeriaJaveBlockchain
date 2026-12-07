@@ -22,9 +22,12 @@ jobs:
           curl --fail --location --silent --show-error \
             "https://caballeriajaveblockchain-santimaxx.vercel.app/" \
             --output web/index.html
+          grep -q "PACTO" web/index.html
           grep -q "EN VIVO" web/index.html
           grep -q "Juanda y Santi" web/index.html
+          grep -q "The BAF Network" web/index.html
           grep -q "is_pair_verified" web/index.html
+          grep -q "Verificar las 6 transacciones" web/index.html
           test "$(wc -c < web/index.html)" -gt 50000
 
       - name: Commit deployed source
@@ -37,5 +40,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add web/index.html
-          git commit -m "feat: sync latest deployed KYC/KYB demo source"
+          git commit -m "feat: sync latest deployed PACTO demo source"
           git push
