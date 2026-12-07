@@ -49,3 +49,35 @@ Para evitar duplicar material, estos documentos existentes siguen siendo la fuen
 - [Matriz de evaluación](../docs/kyc-kyb-evaluation-matrix.md), [demo](../docs/web-demo.md), [auditorías internas](../audits/README.md) y [manifiestos](../deployments/README.md)
 
 Los documentos de esta carpeta son material explicativo complementario, no nuevas garantías, certificaciones ni declaraciones de funcionalidades no implementadas.
+
+
+## Nuevas áreas de auditoría e ingeniería
+
+### Auditoría blockchain
+- [Metodología de análisis forense blockchain](audit-engineering/blockchain-forensic-analysis.md)
+- [Cadena de custodia de evidencia on-chain](audit-engineering/evidence-chain-of-custody.md)
+
+### Integridad financiera
+- [Marco de reconciliación financiera](financial-integrity/financial-reconciliation-framework.md)
+- [Clasificación de evidencia financiera](financial-integrity/financial-evidence-classification.md)
+
+### Aseguramiento de identidad
+- [Marco conceptual de niveles de aseguramiento](identity-assurance/identity-assurance-level-framework.md)
+- [Referencia del ciclo de vida de credenciales](identity-assurance/credential-lifecycle-reference.md)
+
+### Aseguramiento de contratos
+- [Catálogo de invariantes de contratos](contract-assurance/smart-contract-invariant-catalog.md)
+- [Matriz de decisiones de autorización](contract-assurance/contract-authorization-decision-matrix.md)
+
+### Infraestructura Stellar
+- [Visión general de la arquitectura RPC](stellar-infrastructure/rpc-architecture-overview.md)
+
+### Ingeniería de releases
+- [Documentación de procedencia de artefactos](release-engineering/artifact-provenance.md)
+- [Evaluación de paridad entre entornos](release-engineering/environment-parity-assessment.md)
+- [Checklist de preparación de releases](release-engineering/release-readiness-assessment.md)
+
+### Métricas y madurez de ingeniería
+- [Evaluación cualitativa de madurez técnica](engineering-metrics/technical-maturity-assessment.md)
+- [Plantilla de scorecard de calidad](engineering-metrics/engineering-quality-scorecard.md)
+- [Marco de evaluación de complejidad](engineering-metrics/project-complexity-assessment.md)
