@@ -1,64 +1,73 @@
-# Truway · Proof of Spend con verificación KYC/KYB en Stellar
+# PACTO · Confianza verificable para donaciones sobre Stellar
 
-**Trazabilidad del presupuesto de principio a fin; confianza verificable antes de fondear.**
+**KYC del donante. KYB de la organización. Una condición verificable antes del fondeo.**
 
 ## Pitch de 30 segundos
 
-Truway busca que cada peso de un presupuesto pueda explicarse: de qué fuente llegó, a qué proyecto y rubro fue asignado, quién aprobó el gasto y qué soporte respalda el registro. Lo implementamos con Proof of Spend, un modelo abierto de ejecución presupuestal sobre Stellar. La tesorería incorpora además un control KYC/KYB: antes de registrar un fondeo, verifica que el donante tenga KYC aprobado y vigente y que la fundación configurada tenga KYB aprobado y vigente. Los datos personales permanecen fuera de la cadena; las decisiones y los movimientos contables quedan sujetos a reglas verificables.
+PACTO es nuestra respuesta al reto KYC/KYB de Legacy Ledger. En una donación, la confianza debe comprobarse en ambos lados: quién aporta y qué organización recibe. PACTO separa la verificación KYC del donante y la KYB de la fundación, registra sus estados y vigencias en Stellar y permite que una tesorería consulte ambas condiciones antes de reconocer un fondeo. Los expedientes personales permanecen fuera de la cadena; lo que se hace verificable públicamente es la decisión mínima necesaria, su vigencia y el verificador que la autorizó.
 
-## El problema y la solución
+## El problema
 
-- **Problema:** financiadores y organizaciones necesitan seguir el uso de los recursos, pero soportes, aprobaciones y conciliaciones suelen estar repartidos entre sistemas y documentos difíciles de auditar.
-- **Solución principal — Proof of Spend:** `budget-treasury` registra presupuestos por proyecto, rubro y fuente de financiación; propuestas, aprobaciones de dos miembros, gastos, pagos y hashes de soportes documentales.
-- **Control complementario — KYC/KYB:** `kyc-registry` mantiene estados independientes de KYC del donante y KYB de la fundación. La operación `fund` exige que ambas verificaciones estén aprobadas y vigentes.
-- **Transparencia:** los eventos y estados relevantes se consultan en Stellar. Los documentos, identificadores SEP-12, JWT y datos personales permanecen fuera de la cadena.
+Los procesos de verificación de donantes y organizaciones suelen vivir en sistemas externos, mientras que la autorización para recibir recursos puede depender de decisiones difíciles de consultar o auditar. Si una aprobación vence o se revoca, las aplicaciones que gestionan recursos necesitan una fuente clara para saber si la relación sigue autorizada.
+
+## La solución PACTO
+
+- **KYC:** verificación del donante como persona o contraparte aportante.
+- **KYB:** verificación de la fundación u organización que recibe y administra los recursos.
+- **Registro verificable:** contrato Soroban `kyc-registry` con estado, tipo, expiración, revocación y atribución de verificador.
+- **Regla de autorización:** `budget-treasury` consulta `is_pair_verified` y exige ambos estados activos antes de aceptar `fund`.
+- **Privacidad:** customer IDs, JWT, nombres y documentos permanecen fuera del ledger.
 
 ## Cómo funciona
 
-1. **Autenticación:** SEP-10 demuestra control de una cuenta Stellar ante un anchor y permite obtener una sesión autenticada. No demuestra por sí solo identidad legal.
-2. **Verificación externa:** SEP-12 permite enviar o consultar el expediente KYC/KYB con el proveedor. En el ejercicio de Testnet se usaron perfiles ficticios y el anchor devolvió `ACCEPTED` para ambos.
-3. **Decisión verificadora:** un verificador autorizado revisa el caso y registra el estado en `kyc-registry`, con tipo (`Kyc` o `Kyb`), vigencia y posibilidad de revocación. La asociación entre customer ID y dirección Stellar requiere revisión humana fuera de la cadena.
-4. **Fondeo condicionado:** `budget-treasury` consulta `is_pair_verified` para el donante y la fundación fijada en el constructor. Si cualquiera de las dos aprobaciones no está activa, `fund` falla con `CounterpartyNotVerified` (error 18).
-5. **Ejecución presupuestal:** después del fondeo, los miembros gestionan presupuestos, registran gastos y proponen pagos. Una persona propone y otra aprueba; el contrato valida roles, límites, fuentes y soportes.
-6. **Auditoría:** financiadores y auditores pueden reconstruir el registro a partir del estado y los eventos, y contrastar el hash de un documento con el soporte que conservan fuera de la cadena.
+1. **SEP-10:** el usuario demuestra control de una cuenta Stellar ante un anchor y obtiene una sesión autenticada. Esto no equivale a demostrar identidad legal.
+2. **SEP-12:** se envía y consulta el expediente KYC/KYB ante el proveedor. La demostración registrada usó perfiles ficticios y recibió `ACCEPTED` en ambos envíos.
+3. **Revisión humana:** un verificador autorizado confirma el caso y el vínculo entre el expediente externo y la dirección Stellar.
+4. **Registro Soroban:** la decisión se escribe como KYC o KYB, con estado y vigencia. El verificador puede actualizar o revocar la decisión según sus permisos.
+5. **Control de tesorería:** `fund` comprueba ambos estados en una sola consulta de registro y rechaza si cualquiera no está aprobado y vigente.
+6. **Auditoría:** los estados y eventos públicos permiten reconstruir las decisiones sin exponer los documentos privados.
 
-## Qué está implementado
+## Componentes y evidencia
 
-| Área | Implementación |
+| Área | Qué aporta |
 |---|---|
-| Proof of Spend | Contrato `budget-treasury` con presupuestos por proyecto/rubro/fuente, propuestas, roles, aprobación por dos miembros, gastos, pagos, hash de soporte y eventos. |
-| KYC/KYB | Contrato `kyc-registry` con estados separados `Kyc`/`Kyb`, expiración, revocación, verificador principal, delegados y eventos de decisión. |
-| Integración Stellar | Contratos Soroban desplegados en Stellar Testnet; herramientas SEP-10/SEP-12, atestación revisada y consultas de solo lectura. |
-| Demo web | Interfaz `web/index.html` que muestra KYC del donante, KYB de la fundación y el resultado de `is_pair_verified`. No firma ni envía transacciones. |
-| Calidad | Pruebas Rust y Python, verificaciones del repositorio y workflows de CI/release. |
+| `kyc-registry` | Estado independiente de donante y fundación, vigencia, revocación, delegados y eventos. |
+| `budget-treasury` | Integración obligatoria de la pareja KYC/KYB en el fondeo contable y trazabilidad Proof of Spend posterior. |
+| SEP-10 / SEP-12 | Autenticación de cuenta y comunicación con el anchor para expedientes externos. |
+| Demo PACTO | Lectura pública en vivo del registro, seis transacciones históricas y consulta de direcciones. |
+| Herramientas de operación | Atestación revisada, revocación, lectura de estado y validación de evidencia. |
 
-## Estado de la entrega en Testnet
+**Demo:** [PACTO en producción](https://caballeriajaveblockchain-santimaxx.vercel.app)  
+**Código:** [Repositorio GitHub](https://github.com/santimaxx/CaballeriaJaveBlockchain)
 
-La fuente de verdad para IDs, hashes y configuración es [`deployments/testnet.json`](../deployments/testnet.json). Al 6 de diciembre de 2026, el manifiesto identifica:
+## Estado de la entrega
 
-- `budget-treasury` v0.5.0: `CDU4LTBTYOCAJ3OXBGW4FACCGRZVJ4C2W7T2CJCHPN3XPBY5R63FEOPR`.
+La implementación se desplegó en **Stellar Testnet**. Los identificadores actuales se encuentran en [`deployments/testnet.json`](../deployments/testnet.json):
+
 - `kyc-registry`: `CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX`.
-- La tesorería exige KYC del donante y KYB de la fundación indicada en el manifiesto.
-- Ambos artefactos tienen `build_verified: false`: son builds locales de Testnet, sin atestación SEP-55.
+- `budget-treasury` v0.5.0: `CDU4LTBTYOCAJ3OXBGW4FACCGRZVJ4C2W7T2CJCHPN3XPBY5R63FEOPR`.
 
-La evidencia histórica KYC/KYB incluye aprobaciones, revocaciones y re-aprobaciones, además de simulaciones `fund` con `--send=no`. Esas simulaciones validan la regla del contrato, pero no son transferencias broadcast. El banner “Donación permitida” de la demo significa que las verificaciones consultadas están activas; no significa que se haya movido dinero.
+La evidencia incluye aprobaciones, revocaciones y re-aprobaciones independientes de KYC y KYB. Las simulaciones de la puerta `fund` comprobaron los escenarios de éxito y rechazo, pero se ejecutaron con `--send=no`: no son transferencias broadcast. Las decisiones históricas del registro se escribieron con `set_status`; la sincronización automática del proveedor SEP-12 mediante `kyc_attest` no formó parte de ese recorrido histórico.
 
-## Privacidad y límites
+## Límites que declaramos
 
-- En Stellar se registra la dirección pública del sujeto, tipo de verificación, estado, expiración, verificador y eventos. Customer IDs, JWT, nombres y documentos permanecen fuera de la cadena.
-- SEP-10 prueba control de cuenta, no identidad legal. El vínculo entre expediente SEP-12 y dirección debe revisarse fuera de la cadena.
-- El control KYC/KYB protege la función `fund`; no intercepta transferencias directas de tokens enviadas al contrato.
-- El hash identifica un archivo, pero no garantiza que sea auténtico ni demuestra por sí solo que un pago externo ocurrió.
-- Es una demostración Testnet con datos ficticios; no es un servicio productivo ni un despliegue Mainnet.
-- Los artefactos desplegados no tienen actualmente `build_verified: true`; se requiere un release verificable antes de presentarlos como builds atestiguados.
+- Es una demo Testnet, no un despliegue Mainnet ni un servicio productivo de identidad.
+- Los WASM desplegados figuran con `build_verified: false` y carecen de atestación SEP-55.
+- SEP-10 demuestra control de una cuenta, no identidad legal.
+- El vínculo SEP-12 ↔ dirección Stellar requiere revisión humana fuera de la cadena.
+- El control protege el método contable `fund`, no transferencias directas de tokens.
+- La demo web es de solo lectura y no mueve fondos.
+- No se presenta como auditoría independiente ni certificación de cumplimiento legal.
 
-## Guion breve para la demo
+## Guion de demo
 
-1. Abre [`web/index.html`](../web/index.html) y explica las tarjetas KYC/KYB y el resultado conjunto.
-2. Muestra cómo cambia la consulta si una verificación se revoca y vuelve a aprobarse en Testnet mediante un verificador autorizado.
-3. Aclara que la página solo consulta el ledger; no ejecuta `fund`.
-4. Separa el control de fondeo KYC/KYB de Proof of Spend: este último registra la ejecución del presupuesto una vez que los recursos están en la tesorería.
+1. Abre la [demo PACTO](https://caballeriajaveblockchain-santimaxx.vercel.app).
+2. Explica que KYC corresponde al donante y KYB a la fundación.
+3. Muestra el estado conjunto y cómo la interfaz consulta Stellar Testnet.
+4. Verifica las seis transacciones históricas y explica que el registro conserva eventos de aprobación, revocación y reaprobación.
+5. Consulta otra dirección Stellar para mostrar cómo se comporta una dirección sin verificación activa.
+6. Cierra diferenciando la decisión de confianza (PACTO) de la trazabilidad presupuestal posterior (Proof of Spend).
 
 ## Cierre
 
-Proof of Spend hace auditable la ejecución del presupuesto; KYC/KYB añade una condición verificable para saber quién puede fondear la tesorería. La propuesta no consiste en publicar identidades, sino en hacer verificables las decisiones sin colocar datos personales en la cadena.
+PACTO convierte dos decisiones de confianza —quién dona y qué organización recibe— en condiciones consultables y revocables sobre Stellar, sin publicar los expedientes personales que las sustentan.
