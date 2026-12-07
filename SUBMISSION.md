@@ -84,3 +84,12 @@ This repository is a fork. See [the team contribution evidence note](docs/kyc-ky
 ---
 
 **Suggested evaluator path:** read this file, open the root README, inspect the live read-only demo, then consult the deployment manifest and the evaluation matrix for implementation details and evidence boundaries.
+
+## 9. Acknowledgements
+
+We would like to thank **Truway** and **JaveBlockchain** for organizing and making this hackathon experience possible, and for giving us the opportunity to learn, build, collaborate and present this project as a team.
+
+We also appreciate the mentors, reviewers and participants who contributed their time, feedback and knowledge throughout the event.
+
+**With gratitude,**  
+**Juanda y Santi**
