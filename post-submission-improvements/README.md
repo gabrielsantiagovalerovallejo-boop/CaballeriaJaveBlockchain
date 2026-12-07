@@ -345,3 +345,19 @@ Estos diez documentos son marcos de análisis y controles propuestos. No represe
 - [Matriz de correspondencia entre controles técnicos y evidencia](technical-control-evidence-mapping-matrix.md)
 
 Estos documentos describen métodos y controles propuestos. No afirman que PACTO disponga actualmente de evaluaciones de privacidad completadas, recertificación de accesos, indexación propia, archivo permanente, backups probados, redundancia de proveedores, rollback de contratos o gestión automatizada de configuración.
+
+
+## Trazabilidad, reproducibilidad y aseguramiento de evidencia
+
+- [Marco de trazabilidad de requisitos a controles](requirements-to-control-traceability-framework.md)
+- [Estándar de reproducibilidad de evidencia de pruebas](test-evidence-reproducibility-standard.md)
+- [Guía de verificación de evidencia de transacciones on-chain](on-chain-transaction-evidence-verification-guide.md)
+- [Procedimiento de verificación de integridad de artefactos de release](release-artifact-integrity-verification-procedure.md)
+- [Marco de calidad de datos de registros financieros](financial-record-data-quality-framework.md)
+- [Gobernanza del registro de excepciones y dispensas de controles](control-exception-register-and-waiver-governance.md)
+- [Marco de acciones correctivas y verificación de remediaciones](corrective-action-and-remediation-verification-framework.md)
+- [Protocolo de alcance y evidencia para revisiones independientes](independent-review-scope-and-evidence-protocol.md)
+- [Calendario de retención y disposición de evidencia](evidence-retention-and-disposition-schedule.md)
+- [Estándar de revisión de afirmaciones de aseguramiento y divulgación pública](assurance-claim-review-and-public-disclosure-standard.md)
+
+Estos documentos proponen métodos para mejorar la trazabilidad y la calidad de la evidencia. No afirman que se hayan completado auditorías externas, remediaciones, transacciones on-chain, pruebas reproducibles, controles de retención ni verificaciones de artefactos que no estén respaldados por evidencia específica.
