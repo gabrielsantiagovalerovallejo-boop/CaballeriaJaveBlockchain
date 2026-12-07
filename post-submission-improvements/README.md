@@ -361,3 +361,31 @@ Estos documentos describen métodos y controles propuestos. No afirman que PACTO
 - [Estándar de revisión de afirmaciones de aseguramiento y divulgación pública](assurance-claim-review-and-public-disclosure-standard.md)
 
 Estos documentos proponen métodos para mejorar la trazabilidad y la calidad de la evidencia. No afirman que se hayan completado auditorías externas, remediaciones, transacciones on-chain, pruebas reproducibles, controles de retención ni verificaciones de artefactos que no estén respaldados por evidencia específica.
+
+
+## Protección de beneficiarios, gobernanza financiera y responsabilidad institucional
+
+- [Marco de protección y salvaguarda de beneficiarios](beneficiary-safeguarding-and-protection-framework.md)
+- [Mecanismo de comentarios y quejas de beneficiarios](beneficiary-feedback-and-complaints-mechanism.md)
+- [Gobernanza de elegibilidad y restricciones de donaciones](donation-eligibility-and-restriction-governance.md)
+- [Indicadores de riesgo de fraude y marco de clasificación](fraud-risk-indicators-and-triage-framework.md)
+- [Estándar de debida diligencia e incorporación institucional](institutional-due-diligence-and-onboarding-standard.md)
+- [Procedimiento de declaración y recusación por conflictos de interés](conflict-of-interest-disclosure-and-recusal-procedure.md)
+- [Modelo de segregación de funciones y doble control de tesorería](treasury-segregation-of-duties-and-dual-control-model.md)
+- [Política de liquidez y exposición a activos de tesorería](treasury-liquidity-and-asset-exposure-policy.md)
+- [Criterios de asignación de subvenciones y registros de decisión](grant-allocation-criteria-and-decision-records.md)
+- [Gobernanza de adquisiciones y selección de proveedores](procurement-and-supplier-selection-governance.md)
+
+## Transparencia, accesibilidad, cumplimiento y sostenibilidad
+
+- [Estándar de definición de métricas públicas y prevención de tergiversaciones](public-metrics-definition-and-anti-misrepresentation-standard.md)
+- [Protocolo de pruebas de accesibilidad y diseño inclusivo](accessibility-testing-and-inclusive-design-protocol.md)
+- [Política de divulgación de vulnerabilidades y coordinación de seguridad](security-disclosure-and-vulnerability-coordination-policy.md)
+- [Marco de escalamiento de asuntos legales y regulatorios](legal-and-regulatory-issue-escalation-framework.md)
+- [Matriz de roles organizacionales y autoridad delegada](organizational-roles-and-delegated-authority-matrix.md)
+- [Marco de evaluación de impacto de cambios y notificación a stakeholders](change-impact-and-stakeholder-notification-framework.md)
+- [Procedimiento de gestión de solicitudes de derechos de titulares de datos](data-subject-rights-request-handling-procedure.md)
+- [Modelo de sostenibilidad del proyecto y titularidad de mantenimiento](project-sustainability-and-maintenance-ownership-model.md)
+- [Marco de evaluación de riesgos ambientales y sociales](environmental-and-social-risk-assessment-framework.md)
+
+Estos 18 documentos amplían los marcos de referencia institucionales y operativos. Son propuestas documentales: no acreditan que existan canales de quejas, procesos de debida diligencia, controles de tesorería, mecanismos de detección de fraude, revisiones legales, auditorías de accesibilidad ni operaciones de mantenimiento institucional ya implementadas.
