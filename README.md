@@ -26,7 +26,15 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 
 **[Abrir demo en producción →](https://caballeriajaveblockchain-santimaxx.vercel.app)** · [Guía de la demo](docs/web-demo.md)
 
-La interfaz de consulta está en [`web/index.html`](web/index.html) y está identificada como **Juanda y Santi - Reto KYC/KYB**. Muestra en tiempo real el KYC del donante, el KYB de la fundación y el resultado conjunto de `is_pair_verified` en Stellar Testnet. Incluye selector de perspectiva, botón de actualización, explicación de privacidad y enlaces a la evidencia on-chain.
+La interfaz de consulta está en [web/](web/) y está identificada como **Juanda y Santi - Reto KYC/KYB**. La versión pública [desplegada en Vercel](https://caballeriajaveblockchain-santimaxx.vercel.app) incluye:
+
+- Banner **EN VIVO** y consulta automática cada 10 segundos, además de actualización manual.
+- Reloj local/UTC, ledger actual, antigüedad de la última lectura y cuenta regresiva.
+- Tarjetas independientes para KYC del donante y KYB de la fundación, más el resultado conjunto de `is_pair_verified`.
+- Sección “Compruébalo tú mismo” para verificar las seis transacciones históricas, consultar sus detalles y contrastar el estado actual.
+- Prueba con cualquier dirección Stellar pública o generación local de una dirección nueva.
+
+La guía completa de funcionamiento, verificación y despliegue está en [docs/web-demo.md](docs/web-demo.md); los archivos específicos de la aplicación están descritos en [web/README.md](web/README.md).
 
 **Ejecutar localmente** (requiere Python 3 e internet):
 
@@ -37,7 +45,7 @@ python3 -m http.server 8080
 
 Abre [http://localhost:8080](http://localhost:8080). Mantén la terminal abierta mientras se utiliza la página y pulsa `Ctrl+C` para detener el servidor. Se recomienda servirla por HTTP local en lugar de abrir el HTML directamente con doble clic.
 
-**Flujo de demostración:** empieza con ambas partes aprobadas; cambia una verificación a revocada mediante el procedimiento autorizado de [`docs/kyc-testnet.md`](docs/kyc-testnet.md); pulsa **Actualizar** para ver el banner “Donación bloqueada”; restaura la aprobación con una expiración futura y actualiza para volver al estado permitido.
+**Flujo de demostración:** consulta el estado inicial, muestra el detalle KYC/KYB y verifica las seis transacciones históricas. Si un verificador autorizado cambia un estado en Testnet, espera el siguiente ciclo o pulsa **Actualizar** para observar el nuevo resultado.
 
 La página es de **solo lectura**: usa Stellar SDK en el navegador para consultar `get_verification` e `is_pair_verified` mediante simulaciones RPC. No requiere wallet ni claves, no firma ni envía transacciones y no ejecuta `fund`. El banner indica que ambas verificaciones cumplen la condición del registro; no significa que se haya transferido dinero. Si el RPC o el CDN no están disponibles, la consulta mostrará un error. La explicación técnica completa está en [`docs/web-demo.md`](docs/web-demo.md).
 
