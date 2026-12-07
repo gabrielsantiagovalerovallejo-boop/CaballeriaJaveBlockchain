@@ -311,3 +311,19 @@ The following 56 references add specialized perspectives across seven areas. Whe
 - [Gobernanza del ciclo de vida de contratos inteligentes](smart-contract-lifecycle-governance.md)
 
 Estos dos documentos proponen controles y procesos de referencia. No certifican que exista una solución de custodia, rotación automatizada de claves, mecanismo de actualización de contratos, comité de releases ni proceso formal de aprobación. Su adopción requiere validar primero la configuración y las capacidades reales del MVP.
+
+
+## Seguridad, evidencia y control financiero avanzado
+
+- [Modelo de amenazas de seguridad de wallets](wallet-security-threat-model.md)
+- [Metodología de reconciliación de donaciones](donation-reconciliation-methodology.md)
+- [Especificación de transiciones de estado de contratos](contract-state-transition-specification.md)
+- [Cadena de custodia de evidencia financiera](financial-evidence-chain-of-custody.md)
+- [Marco de aseguramiento de autorización de transacciones](transaction-authorization-assurance-framework.md)
+- [Evaluación de actualizabilidad de contratos inteligentes](smart-contract-upgradeability-assessment.md)
+- [Protocolo de investigación de discrepancias financieras](financial-discrepancy-investigation-protocol.md)
+- [Política de autorización de despliegues de contratos](contract-deployment-authorization-policy.md)
+- [Procedimientos de retiro de contratos inteligentes](smart-contract-retirement-procedures.md)
+- [Estándar de preservación de evidencia criptográfica](cryptographic-evidence-preservation-standard.md)
+
+Estos diez documentos son marcos de análisis y controles propuestos. No representan funcionalidades ya implementadas, auditorías completadas, transacciones financieras reales, mecanismos de actualización disponibles ni procedimientos institucionales formalmente aprobados.
