@@ -1,6 +1,10 @@
-# KYC/KYB challenge evaluation matrix
+# PACTO — Matriz de evaluación del reto KYC/KYB
 
-This matrix maps the implementation to the challenge rubric and distinguishes
+**Proyecto:** PACTO · **Equipo:** Juanda y Santi · **Track:** KYC/KYB · **Red:** Stellar Testnet
+
+Consulta primero la [visión integral de PACTO](pacto-project-overview.md), el [README principal](../README.md) y la [guía de entrega](../SUBMISSION.md).
+
+Esta matriz evalúa la respuesta de PACTO al reto KYC/KYB. Distingue
 repository evidence from proof that must be produced in a live demonstration.
 A helper, unit test or offline fixture is not evidence of a successful
 provider-backed KYC/KYB decision.
