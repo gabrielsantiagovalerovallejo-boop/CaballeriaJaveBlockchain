@@ -4,7 +4,7 @@ For the evaluator-facing overview, start with the [submission guide](../SUBMISSI
 
 The repository documentation is organised around **Proof of Spend**, the Soroban reference contracts, the KYC/KYB funding control, the public browser demo and the tools used to inspect the public record.
 
-**Live KYC/KYB demo:** [Open the deployed application](https://caballeriajaveblockchain-santimaxx.vercel.app).
+**Live KYC/KYB demo — PACTO:** [Open the deployed application](https://caballeriajaveblockchain-santimaxx.vercel.app). The public interface uses the PACTO identity and credits Truway, Stellar and The BAF Network in its footer.
 
 ## Project and architecture
 
