@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Refreshed the deployed KYC/KYB browser demo under the **PACTO** brand, including the embedded handshake identity, partner acknowledgements for Truway, Stellar and The BAF Network, and the existing live registry, six-transaction verification and public-address testing experience. The production HTML is synchronized into `web/index.html` by the dedicated GitHub Actions workflow.
 - Updated the public KYC/KYB browser demo with automatic 10-second refresh, local/UTC clock and ledger timing, six historical transaction checks with XDR decoding, and arbitrary public-address testing; documented the complete Vercel deployment package under `web/`.
 
 - `budget-treasury` 0.5.0, reference implementation of Proof of Spend (`proof-of-spend/1`) with the mandatory donor-KYC and configured-foundation-KYB gate on the accounting `fund` entrypoint:
