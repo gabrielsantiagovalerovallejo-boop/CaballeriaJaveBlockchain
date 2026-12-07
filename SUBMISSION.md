@@ -93,3 +93,7 @@ We also appreciate the mentors, reviewers and participants who contributed their
 
 **With gratitude,**  
 **Juanda y Santi**
+
+## 10. License
+
+This project is distributed under the **Apache License, Version 2.0**. The complete license text is available in the repository's [`LICENSE`](LICENSE) file. Copyright and attribution notices included with individual files or third-party components remain applicable.

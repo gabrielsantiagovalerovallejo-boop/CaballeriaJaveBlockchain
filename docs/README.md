@@ -41,3 +41,7 @@ The repository documentation is organised around **Proof of Spend**, the Soroban
 Per-contract interface references live beside the code in each `contracts/<name>/README.md`.
 Security reviews are in [`../audits/`](../audits/). The documentation site also contains
 English and Spanish guides and diagrams: [truway.gitbook.io/docs](https://truway.gitbook.io/docs).
+
+## License
+
+The repository includes the full [Apache License, Version 2.0](../LICENSE). See the root [README](../README.md) for the project license reference.
