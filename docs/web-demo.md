@@ -2,100 +2,93 @@
 
 **Equipo: Juanda y Santi - Reto KYC/KYB**
 
-## Objetivo
+**Producción:** [Abrir demo](https://caballeriajaveblockchain-santimaxx.vercel.app)
 
-La página `web/index.html` es una interfaz web de consulta para presentar el estado de verificación de un donante y una fundación registrados en el contrato `kyc-registry` de Stellar Testnet. Su propósito es hacer visible, en lenguaje sencillo, cómo la verificación de ambas partes determina si la operación de financiación está autorizada por la lógica KYC/KYB del proyecto.
+## Propósito y alcance
 
-La interfaz está identificada con el nombre del equipo **“Juanda y Santi - Reto KYC/KYB”**.
+La página web/index.html es una interfaz pública de consulta para el contrato kyc-registry desplegado en Stellar Testnet. Presenta el KYC del donante, el KYB de la fundación y el resultado de is_pair_verified, para explicar cuándo la pareja cumple la condición de autorización que utiliza el fund contable de budget-treasury.
 
-## Qué muestra la página
+Es una demostración **de solo lectura**. No conecta wallets, no solicita semillas ni claves, no firma ni transmite transacciones, no ejecuta set_status ni fund, y no mueve XLM ni USDC. “Donación permitida” significa que las verificaciones consultadas están aprobadas y vigentes; no significa que se haya realizado una donación o transferencia.
 
-- **Estado general:** muestra “Donación permitida” cuando `is_pair_verified` confirma que ambas partes están verificadas, o “Donación bloqueada” cuando la pareja no cumple la condición.
-- **Tarjeta del donante:** consulta el registro KYC de la dirección configurada y muestra si está aprobado y vigente, revocado, rechazado, sin verificar o vencido.
-- **Tarjeta de la fundación:** realiza la consulta equivalente para el registro KYB.
-- **Selector de perspectiva:** los botones “Donante” y “Fundación” cambian el texto explicativo para presentar la confianza desde el punto de vista de cada parte. No cambian los datos ni el estado on-chain.
-- **Actualizar:** vuelve a consultar el ledger, los dos registros y la verificación conjunta para reflejar los cambios recientes.
-- **Privacidad:** explica qué metadatos son públicos en Stellar y qué datos personales permanecen fuera de la cadena.
-- **Evidencia on-chain:** presenta enlaces a las transacciones de aprobación, revocación y re-aprobación registradas en Stellar Expert.
+## Funcionalidades de la versión actual
 
-## Cómo funciona técnicamente
+- **Estado en vivo:** banner destacado “EN VIVO” con el resultado conjunto “Donación permitida” o “Donación bloqueada”.
+- **Actualización automática:** vuelve a consultar el registro cada 10 segundos; también permite actualización manual. Si el RPC no responde, informa el error y vuelve a intentar en la siguiente lectura.
+- **Reloj y referencia de red:** muestra hora local, hora UTC, ledger actual, antigüedad de la última lectura y cuenta regresiva para la siguiente.
+- **Detalle por contraparte:** tarjetas separadas para KYC del donante y KYB de la fundación, con estado y vigencia.
+- **Perspectiva de lectura:** selector Donante/Fundación cambia el texto explicativo, no las direcciones ni el resultado on-chain.
+- **“Compruébalo tú mismo”:** permite contrastar el estado consultado y verificar las seis transacciones históricas incluidas en la demo.
+- **Verificación de transacciones:** consulta Horizon de Testnet con respaldo en Soroban RPC, comprueba el resultado exitoso, ledger y fecha, decodifica la operación y contrasta contrato, función set_status, sujeto, tipo KYC/KYB y estado. También compara el último cambio registrado para cada sujeto con el estado actual.
+- **Prueba con otra dirección:** permite introducir una dirección Stellar pública o generar una dirección nueva para consultar el comportamiento del registro como donante o fundación. La generación es local y no crea ni financia una cuenta.
+- **Evidencia externa:** ofrece enlaces al explorador Stellar Expert y comandos de consulta CLI con --send=no.
 
-La aplicación es un único archivo HTML con CSS y JavaScript integrados. Carga la versión fijada `@stellar/stellar-sdk@13.3.0` desde jsDelivr y consulta el RPC de Stellar Testnet en:
+La lista de seis transacciones es una lista de evidencia curada dentro del HTML. Si se agregan nuevas transacciones, se debe actualizar el arreglo TX de web/index.html y mantener sus datos en orden cronológico.
 
-`https://soroban-testnet.stellar.org`
+## Contratos y datos de demostración
 
-El archivo incluye la configuración de solo lectura para:
+La fuente de verdad para identificadores, hashes, revisiones y configuración de despliegue es [deployments/testnet.json](../deployments/testnet.json).
 
 | Elemento | Valor |
 |---|---|
-| Contrato registry | `CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX` |
-| Donante de demostración | `GCXQRS6LSSI2GDQM7O4PKTG6OTUWUW3I253G55CYLCR2GRDRGYZLIIJ6` |
-| Fundación de demostración | `GDX52SDXRXJN5EQGAQKIF6Z3XR2DWBGJIXRFKHORBH5U2NXWTCRQSIPJ` |
+| Red | Stellar Testnet |
+| RPC | https://soroban-testnet.stellar.org |
+| Contrato kyc-registry | CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX |
+| Donante ficticio | GCXQRS6LSSI2GDQM7O4PKTG6OTUWUW3I253G55CYLCR2GRDRGYZLIIJ6 |
+| Fundación ficticia | GDX52SDXRXJN5EQGAQKIF6Z3XR2DWBGJIXRFKHORBH5U2NXWTCRQSIPJ |
 
-Al cargar o actualizar, la página:
+Las direcciones y los estados del ledger son públicos. Los perfiles usados en el ejercicio son ficticios; no se publican nombres, customer IDs SEP-12, JWT ni documentos de identidad.
 
-1. Obtiene el ledger más reciente con `getLatestLedger()`.
-2. Construye llamadas de lectura a `get_verification` para consultar el KYC del donante y el KYB de la fundación.
-3. Llama a `is_pair_verified` para obtener el resultado conjunto de la pareja donante–fundación.
-4. Compara el estado y `expires_at_ledger` de cada registro con el ledger actual para determinar si la aprobación sigue vigente.
-5. Actualiza las tarjetas, el banner general, el texto de contexto y la hora/ledger de consulta.
+## Cómo funciona técnicamente
 
-Las llamadas a Soroban se ejecutan mediante simulación RPC de transacciones de lectura; la página no firma ni envía transacciones. El objeto de cuenta utilizado para construir las llamadas solo sirve como fuente técnica de la simulación. No se requiere una secret key, frase semilla, JWT ni conexión de wallet.
+La aplicación es un único archivo HTML con CSS y JavaScript integrados. Carga Stellar SDK 13.3.0 desde jsDelivr y consulta el RPC de Stellar Testnet.
 
-## Cómo ejecutar la demo localmente
+En cada ciclo de lectura obtiene el ledger más reciente, simula las llamadas get_verification para el KYC del donante y el KYB de la fundación, simula is_pair_verified, compara estado y expires_at_ledger con el ledger actual y actualiza tarjetas, banner, reloj y temporizador.
 
-Requisitos: Python 3 instalado y conexión a internet para descargar el SDK y consultar Stellar Testnet.
+Para comprobar las transacciones históricas, la interfaz consulta servicios públicos de Testnet, obtiene el XDR y decodifica la operación para contrastarla con la evidencia esperada. Esta verificación de historial es independiente de la lectura del estado actual del registro.
+
+Las llamadas de lectura Soroban se realizan mediante simulación RPC. No requieren firma ni una secret key. La prueba con una dirección distinta tampoco concede permisos ni escribe datos en la cadena.
+
+## Ejecutar localmente
+
+Requisitos: Python 3 y conexión a internet para cargar el SDK y consultar los servicios de Stellar.
 
 Desde la raíz del repositorio:
 
-```bash
-cd web
-python3 -m http.server 8080
-```
+    cd web
+    python3 -m http.server 8080
 
-Mantén abierta la terminal mientras utilizas la página. Abre en el navegador:
+Abre http://localhost:8080. Mantén abierta la terminal y pulsa Ctrl+C para detener el servidor. Se recomienda HTTP local en lugar de abrir el HTML con file://.
 
-[http://localhost:8080](http://localhost:8080)
+## Guion de demostración
 
-Para detener el servidor local, vuelve a la terminal y pulsa `Ctrl+C`.
+1. Abre la demo de producción y espera la lectura del ledger.
+2. Explica el banner y las tarjetas: KYC corresponde al donante y KYB a la fundación.
+3. Muestra el reloj, ledger y actualización automática cada 10 segundos.
+4. Cambia la perspectiva Donante/Fundación y aclara que solo cambia el texto explicativo.
+5. Pulsa “Verificar las 6 transacciones ahora” y revisa el resultado de cada evidencia.
+6. Introduce una dirección Stellar pública distinta o genera una nueva para mostrar cómo una dirección sin registro válido queda bloqueada.
+7. Si un operador autorizado revoca o reaprueba una verificación en Testnet siguiendo [kyc-testnet.md](kyc-testnet.md), espera el siguiente ciclo o pulsa Actualizar para observar el cambio.
+8. Recalca que la interfaz no ejecuta fund; solo refleja la condición KYC/KYB consultada.
 
-No se recomienda abrir el archivo con doble clic (`file://`); servirlo por HTTP local evita restricciones del navegador y reproduce el modo de uso documentado.
+Cambiar un estado requiere una transacción firmada por el verificador principal o un delegado autorizado. Nunca se debe intentar hacerlo desde la página pública.
 
-## Guion recomendado para la presentación
+## Despliegue en Vercel
 
-1. Abre la página y espera a que termine la consulta. Comprueba que el banner indique “Donación permitida” si ambas verificaciones están activas.
-2. Señala las tarjetas separadas: el donante debe tener KYC aprobado y la fundación KYB aprobado.
-3. Pulsa “Donante” y “Fundación” para mostrar cómo cambia la explicación según la perspectiva. Aclara que el selector es solo de presentación.
-4. En otra terminal, un operador autorizado puede cambiar el estado de una verificación en Testnet mediante el procedimiento documentado en [`docs/kyc-testnet.md`](kyc-testnet.md). No ejecutes estos comandos durante una presentación si no tienes preparadas las identidades y variables de entorno correctas.
-5. Pulsa “↻ Actualizar”. Si una de las partes fue revocada, la página debe mostrar “Donación bloqueada” y el estado individual correspondiente.
-6. Restaura la aprobación con una expiración futura válida y vuelve a pulsar “Actualizar”. El banner debe regresar a “Donación permitida”.
+El sitio es estático y no requiere proceso de compilación. Los archivos de despliegue se mantienen juntos en web/: index.html, README.md, vercel.json y .gitignore.
 
-**Importante:** cambiar el estado del registro mediante `set_status` sí requiere una transacción firmada por una identidad verificadora autorizada. La página HTML no realiza esa operación; únicamente refleja el estado que ya existe en la red.
+Para reproducir el despliegue, configura el Root Directory del proyecto de Vercel como web, preset Other, sin build command ni output directory. Después de modificar web/index.html o web/vercel.json, publica un nuevo deployment y verifica la URL pública. El workflow sync-production-demo.yml sincroniza el HTML servido por producción hacia web/index.html; no recupera archivos fuente auxiliares del proyecto Vercel, por lo que README, configuración y archivos de exclusión se mantienen versionados por separado.
 
 ## Qué demuestra y qué no demuestra
 
-La página demuestra una consulta interactiva y en vivo del estado KYC/KYB de las dos direcciones configuradas y del resultado de `is_pair_verified` en Stellar Testnet. Facilita al jurado observar cómo una revocación cambia el resultado conjunto sin exponer documentos ni datos personales.
+La demo permite observar el estado KYC/KYB de dos sujetos de Testnet, consultar el resultado conjunto del contrato, contrastar transacciones históricas y probar direcciones públicas adicionales.
 
-La página **no ejecuta una donación**, no llama a la operación `fund`, no mueve XLM ni USDC y no sustituye el flujo de SEP-10/SEP-12. Las pruebas documentadas de `fund` en este proyecto fueron simulaciones con `--send=no`; por tanto, el banner “Donación permitida” representa que la pareja cumple la condición KYC/KYB consultada, no que se haya transferido dinero.
+No demuestra identidad civil, calidad de la revisión humana, cumplimiento legal, una transferencia real, disponibilidad permanente del RPC ni seguridad de producción. SEP-10 demuestra control de una cuenta Stellar, no identidad legal. La asociación entre un caso SEP-12 y una dirección Stellar es un proceso externo revisado por personas.
 
-La interfaz usa datos ficticios y direcciones públicas de Testnet. Requiere internet y disponibilidad del RPC de Stellar Testnet y del CDN de jsDelivr. Si la consulta falla, la página muestra un mensaje de error en lugar de asumir que la verificación está aprobada.
-
-## Demo publicada en producción
-
-La versión pública para evaluación está desplegada en Vercel:
-
-**[https://caballeriajaveblockchain-santimaxx.vercel.app](https://caballeriajaveblockchain-santimaxx.vercel.app)**
-
-El código fuente de la aplicación se mantiene en este repositorio en `web/index.html`. La configuración de encabezados y rutas de Vercel está en [`web/vercel.json`](../web/vercel.json). Para reproducir el despliegue desde este repositorio, configura el **Root Directory** del proyecto de Vercel como `web`, utiliza el preset **Other** y deja vacíos el comando de build y el directorio de salida: es un sitio estático sin proceso de compilación.
-
-Cuando se actualice `web/index.html` o `web/vercel.json`, publica el nuevo despliegue desde Vercel. Comprueba la URL pública después de cada despliegue.
-
-La página es una demostración de solo lectura en Stellar Testnet; la publicación en Vercel no cambia sus límites funcionales ni convierte el sistema en un servicio de identidad de producción.
+Las pruebas de la puerta de fondeo documentadas para esta entrega fueron simulaciones CLI con --send=no; no se debe presentar el banner como evidencia de una transacción fund broadcast. Los WASM desplegados en el manifiesto Testnet tienen build_verified: false y no cuentan con atestación SEP-55. Los informes de revisión del repositorio son revisiones internas, no auditorías independientes.
 
 ## Archivos relacionados
 
-- Interfaz: [`web/index.html`](../web/index.html)
-- Guía de implementación: [`docs/kyc-kyb.md`](kyc-kyb.md)
-- Walkthrough de Testnet: [`docs/kyc-testnet.md`](kyc-testnet.md)
-- Controles de confianza: [`docs/kyc-kyb-trust-controls.md`](kyc-kyb-trust-controls.md)
-- Documentación principal: [`README.md`](../README.md)
+- [Interfaz](../web/index.html) · [README de la web](../web/README.md) · [Configuración Vercel](../web/vercel.json)
+- [README principal](../README.md) · [Submission](../SUBMISSION.md)
+- [Implementación KYC/KYB](kyc-kyb.md) · [Walkthrough Testnet](kyc-testnet.md)
+- [Arquitectura](architecture.md) · [Matriz de evaluación](kyc-kyb-evaluation-matrix.md)
