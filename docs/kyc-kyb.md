@@ -1,6 +1,8 @@
-# Donor and organisation verification
+# Implementación KYC/KYB de PACTO
 
-See the [challenge evaluation matrix](kyc-kyb-evaluation-matrix.md) for rubric coverage, live-demo evidence and remaining external completion gates.
+**PACTO** es la solución de Juanda y Santi al reto KYC/KYB de Legacy Ledger. Esta guía describe la implementación técnica de la capa de confianza: autenticación SEP-10, expedientes SEP-12, revisión humana y registro de decisiones KYC/KYB en Soroban.
+
+Empieza por la [visión integral de PACTO](pacto-project-overview.md) para comprender el problema, el recorrido completo y la relación con la tesorería. Consulta la [matriz de evaluación](kyc-kyb-evaluation-matrix.md) para ver la evidencia del reto y los límites de la entrega.
 
 The [status example](../examples/sep12_status.py) reads the [SEP-12] status of an existing
 customer at a Stellar anchor. Use the donor role to check a KYC profile, or the organisation
