@@ -303,3 +303,11 @@ The following 56 references add specialized perspectives across seven areas. Whe
 - [Impact Verification Evidence Framework](impact-transparency-measurement/impact-verification-evidence-framework.md)
 
 **Status note:** these are documentation frameworks and proposals. Their inclusion does not mean that monitoring, integrations, continuity exercises, supplier controls, public reporting pipelines, compliance reviews, or impact evaluations are implemented, tested, legally approved, or operational.
+
+
+## Seguridad criptográfica y gobernanza del ciclo de vida de contratos
+
+- [Gestión del ciclo de vida de claves criptográficas](cryptographic-key-lifecycle-management.md)
+- [Gobernanza del ciclo de vida de contratos inteligentes](smart-contract-lifecycle-governance.md)
+
+Estos dos documentos proponen controles y procesos de referencia. No certifican que exista una solución de custodia, rotación automatizada de claves, mecanismo de actualización de contratos, comité de releases ni proceso formal de aprobación. Su adopción requiere validar primero la configuración y las capacidades reales del MVP.
