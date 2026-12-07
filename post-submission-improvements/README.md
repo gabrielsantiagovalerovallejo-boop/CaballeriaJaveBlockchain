@@ -153,3 +153,76 @@ Los documentos de esta carpeta son material explicativo complementario, no nueva
 - [Marco de medición de impacto](research-impact-scalability/impact-measurement-framework.md)
 - [Análisis comparativo de arquitecturas](research-impact-scalability/comparative-architecture-analysis.md)
 - [Escenarios de evolución futura del sistema](research-impact-scalability/future-system-evolution-scenarios.md)
+
+
+## Arquitectura empresarial y diseño de sistemas
+- [Enterprise Architecture Reference](enterprise-architecture/enterprise-architecture-reference.md)
+- [System Context and Boundary Model](enterprise-architecture/system-context-and-boundary-model.md)
+- [Architecture Principles Catalog](enterprise-architecture/architecture-principles-catalog.md)
+- [Architectural Trade-off Analysis](enterprise-architecture/architectural-trade-off-analysis.md)
+- [Component Ownership Matrix](enterprise-architecture/component-ownership-matrix.md)
+- [System Interface Catalog](enterprise-architecture/system-interface-catalog.md)
+- [Logical and Physical Architecture Mapping](enterprise-architecture/logical-and-physical-architecture-mapping.md)
+- [Architecture Evolution Decision Framework](enterprise-architecture/architecture-evolution-decision-framework.md)
+
+### Auditoría avanzada y aseguramiento
+- [Independent Audit Preparation Framework](advanced-assurance/independent-audit-preparation-framework.md)
+- [Audit Evidence Sufficiency Matrix](advanced-assurance/audit-evidence-sufficiency-matrix.md)
+- [Control Effectiveness Assessment](advanced-assurance/control-effectiveness-assessment.md)
+- [Security Assurance Case](advanced-assurance/security-assurance-case.md)
+- [Threat-to-Control Traceability Matrix](advanced-assurance/threat-to-control-traceability-matrix.md)
+- [Audit Finding Lifecycle](advanced-assurance/audit-finding-lifecycle.md)
+- [Remediation Verification Framework](advanced-assurance/remediation-verification-framework.md)
+- [Assurance Limitations Register](advanced-assurance/assurance-limitations-register.md)
+
+### Gestión de riesgos institucionales
+- [Enterprise Risk Management Framework](enterprise-risk/enterprise-risk-management-framework.md)
+- [Risk Appetite and Tolerance Model](enterprise-risk/risk-appetite-and-tolerance-model.md)
+- [Risk Ownership Matrix](enterprise-risk/risk-ownership-matrix.md)
+- [Residual Risk Assessment Methodology](enterprise-risk/residual-risk-assessment-methodology.md)
+- [Risk Dependency Mapping](enterprise-risk/risk-dependency-mapping.md)
+- [Emerging Risk Monitoring Framework](enterprise-risk/emerging-risk-monitoring-framework.md)
+- [Risk Acceptance Decision Records](enterprise-risk/risk-acceptance-decision-records.md)
+- [Institutional Risk Reporting Model](enterprise-risk/institutional-risk-reporting-model.md)
+
+### Gestión de activos digitales y tesorería
+- [Digital Asset Lifecycle Framework](digital-asset-treasury/digital-asset-lifecycle-framework.md)
+- [Treasury Control Architecture](digital-asset-treasury/treasury-control-architecture.md)
+- [Asset Custody Responsibility Model](digital-asset-treasury/asset-custody-responsibility-model.md)
+- [Wallet Governance Framework](digital-asset-treasury/wallet-governance-framework.md)
+- [Transaction Authorization Policy](digital-asset-treasury/transaction-authorization-policy.md)
+- [Treasury Reconciliation Procedures](digital-asset-treasury/treasury-reconciliation-procedures.md)
+- [Asset Exposure Assessment](digital-asset-treasury/asset-exposure-assessment.md)
+- [Financial Exception Management Framework](digital-asset-treasury/financial-exception-management-framework.md)
+
+### Identidad, confianza y verificación avanzada
+- [Decentralized Identity Architecture Reference](advanced-identity-trust/decentralized-identity-architecture-reference.md)
+- [Identity Proofing Methodology](advanced-identity-trust/identity-proofing-methodology.md)
+- [Credential Assurance Framework](advanced-identity-trust/credential-assurance-framework.md)
+- [Verifier Trust Assessment](advanced-identity-trust/verifier-trust-assessment.md)
+- [Identity Evidence Provenance Model](advanced-identity-trust/identity-evidence-provenance-model.md)
+- [Revocation and Suspension Policy](advanced-identity-trust/revocation-and-suspension-policy.md)
+- [Identity Assurance Governance Model](advanced-identity-trust/identity-assurance-governance-model.md)
+- [Trust Relationship Mapping](advanced-identity-trust/trust-relationship-mapping.md)
+
+### Calidad, mantenimiento y ciclo de vida del software
+- [Software Maintenance Strategy](software-lifecycle/software-maintenance-strategy.md)
+- [Technical Debt Prioritization Framework](software-lifecycle/technical-debt-prioritization-framework.md)
+- [Software Change Impact Assessment](software-lifecycle/software-change-impact-assessment.md)
+- [Regression Risk Classification](software-lifecycle/regression-risk-classification.md)
+- [Code Ownership and Stewardship Model](software-lifecycle/code-ownership-and-stewardship-model.md)
+- [Software Lifecycle Governance](software-lifecycle/software-lifecycle-governance.md)
+- [Technical Documentation Coverage Matrix](software-lifecycle/technical-documentation-coverage-matrix.md)
+- [Engineering Decision Traceability Framework](software-lifecycle/engineering-decision-traceability-framework.md)
+
+### Evaluación externa, madurez y preparación institucional
+- [Institutional Maturity Model](institutional-readiness/institutional-maturity-model.md)
+- [External Evaluator Assessment Guide](institutional-readiness/external-evaluator-assessment-guide.md)
+- [Project Readiness Evidence Matrix](institutional-readiness/project-readiness-evidence-matrix.md)
+- [Technology Adoption Assessment](institutional-readiness/technology-adoption-assessment.md)
+- [Operational Maturity Scorecard](institutional-readiness/operational-maturity-scorecard.md)
+- [Sustainability Assessment Framework](institutional-readiness/sustainability-assessment-framework.md)
+- [Institutional Deployment Prerequisites](institutional-readiness/institutional-deployment-prerequisites.md)
+- [Independent Review Readiness Framework](institutional-readiness/independent-review-readiness-framework.md)
+
+Estos 56 documentos amplían el expediente con marcos de referencia y propuestas. Su inclusión no significa que las políticas, controles, procesos o evaluaciones descritos hayan sido aprobados, ejecutados o verificados.
