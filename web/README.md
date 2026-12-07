@@ -1,79 +1,67 @@
-# Truway · Página de verificación KYC/KYB (demo en vivo)
+# Truway · Página de verificación KYC/KYB
 
 **Equipo:** Juanda y Santi · **Reto:** KYC/KYB sobre Stellar
 
-Página web de **solo lectura** que consulta en vivo el contrato `kyc-registry` en
-**Stellar Testnet** y muestra si una donación está permitida:
+**Demo en producción:** [Abrir demo](https://caballeriajaveblockchain-santimaxx.vercel.app)
 
-- ✅ **Donación permitida**: el donante (KYC) y la fundación (KYB) están verificados y vigentes.
-- ⛔ **Donación bloqueada**: falta verificar a una de las dos partes o su verificación fue revocada o venció.
+Esta aplicación estática consulta el contrato kyc-registry en **Stellar Testnet** y muestra si el donante (KYC) y la fundación (KYB) tienen verificaciones aprobadas y vigentes. El resultado conjunto procede de is_pair_verified.
 
-No firma ni envía transacciones, no pide llaves y no muestra datos personales.
-Solo estado, tipo y vigencia viven en la cadena; los documentos se quedan en el anchor.
+## Funcionalidades
 
-## Novedades de esta versión
+- Banner destacado **EN VIVO** con “Donación permitida” o “Donación bloqueada”.
+- Lectura automática del estado cada 10 segundos y actualización manual.
+- Reloj con segundos, hora local y UTC, ledger actual, tiempo desde la última lectura y cuenta regresiva a la próxima.
+- Tarjetas independientes para KYC del donante y KYB de la fundación.
+- Selector de perspectiva Donante/Fundación, solo explicativo.
+- Sección **Compruébalo tú mismo** con lectura del estado y verificación de seis transacciones históricas.
+- Comprobación de transacciones en Horizon Testnet con respaldo en Soroban RPC: estado SUCCESS, ledger, fecha y decodificación de contrato, función set_status, sujeto, tipo y estado.
+- Consulta de cualquier dirección Stellar pública o generación local de una dirección nueva para probar el resultado de la verificación.
+- Enlaces a Stellar Expert y comandos CLI de solo simulación (--send=no).
 
-- **Letrero GRANDE «EN VIVO»** con punto parpadeante, y una etiqueta «EN VIVO» fija en la barra superior.
-- **Contador de tiempo en vivo, mucho más grande:** reloj con segundos (hora local y UTC), ledger actual de
-  Stellar, «última lectura hace N s» y cuenta regresiva a la «próxima lectura».
-- **Lectura automática cada 10 segundos:** si el verificador revoca o reaprueba a alguien durante la demo,
-  el banner cambia solo, sin pulsar nada. Si la red no responde, la página lo dice y reintenta.
-- **Sección «Compruébalo tú mismo»** para el jurado y cualquier visitante (sin wallet ni claves):
-  1. Ver el estado en vivo leído del contrato.
-  2. Botón que **verifica las 6 transacciones directamente en la red** (Horizon testnet, con respaldo en el RPC de
-     Soroban): confirma `SUCCESS`, ledger y fecha, y decodifica la transacción para comprobar contrato,
-     función `set_status`, dirección afectada, tipo (Kyc/Kyb) y estado fijado. Además compara el último
-     movimiento de cada parte con el estado actual del contrato.
-  3. Probar **cualquier dirección Stellar** (o generar una nueva, solo pública) como donante o fundación:
-     una dirección nunca verificada sale «Donación bloqueada»; el donante real sale «Donación permitida».
-  4. (Opcional) Enlaces a Stellar Expert y comandos de Stellar CLI con `--send=no` para contrastar.
+## Privacidad y límites
 
-La página sigue siendo de solo lectura: no firma ni envía transacciones. Solo el verificador autorizado puede
-ejecutar `set_status`.
+La aplicación es **de solo lectura**. No conecta una wallet, no solicita claves, no firma ni transmite transacciones y no llama a fund ni set_status. La generación de una dirección de prueba no la financia ni crea una cuenta en la red.
 
-## Demo
+“Donación permitida” indica únicamente que el par consultado cumple la condición KYC/KYB del registro; no demuestra que se haya transferido dinero. Los perfiles de demostración son ficticios. La página no muestra customer IDs SEP-12, JWT ni documentos personales.
 
-[**Abrir demo en producción (Vercel)**](https://caballeriajaveblockchain-santimaxx.vercel.app)
-
-## Datos de la demo (testnet, ficticios y públicos)
+## Configuración de Testnet
 
 | Elemento | Valor |
 |---|---|
-| Registro `kyc-registry` | `CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX` |
-| Donante | `GCXQRS6LSSI2GDQM7O4PKTG6OTUWUW3I253G55CYLCR2GRDRGYZLIIJ6` |
-| Fundación | `GDX52SDXRXJN5EQGAQKIF6Z3XR2DWBGJIXRFKHORBH5U2NXWTCRQSIPJ` |
-| Red | Stellar Testnet (`https://soroban-testnet.stellar.org`) |
+| Registro | CD6KKQUGBQFIC7KDJFRDIFBW7OAJFG6QWJCFNE3DDO7DUDHYU4TVJ7AX |
+| Donante de prueba | GCXQRS6LSSI2GDQM7O4PKTG6OTUWUW3I253G55CYLCR2GRDRGYZLIIJ6 |
+| Fundación de prueba | GDX52SDXRXJN5EQGAQKIF6Z3XR2DWBGJIXRFKHORBH5U2NXWTCRQSIPJ |
+| RPC | https://soroban-testnet.stellar.org |
 
-## Probarlo en local
+La fuente de verdad para los contratos desplegados es [deployments/testnet.json](../deployments/testnet.json).
 
-Desde este directorio (`web/`):
+## Ejecutar localmente
 
-```bash
-python3 -m http.server 8080
-```
+Desde este directorio:
 
-Abre http://localhost:8080 (necesita internet).
+    python3 -m http.server 8080
 
-## Ver el cambio de estado en vivo
+Abre http://localhost:8080. Se necesita internet para descargar Stellar SDK desde jsDelivr y consultar los servicios públicos de Testnet.
 
-1. Con la página en verde, revoca una verificación con `set_status` (ver `docs/kyc-testnet.md`
-   en el repositorio principal).
-2. Espera a la próxima lectura (máx. 10 s) o pulsa **Actualizar**: el banner pasa a rojo.
-3. Reaprueba: la página regresa a verde sola.
+## Actualizar la evidencia de transacciones
 
-Si haces una revocación o aprobación nueva durante la demo y quieres que aparezca en la lista de
-verificación del paso 2, agrega una fila al arreglo `TX` de `index.html`:
-`["Texto del evento","<hash>","donor|foundation","Kyc|Kyb","Approved|Revoked"]` (en orden cronológico).
+El arreglo TX en index.html contiene las seis transacciones históricas que la página verifica. Si se incorpora una nueva aprobación, revocación o re-aprobación, actualiza ese arreglo con la descripción, hash, contraparte, tipo y estado correspondientes. Mantén el orden cronológico y confirma que el hash pertenece a una transacción exitosa del contrato esperado.
 
 ## Despliegue
 
-Es un sitio estático: un solo `index.html`, sin build. En Vercel, usa el preset **Other**,
-sin comando de build y sin directorio de salida. El proyecto está configurado para desplegarse
-desde este directorio (`web/`).
+Sitio estático, sin build. En Vercel configura:
 
-## Repositorio principal
+- Root Directory: web
+- Framework Preset: Other
+- Build Command: vacío
+- Output Directory: vacío
 
-Contratos, SEP-10/SEP-12, pruebas y documentación:
-https://github.com/santimaxx/CaballeriaJaveBlockchain
+Archivos del despliegue: index.html (aplicación), README.md (esta guía), vercel.json (configuración Vercel y encabezados de seguridad) y .gitignore (archivos locales y secretos excluidos del control de versiones).
 
-> Demostración en testnet con datos ficticios. No es un servicio de verificación de identidad en producción.
+El workflow sync-production-demo.yml descarga el HTML servido por Vercel y sincroniza web/index.html. No sustituye el versionado de los demás archivos de configuración y documentación.
+
+## Documentación del proyecto
+
+Consulta la [guía técnica de la demo](../docs/web-demo.md), el [README principal](../README.md) y el [repositorio](https://github.com/santimaxx/CaballeriaJaveBlockchain).
+
+> Demostración en Stellar Testnet con datos ficticios. No es un servicio de verificación de identidad en producción.
