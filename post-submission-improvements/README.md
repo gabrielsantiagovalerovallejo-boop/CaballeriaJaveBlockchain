@@ -81,3 +81,75 @@ Los documentos de esta carpeta son material explicativo complementario, no nueva
 - [Evaluación cualitativa de madurez técnica](engineering-metrics/technical-maturity-assessment.md)
 - [Plantilla de scorecard de calidad](engineering-metrics/engineering-quality-scorecard.md)
 - [Marco de evaluación de complejidad](engineering-metrics/project-complexity-assessment.md)
+
+## Nuevas áreas institucionales y de transparencia
+
+### Gobernanza institucional y organizacional
+- [Marco de gobernanza institucional](institutional-governance/institutional-governance-framework.md)
+- [Matriz de responsabilidades de stakeholders](institutional-governance/stakeholder-responsibility-matrix.md)
+- [Modelo de rendición de cuentas organizacional](institutional-governance/organizational-accountability-model.md)
+- [Política de delegación de verificadores](institutional-governance/verifier-delegation-policy.md)
+- [Modelo de gobernanza multi-organización](institutional-governance/multi-organization-governance-model.md)
+- [Marco de conflictos de interés](institutional-governance/conflict-of-interest-framework.md)
+- [Registros de decisiones de gobernanza](institutional-governance/governance-decision-records.md)
+- [Marco de incorporación de organizaciones](institutional-governance/organizational-onboarding-framework.md)
+
+### Transparencia, trazabilidad y rendición de cuentas
+- [Marco de trazabilidad de donaciones](transparency-accountability/donation-traceability-framework.md)
+- [Modelo de informes públicos de rendición de cuentas](transparency-accountability/public-accountability-reporting-model.md)
+- [Documentación del ciclo de vida de una donación](transparency-accountability/donation-lifecycle-documentation.md)
+- [Marco de evidencia de utilización de fondos](transparency-accountability/fund-utilization-evidence-framework.md)
+- [Metodología de informes de transparencia](transparency-accountability/transparency-reporting-methodology.md)
+- [Modelo de procedencia de donaciones](transparency-accountability/donation-provenance-model.md)
+- [Marco de rendición de cuentas frente a beneficiarios](transparency-accountability/beneficiary-accountability-framework.md)
+- [Metodología de verificación pública](transparency-accountability/public-verification-methodology.md)
+
+### Privacidad, protección de datos y cumplimiento
+- [Clasificación de datos personales](privacy-data-protection/personal-data-classification-framework.md)
+- [Principios de minimización de datos](privacy-data-protection/data-minimization-principles.md)
+- [Evaluación de amenazas a la privacidad](privacy-data-protection/privacy-threat-assessment.md)
+- [Gobernanza de datos off-chain](privacy-data-protection/off-chain-data-governance-model.md)
+- [Política de retención y eliminación de datos](privacy-data-protection/data-retention-and-deletion-policy.md)
+- [Matriz de responsabilidades de privacidad](privacy-data-protection/privacy-responsibility-matrix.md)
+- [Evaluación de terceros encargados del tratamiento](privacy-data-protection/third-party-data-processor-assessment.md)
+- [Marco de respuesta a incidentes de privacidad](privacy-data-protection/privacy-incident-response-framework.md)
+
+### Resiliencia, continuidad y recuperación
+- [Marco de continuidad del negocio](resilience-continuity/business-continuity-framework.md)
+- [Estrategia de recuperación ante desastres](resilience-continuity/disaster-recovery-strategy.md)
+- [Clasificación de severidad de incidentes](resilience-continuity/incident-severity-classification.md)
+- [Playbook de respuesta a incidentes](resilience-continuity/incident-response-playbook.md)
+- [Escenarios de falla de dependencias](resilience-continuity/dependency-failure-scenarios.md)
+- [Procedimientos de recuperación operativa](resilience-continuity/operational-recovery-procedures.md)
+- [Modelo de disponibilidad del servicio](resilience-continuity/service-availability-model.md)
+- [Matriz de escalamiento operativo](resilience-continuity/operational-escalation-matrix.md)
+
+### Arquitectura de datos y trazabilidad técnica
+- [Referencia del modelo canónico de datos](data-architecture-lineage/canonical-data-model-reference.md)
+- [Documentación de linaje de datos](data-architecture-lineage/data-lineage-documentation.md)
+- [Referencia de arquitectura orientada a eventos](data-architecture-lineage/event-driven-architecture-reference.md)
+- [Referencia de transiciones de estado](data-architecture-lineage/state-transition-reference.md)
+- [Modelo de consistencia de datos](data-architecture-lineage/data-consistency-model.md)
+- [Límites de sincronización de datos](data-architecture-lineage/data-synchronization-boundaries.md)
+- [Convenciones de identificadores y nombres](data-architecture-lineage/identifier-and-naming-conventions.md)
+- [Guía de interpretación de datos históricos](data-architecture-lineage/historical-data-interpretation-guide.md)
+
+### Interoperabilidad y evolución del ecosistema Stellar
+- [Mapa de integraciones del ecosistema Stellar](stellar-ecosystem-interoperability/stellar-ecosystem-integration-map.md)
+- [Patrones de interacción con contratos Soroban](stellar-ecosystem-interoperability/soroban-contract-interaction-patterns.md)
+- [Referencia de interoperabilidad de tokens](stellar-ecosystem-interoperability/token-interoperability-reference.md)
+- [Referencia del modelo de cuentas Stellar](stellar-ecosystem-interoperability/stellar-account-model-reference.md)
+- [Consideraciones de confianza entre redes](stellar-ecosystem-interoperability/cross-network-trust-considerations.md)
+- [Marco de interoperabilidad con anchors](stellar-ecosystem-interoperability/anchor-interoperability-framework.md)
+- [Arquitectura de indexación blockchain](stellar-ecosystem-interoperability/blockchain-indexing-architecture.md)
+- [Matriz de compatibilidad de protocolos](stellar-ecosystem-interoperability/protocol-compatibility-matrix.md)
+
+### Investigación, impacto y escalabilidad
+- [Marco de evaluación de escalabilidad](research-impact-scalability/scalability-assessment-framework.md)
+- [Metodología de medición de rendimiento](research-impact-scalability/performance-measurement-methodology.md)
+- [Marco de análisis de costos](research-impact-scalability/cost-analysis-framework.md)
+- [Hoja de ruta de adopción institucional](research-impact-scalability/institutional-adoption-roadmap.md)
+- [Estrategia de expansión del ecosistema](research-impact-scalability/ecosystem-expansion-strategy.md)
+- [Marco de medición de impacto](research-impact-scalability/impact-measurement-framework.md)
+- [Análisis comparativo de arquitecturas](research-impact-scalability/comparative-architecture-analysis.md)
+- [Escenarios de evolución futura del sistema](research-impact-scalability/future-system-evolution-scenarios.md)
