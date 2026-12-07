@@ -63,9 +63,7 @@ make deploy NETWORK=testnet DEPLOY_ARGS="--source treasury-deployer --admin <ADM
 The new treasury stores the registry and foundation subject at construction.
 Its `fund` entrypoint calls `is_pair_verified(donor, foundation)` and rejects
 the transfer unless both the donor's KYC and the foundation's KYB are active
-at the same ledger snapshot. The current manifest's pre-existing treasury is
-a legacy demo deployment and does not have this gate; deploy a new instance
-before claiming the integrated trust path.
+at the same ledger snapshot. The active Testnet manifest now records the integrated budget-treasury v0.5.0 deployment with this gate enabled. Check deployments/testnet.json before using any older treasury: retired and legacy instances must not be presented as KYC-gated. Deploy a new instance only when intentionally creating a replacement or a separate test environment.
 
 ## Contract-only smoke test (bypasses SEP-12)
 
