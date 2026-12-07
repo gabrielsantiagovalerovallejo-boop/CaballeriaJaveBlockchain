@@ -11,7 +11,7 @@ The current implementation combines the budget-treasury accounting contract with
 > **Status: pre-release, testnet only.** `budget-treasury` runs on testnet (see
 > [`deployments/testnet.json`](deployments/testnet.json)). Interfaces may change before `v1.0.0`.
 
-> **Submission guide:** start with [`SUBMISSION.md`](SUBMISSION.md) for the project summary, live demo instructions, deployed contract IDs, public evidence and delivery limitations.
+> **Submission guide:** start with [`SUBMISSION.md`](SUBMISSION.md) for the project summary, live demo instructions, deployed contract IDs, public evidence and delivery limitations. The [Legacy Ledger project introduction](docs/legacy-ledger-introduction.md) explains the real-world context and ecosystem alignment.
 
 ## Proof of Spend
 

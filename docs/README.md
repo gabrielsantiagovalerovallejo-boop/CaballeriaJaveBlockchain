@@ -6,6 +6,8 @@ The repository documentation is organised around **Proof of Spend**, the Soroban
 
 ## Project and architecture
 
+- [Legacy Ledger — project introduction](legacy-ledger-introduction.md): real-world context, KYC/KYB track, scope and alignment with the event ecosystem.
+
 | Document | Status | What it covers |
 |---|---|---|
 | [proof-of-spend.md](proof-of-spend.md) | Draft 2 | Open standard: identifiers, events, invariants, report reconstruction and chart registry |

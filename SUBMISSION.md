@@ -15,6 +15,7 @@ The KYC/KYB registry is an integrated trust control: the active `budget-treasury
 ## 2. Start here
 
 - [Project overview and technical status](README.md)
+- [Legacy Ledger project introduction and real-world context](docs/legacy-ledger-introduction.md)
 - [Documentation index](docs/README.md)
 - [System architecture](docs/architecture.md)
 - [Proof of Spend specification](docs/proof-of-spend.md)
