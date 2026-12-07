@@ -7,6 +7,10 @@ provider-backed KYC/KYB decision.
 
 ## 1. Live end-to-end demonstration — 30%
 
+**Public browser evidence**
+
+The [production demo](https://caballeriajaveblockchain-santimaxx.vercel.app) is a read-only Testnet client. It refreshes the registry pair every 10 seconds, displays the latest ledger and local/UTC timing, checks the six curated historical status transactions by decoding their XDR, and allows evaluators to query another public Stellar address. These interface capabilities make the registry behavior easier to inspect; they do not replace the provider-backed SEP-10/SEP-12 evidence or prove a funding transaction.
+
 **Implementation available**
 
 - SEP-10 authentication with anchor discovery, server-signature and challenge
