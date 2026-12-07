@@ -4,6 +4,8 @@ For a concise evaluator-facing overview, see the repository [submission guide](.
 
 The repository documentation is organised around **Proof of Spend**, the Soroban reference contracts, the KYC/KYB funding control and the tools used to inspect the public record.
 
+**Live KYC/KYB demo:** [Open the deployed application](https://caballeriajaveblockchain-santimaxx.vercel.app).
+
 ## Project and architecture
 
 - [Legacy Ledger — project introduction](legacy-ledger-introduction.md): real-world context, KYC/KYB track, scope and alignment with the event ecosystem.

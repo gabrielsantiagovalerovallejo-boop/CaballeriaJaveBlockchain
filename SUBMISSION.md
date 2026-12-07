@@ -27,7 +27,9 @@ The KYC/KYB registry is an integrated trust control: the active `budget-treasury
 
 ## 3. Live read-only demo
 
-The browser demo is in [`web/index.html`](web/index.html) and is labelled **Juanda y Santi - Reto KYC/KYB**.
+**Production URL:** [https://caballeriajaveblockchain-santimaxx.vercel.app](https://caballeriajaveblockchain-santimaxx.vercel.app)
+
+The browser demo is in [`web/index.html`](web/index.html) and is labelled **Juanda y Santi - Reto KYC/KYB**. The deployed Vercel site is the public, read-only version for evaluators; its source and deployment configuration are maintained in `web/`.
 
 Run locally with Python 3:
 

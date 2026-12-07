@@ -22,6 +22,10 @@ and anyone can rebuild a budget execution report or a general ledger from the ev
 
 ## Demo web en vivo — KYC/KYB
 
+<https://caballeriajaveblockchain-santimaxx.vercel.app>
+
+**[Abrir demo en producción →](https://caballeriajaveblockchain-santimaxx.vercel.app)** · [Guía de la demo](docs/web-demo.md)
+
 La interfaz de consulta está en [`web/index.html`](web/index.html) y está identificada como **Juanda y Santi - Reto KYC/KYB**. Muestra en tiempo real el KYC del donante, el KYB de la fundación y el resultado conjunto de `is_pair_verified` en Stellar Testnet. Incluye selector de perspectiva, botón de actualización, explicación de privacidad y enlaces a la evidencia on-chain.
 
 **Ejecutar localmente** (requiere Python 3 e internet):

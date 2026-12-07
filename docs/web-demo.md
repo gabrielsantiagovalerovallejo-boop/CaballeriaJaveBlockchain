@@ -80,13 +80,17 @@ La página **no ejecuta una donación**, no llama a la operación `fund`, no mue
 
 La interfaz usa datos ficticios y direcciones públicas de Testnet. Requiere internet y disponibilidad del RPC de Stellar Testnet y del CDN de jsDelivr. Si la consulta falla, la página muestra un mensaje de error en lugar de asumir que la verificación está aprobada.
 
-## Publicación opcional
+## Demo publicada en producción
 
-El archivo puede servirse localmente como se indicó arriba. También puede publicarse con GitHub Pages desde la rama `main`, siempre que el repositorio tenga Pages habilitado y la ruta esté incluida en el sitio. La dirección pública esperada para este repositorio sería:
+La versión pública para evaluación está desplegada en Vercel:
 
-`https://santimaxx.github.io/CaballeriaJaveBlockchain/web/`
+**[https://caballeriajaveblockchain-santimaxx.vercel.app](https://caballeriajaveblockchain-santimaxx.vercel.app)**
 
-La disponibilidad final depende de la configuración y del despliegue de GitHub Pages; no debe darse por publicada hasta abrir y probar ese enlace.
+El código fuente de la aplicación se mantiene en este repositorio en `web/index.html`. La configuración de encabezados y rutas de Vercel está en [`web/vercel.json`](../web/vercel.json). Para reproducir el despliegue desde este repositorio, configura el **Root Directory** del proyecto de Vercel como `web`, utiliza el preset **Other** y deja vacíos el comando de build y el directorio de salida: es un sitio estático sin proceso de compilación.
+
+Cuando se actualice `web/index.html` o `web/vercel.json`, publica el nuevo despliegue desde Vercel. Comprueba la URL pública después de cada despliegue.
+
+La página es una demostración de solo lectura en Stellar Testnet; la publicación en Vercel no cambia sus límites funcionales ni convierte el sistema en un servicio de identidad de producción.
 
 ## Archivos relacionados
 
