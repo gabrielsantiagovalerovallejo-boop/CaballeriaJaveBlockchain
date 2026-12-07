@@ -1,6 +1,6 @@
 # Truway Soroban Contracts
 
-[![CI](https://github.com/truway-xyz/soroban-contracts/actions/workflows/ci.yml/badge.svg)](https://github.com/truway-xyz/soroban-contracts/actions/workflows/ci.yml)
+[![CI](https://github.com/santimaxx/CaballeriaJaveBlockchain/actions/workflows/ci.yml/badge.svg)](https://github.com/santimaxx/CaballeriaJaveBlockchain/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-truway.gitbook.io-1E42D8.svg)](https://truway.gitbook.io/docs)
 
@@ -10,6 +10,8 @@ The current implementation combines the budget-treasury accounting contract with
 
 > **Status: pre-release, testnet only.** `budget-treasury` runs on testnet (see
 > [`deployments/testnet.json`](deployments/testnet.json)). Interfaces may change before `v1.0.0`.
+
+> **Submission guide:** start with [`SUBMISSION.md`](SUBMISSION.md) for the project summary, live demo instructions, deployed contract IDs, public evidence and delivery limitations.
 
 ## Proof of Spend
 

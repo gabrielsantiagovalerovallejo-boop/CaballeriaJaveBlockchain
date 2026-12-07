@@ -100,10 +100,15 @@ There is no permissionless funding bypass or post-deployment disable switch.
 The deployment helper requires a registry already recorded in the same
 network manifest; mainnet deployment requires its provenance-verified build.
 
-The existing Testnet treasury entry in `deployments/testnet.json` predates
-this gate and is explicitly a demo instance. It must not be presented as a
-KYC-gated treasury. A new treasury deployment is required to exercise the
-integrated trust path.
+The active Testnet deployment recorded in `deployments/testnet.json` is
+`budget-treasury` v0.5.0 and declares `kyc_gate: required`, with the registry
+contract and foundation subject bound at construction. The older v0.4.0
+instance is retained under the manifest's `retired` inventory and is explicitly
+labelled `not_enforced_legacy_demo`; it must not be presented as the integrated
+KYC-gated treasury. The active v0.5.0 deployment is the instance referenced by
+the current README and submission guide. Both deployed WASM records still have
+`build_verified: false` and no SEP-55 release attestation, which is disclosed
+rather than represented as verified release provenance.
 
 The gate covers the accounting `fund` entrypoint. Direct token transfers to
 the treasury address cannot be intercepted by Soroban and do not create a
@@ -135,18 +140,33 @@ author-filtered history; do not imply all 130 commits were exclusively KYC/KYB.
 
 The release workflow now builds and attests both deployable WASM artifacts, checks the KYC registry's `kyc-registry/1` event-schema metadata, and publishes a dedicated `kyc_registry_<tag>.wasm` release asset. The KYC deployment helper can verify the release-asset attestation and workflow provenance before uploading it. CI also checks the registry metadata in the WASM build.
 
-The repository cannot honestly claim a fully completed live challenge until
-all of the following are available:
+## Delivery evidence and disclosed limitations
 
-- A real SEP-10/SEP-12 anchor test environment, including its home domain,
-  published donor and foundation customer types, and required field schema.
-- Two controlled test accounts and fictional donor/foundation data that satisfy
-  that anchor's actual requirements.
-- A funded verifier account and a KYC registry deployed on testnet from the reviewed, provenance-verified release asset; the resulting contract ID, WASM hash, release tag and source commit must be recorded in `deployments/testnet.json`.
-- A new KYC-gated `budget-treasury` deployed with the same registry and the foundation account bound at construction; the manifest must record both addresses.
-- A funding simulation showing rejection when either donor KYC or foundation KYB is missing, revoked or expired, and success only when both are active.
-- Live provider responses and testnet transaction/event evidence.
-- A successful CI run for the exact source commit used to create the release.
+The repository records a completed Testnet demonstration: SEP-10 authentication,
+SEP-12 submissions for fictional donor and foundation profiles (both returned
+`ACCEPTED`), on-chain KYC/KYB approval and revocation transactions, and bilateral
+funding-gate simulations. The root README links the transaction evidence and
+explains which steps were performed manually versus by tooling. The active
+v0.5.0 treasury and registry contract IDs, WASM hashes, source revisions and
+configuration are recorded in `deployments/testnet.json`.
+
+The following are deliberately **not** claimed as completed release guarantees:
+
+- Both Testnet WASM entries remain `build_verified: false` and have no SEP-55
+  provenance attestation.
+- The recorded `fund` success/rejection checks used `--send=no`; they are
+  simulations, not broadcast funding transactions.
+- The historical provider outcomes were written to the registry with
+  `set_status`; the SEP-12 response was not automatically synchronized by
+  `kyc_attest` during that recorded run.
+- SEP-10 proves control of a Stellar account, not legal identity; the
+  SEP-12-case-to-address binding was a human-reviewed off-chain step.
+- This is a Testnet demonstration, not a Mainnet deployment, production
+  identity-verification service, independent security audit or legal-compliance
+  certification.
+
+For evaluator-facing navigation and exact public links, see
+[`SUBMISSION.md`](../SUBMISSION.md).
 
 Do not commit provider credentials, seed phrases, JWTs, customer IDs, identity
 documents or real personal data to satisfy the demonstration checklist.

@@ -1,5 +1,7 @@
 # Documentation
 
+For a concise evaluator-facing overview, see the repository [submission guide](../SUBMISSION.md).
+
 The repository documentation is organised around **Proof of Spend**, the Soroban reference contracts, the KYC/KYB funding control and the tools used to inspect the public record.
 
 ## Project and architecture
