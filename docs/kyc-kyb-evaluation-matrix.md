@@ -32,9 +32,10 @@ The [production demo](https://caballeriajaveblockchain-santimaxx.vercel.app) is 
    profiles and show the provider's actual statuses.
 4. Demonstrate at least one non-accepted state and, if the provider supports it,
    a `NEEDS_INFO` round trip by submitting the exact requested fields.
-5. Deploy the reviewed registry to Stellar testnet; attest donor KYC and
-   foundation KYB only after the reviewer confirms each identity/address
-   binding and case outcome.
+5. Use the active registry deployment recorded in deployments/testnet.json; attest
+   donor KYC and foundation KYB only after the reviewer confirms each
+   identity/address binding and case outcome. The current deployed WASM records
+   remain build_verified: false and have no SEP-55 release attestation.
 6. Show transaction hashes, `verification_updated` events, signer attribution,
    and read-only registry queries. Revoke one approval and show that the other
    subject kind remains independent.
