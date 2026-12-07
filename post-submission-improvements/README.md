@@ -327,3 +327,21 @@ Estos dos documentos proponen controles y procesos de referencia. No certifican 
 - [Estándar de preservación de evidencia criptográfica](cryptographic-evidence-preservation-standard.md)
 
 Estos diez documentos son marcos de análisis y controles propuestos. No representan funcionalidades ya implementadas, auditorías completadas, transacciones financieras reales, mecanismos de actualización disponibles ni procedimientos institucionales formalmente aprobados.
+
+
+## Gobernanza operativa, privacidad y aseguramiento de dependencias
+
+- [Metodología de evaluación de impacto en privacidad](privacy-impact-assessment-methodology.md)
+- [Gobernanza de decisiones de revisión KYC/KYB](kyc-kyb-reviewer-decision-governance.md)
+- [Política de recertificación de accesos de verificadores](verifier-access-recertification-policy.md)
+- [Evaluación de riesgos de integración con anchors](anchor-integration-risk-assessment.md)
+- [Marco de aseguramiento de datos de proveedores RPC](rpc-provider-data-assurance.md)
+- [Completitud de indexación y archivo de eventos](event-indexing-completeness-and-archival.md)
+- [Marco de validación de copias de seguridad y restauración](backup-restoration-validation-framework.md)
+- [Matriz de severidad y escalamiento de incidentes](incident-severity-and-escalation-matrix.md)
+- [Plan de salida y portabilidad de dependencias externas](external-dependency-exit-and-portability-plan.md)
+- [Marco de decisión para rollback y recuperación de releases](release-rollback-and-recovery-decision-framework.md)
+- [Estándar de gobernanza de configuración operativa](operational-configuration-governance-standard.md)
+- [Matriz de correspondencia entre controles técnicos y evidencia](technical-control-evidence-mapping-matrix.md)
+
+Estos documentos describen métodos y controles propuestos. No afirman que PACTO disponga actualmente de evaluaciones de privacidad completadas, recertificación de accesos, indexación propia, archivo permanente, backups probados, redundancia de proveedores, rollback de contratos o gestión automatizada de configuración.
