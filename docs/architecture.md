@@ -1,6 +1,10 @@
-# Architecture
+# PACTO — Arquitectura técnica
 
-Truway's on-chain system is centred on **Proof of Spend**: a budget-execution record linking funding sources, project budgets, expenses, payments, supporting documents and approvals. The Soroban contract `budget-treasury` is the reference implementation. The KYC/KYB registry is an integrated trust control: it decides whether a donor may fund the foundation configured for a treasury. The platform prepares and presents transactions; Soroban enforces contract rules and publishes the audit record.
+**PACTO**, la solución de Juanda y Santi al reto KYC/KYB de Legacy Ledger, utiliza esta arquitectura para registrar y consumir decisiones de confianza sobre Stellar. El núcleo del reto es el registro Soroban `kyc-registry`: mantiene separadas la verificación KYC del donante y la KYB de la organización receptora, con estado, vigencia, revocación y atribución del verificador. La tesorería `budget-treasury` integra esa confianza como condición de autorización de su operación contable `fund`.
+
+El repositorio también incorpora **Proof of Spend** como modelo de trazabilidad presupuestal: vincula fuentes de financiación, presupuestos por proyecto/rubro, gastos, pagos, soportes y aprobaciones. Por tanto, PACTO responde al track KYC/KYB y se integra con la tesorería de Proof of Spend; no debe describirse como si el producto principal del reto fuera únicamente el sistema contable de Truway. La plataforma prepara y presenta transacciones, mientras Soroban aplica las reglas del contrato y publica el registro auditable.
+
+Consulta la [visión integral de PACTO](pacto-project-overview.md) para el contexto funcional y el [pitch](pitch-kyc-kyb.md) para la explicación breve.
 
 The design decisions are recorded in [ADR 0003](adr/0003-members-sign-proof-of-spend.md) and [ADR 0004](adr/0004-kyc-kyb-verification-registry.md).
 
