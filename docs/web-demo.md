@@ -1,4 +1,4 @@
-# Demo web en vivo — Truway KYC/KYB
+# Demo web en vivo — PACTO KYC/KYB
 
 **Equipo: Juanda y Santi - Reto KYC/KYB**
 
@@ -10,7 +10,11 @@ La página web/index.html es una interfaz pública de consulta para el contrato 
 
 Es una demostración **de solo lectura**. No conecta wallets, no solicita semillas ni claves, no firma ni transmite transacciones, no ejecuta set_status ni fund, y no mueve XLM ni USDC. “Donación permitida” significa que las verificaciones consultadas están aprobadas y vigentes; no significa que se haya realizado una donación o transferencia.
 
-## Funcionalidades de la versión actual
+## Identidad y funcionalidades de la versión actual
+
+La experiencia web se presenta bajo la marca **PACTO**, con un símbolo de apretón de manos integrado en la cabecera, la barra superior, el favicon y el icono de iOS. El pie de página reconoce a **Truway, Stellar y The BAF Network**. La identidad visual pertenece a la demo web; el alcance técnico del repositorio y sus contratos sigue siendo el descrito en el README principal.
+
+
 
 - **Estado en vivo:** banner destacado “EN VIVO” con el resultado conjunto “Donación permitida” o “Donación bloqueada”.
 - **Actualización automática:** vuelve a consultar el registro cada 10 segundos; también permite actualización manual. Si el RPC no responde, informa el error y vuelve a intentar en la siguiente lectura.
