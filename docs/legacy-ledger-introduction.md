@@ -1,56 +1,75 @@
-# Legacy Ledger — Introducción del proyecto
+# PACTO — Introducción al reto Legacy Ledger
 
 **Equipo:** Juanda y Santi  
 **Hackathon:** Legacy Ledger · Truway × Comunidad JaveBlockchain · BAF × Stellar  
 **Track:** KYC/KYB  
 **Repositorio:** [CaballeriaJaveBlockchain](https://github.com/santimaxx/CaballeriaJaveBlockchain)  
+**Demo:** [PACTO en producción](https://caballeriajaveblockchain-santimaxx.vercel.app)  
 **Red:** Stellar Testnet
 
-## El propósito
+## El contexto del reto
 
-Legacy Ledger parte de una necesidad concreta: que las donaciones destinadas a una causa social puedan recibirse con confianza y que el uso posterior de los recursos sea verificable. El caso presentado durante el evento conecta a **Fecolsure**, federación nacional que agrupa a más de 45 organizaciones de suboficiales retirados, con la entrega de mercados navideños a veteranos heridos y sus familias en Nariño. La meta no es únicamente registrar que el dinero se movió, sino ofrecer evidencia para entender a quién se financia, cómo se administra el presupuesto y qué respaldo existe para cada gasto y entrega.
+Legacy Ledger plantea un desafío de confianza y rendición de cuentas alrededor de donaciones con propósito social. El caso presentado durante el evento conecta a **Fecolsure**, federación nacional que agrupa a organizaciones de suboficiales retirados, con la entrega de mercados navideños a veteranos heridos y sus familias en Nariño.
 
-## Nuestra propuesta
+En este contexto, la transparencia no empieza únicamente cuando se ejecuta un gasto. Antes de recibir recursos también es importante verificar quién los aporta y qué organización los recibe y administra. Esa necesidad da origen a nuestra respuesta al track KYC/KYB.
 
-Construimos sobre **Stellar y Soroban** una implementación de **Truway Proof of Spend**, acompañada por un registro de confianza **KYC/KYB**. Proof of Spend estructura la ejecución presupuestal por proyecto, rubro y fuente de financiación; registra propuestas, aprobaciones de miembros, gastos, pagos, hashes de documentos de soporte y eventos auditables en la cadena.
+## Nuestra respuesta: PACTO
 
-El componente KYC/KYB complementa ese flujo: permite representar por separado la verificación del donante (KYC) y la de la fundación u organización receptora (KYB). En la implementación activa de Testnet, el contrato `budget-treasury` exige que ambas verificaciones estén aprobadas, vigentes y activas antes de aceptar su operación contable `fund`. Así, la identidad y la confianza institucional funcionan como controles de autorización dentro de un sistema más amplio de rendición de cuentas.
+**PACTO** es una capa de confianza verificable construida sobre **Stellar y Soroban**. Separa dos decisiones:
 
-La entrega corresponde al **track KYC/KYB** de Legacy Ledger. No debe confundirse con una pasarela de pagos completa: este repositorio no implementa el flujo integral de donación, conversión a pesos ni desembolso bancario. Su contribución se concentra en la verificación de las partes y en la trazabilidad de la ejecución presupuestal.
+- **KYC del donante:** comprobar que el aportante pasó el proceso de conocimiento del cliente.
+- **KYB de la fundación:** comprobar que la organización receptora pasó el proceso de conocimiento del negocio/entidad.
 
-## Cómo se conecta con el impacto del evento
+PACTO registra en un contrato Soroban el tipo de verificación, su estado, expiración y el verificador que autorizó el cambio. La tesorería integrada consulta ambas verificaciones y solo acepta su operación contable `fund` cuando las dos están aprobadas y vigentes.
 
-El diseño busca que la tecnología responda a una necesidad humana y verificable:
+La información personal no se publica en la blockchain. Los expedientes y documentos se gestionan fuera de la cadena con el proveedor; Stellar conserva la decisión mínima que permite verificar la autorización.
 
-- **Confianza antes de recibir recursos:** distinguir la verificación del donante de la validación de la organización receptora.
-- **Responsabilidad durante la ejecución:** asociar movimientos presupuestales con rubros, aprobaciones y documentos de soporte.
-- **Transparencia para terceros:** permitir que financiadores, auditores y observadores consulten la evidencia pública sin exponer documentos personales o datos privados de identidad.
-- **Impacto con contexto:** orientar la solución a un caso real de apoyo a veteranos y sus familias, sin afirmar que el software por sí solo garantiza la entrega física de las ayudas.
+## Cómo encaja Proof of Spend
 
-## Alineación con las organizaciones del ecosistema
+El repositorio se construye sobre una base técnica de Truway Proof of Spend. Esa implementación ofrece trazabilidad presupuestal posterior: asignación por proyecto, rubro y fuente, propuestas, aprobaciones de miembros, gastos, pagos y hashes de soportes.
 
-**Stellar** promueve un acceso más equitativo al sistema financiero global mediante tecnología blockchain. El proyecto recoge esa orientación al utilizar una infraestructura abierta para registrar controles y evidencia financiera que puedan ser consultados por distintos participantes.
+En la solución presentada, **PACTO es el nombre del proyecto y la respuesta central al reto KYC/KYB**. Proof of Spend y `budget-treasury` forman el componente de integración y rendición de cuentas alrededor del cual opera la condición de confianza. No presentamos el repositorio como una pasarela completa de pagos, ni afirmamos que realice conversión a pesos o desembolsos bancarios.
 
-**The Blockchain Acceleration Foundation (BAF)** busca acelerar la adopción de blockchain conectando la academia con la industria mediante educación, experiencias prácticas y colaboración. Legacy Ledger convierte ese enfoque en trabajo aplicado: un equipo universitario construye sobre un caso real, aprende con la comunidad y entrega código y documentación públicos.
+## Flujo funcional
 
-**Comunidad JaveBlockchain** aporta el contexto universitario y comunitario para aprender haciendo, colaborar entre builders y llevar conocimientos técnicos a retos concretos. La experiencia de hackathon permite que el trabajo del equipo se integre a un esfuerzo colectivo del ecosistema Stellar en Colombia.
+1. Un usuario controla una cuenta Stellar y se autentica con el anchor mediante SEP-10.
+2. Los perfiles de donante y fundación se envían/consultan con SEP-12.
+3. Un revisor autorizado confirma el caso y su asociación con la dirección Stellar correcta.
+4. El verificador registra la decisión en `kyc-registry`, separando KYC y KYB, con vigencia y posibilidad de revocación.
+5. La tesorería llama a `is_pair_verified` antes de aceptar `fund`.
+6. La demo pública PACTO consulta el registro, muestra el resultado y permite inspeccionar transacciones históricas.
 
-**Truway**, en el marco de este reto, aporta el enfoque de Proof of Spend: no basta con demostrar que un pago ocurrió; también importa dejar constancia de qué presupuesto lo autorizó, a qué concepto se aplicó y qué soporte permite auditarlo. La combinación con KYC/KYB refuerza la confianza entre quien aporta los recursos y quien los administra.
+## Impacto y principios de diseño
 
-## Alcance y estado de la entrega
+- **Confianza antes del fondeo:** donante y organización se verifican de forma independiente.
+- **Privacidad:** los datos personales no se colocan en el ledger público.
+- **Trazabilidad:** las decisiones pueden consultarse y atribuirse a la cuenta verificadora.
+- **Revocabilidad:** una aprobación puede revocarse y volver a aprobarse, manteniendo la historia pública.
+- **Transparencia de límites:** el estado KYC/KYB no prueba por sí solo que se haya transferido dinero ni que la ayuda física haya sido entregada.
 
-La implementación documentada en este repositorio funciona en **Stellar Testnet** y tiene carácter de demostración pre-release. Incluye los contratos activos `budget-treasury` y `kyc-registry`, una interfaz web de consulta KYC/KYB de solo lectura y evidencia pública de estados de verificación. La demostración no es una certificación legal de identidad, una auditoría independiente ni un despliegue Mainnet.
+## Alineación con el ecosistema
 
-Los límites técnicos y operativos están descritos en la [guía de submission](../SUBMISSION.md), el [README principal](../README.md) y la [documentación KYC/KYB](kyc-kyb.md). En particular, SEP-10 demuestra control de una cuenta Stellar, no identidad legal; la asociación entre un caso SEP-12 y una dirección Stellar requiere revisión humana fuera de la cadena. Los datos personales permanecen fuera del ledger.
+**Stellar** aporta una infraestructura pública donde los contratos Soroban y sus eventos pueden consultarse y verificarse.
 
-## Referencias del evento y del ecosistema
+**The Blockchain Acceleration Foundation (BAF)** impulsa la adopción de blockchain mediante educación, conexión entre academia e industria y experiencias prácticas.
 
-- [Legacy Ledger — página del hackathon](https://www.thebafnetwork.com/hackathons/co/legacy-ledger)
-- [Legacy Ledger — información del encuentro](https://luma.com/e4oayrf2)
-- [Misión de Stellar Development Foundation](https://stellar.org/foundation)
-- [Misión de The Blockchain Acceleration Foundation](https://www.blockchainacceleration.org/about)
-- [Programas de BAF: educación, hackathons y comunidad](https://www.blockchainacceleration.org/programs)
+**Comunidad JaveBlockchain** proporciona el contexto universitario y comunitario para construir, aprender y colaborar alrededor de retos reales.
+
+**Truway** aporta el enfoque de Proof of Spend: además de registrar que un pago ocurrió, importa poder explicar qué presupuesto lo autorizó y qué evidencia respalda su ejecución.
+
+## Estado y límites de la entrega
+
+La entrega funciona en **Stellar Testnet** e incluye el registro KYC/KYB, la tesorería con puerta de autorización, herramientas SEP-10/SEP-12 y la demo pública de solo lectura.
+
+- No hay despliegue Mainnet.
+- Los artefactos Testnet tienen `build_verified: false` y no cuentan con atestación SEP-55.
+- Las decisiones históricas se escribieron con `set_status`; no se sincronizaron automáticamente desde SEP-12 por `kyc_attest`.
+- Los escenarios de fondeo se validaron con simulaciones `--send=no`, no con una transacción broadcast.
+- SEP-10 demuestra control de cuenta, no identidad legal; el vínculo expediente ↔ dirección requiere revisión humana.
+- La demo no firma, no envía transacciones y no mueve fondos.
+
+Consulta el [README principal](../README.md), la [guía de entrega](../SUBMISSION.md) y la [visión integral de PACTO](pacto-project-overview.md) para el detalle técnico y la evidencia.
 
 ---
 
-**Proyecto presentado por Juanda y Santi en Legacy Ledger.** Construir con propósito significa combinar acceso, confianza y evidencia para que la tecnología sirva a las personas y a las organizaciones que trabajan por ellas.
+**PACTO — desarrollado por Juanda y Santi para el reto KYC/KYB de Legacy Ledger.**
